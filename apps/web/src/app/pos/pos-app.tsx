@@ -1,0 +1,642 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Archive,
+  Camera,
+  CloudOff,
+  Minus,
+  PauseCircle,
+  Plus,
+  Receipt,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Trash2,
+  User,
+  Wifi,
+} from "lucide-react";
+import {
+  allocateOffline,
+  businessDate,
+  computeCart,
+  formatMoney,
+  formatOfflineReceiptNumber,
+  offlineAvailable,
+  parseDbError,
+  type OutboxOp,
+} from "@pharmaxis/core";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/components/ui/cn";
+import { useToast } from "@/components/ui/toast";
+import { Logo } from "@/components/shell/logo";
+import { getBrowserSupabase } from "@/lib/supabase/client";
+import { getMeta, setMeta, type Cart, type CartLine, type HeldCart, type LocalBatch, type LocalPaymentMethod, type LocalProduct, type LocalReceipt, type LocalUnit, type ReceiptPrintData } from "@/pos/db";
+import { applyLocalAllocations, isNetworkError, nextReceiptSeq, pendingSoldByBatch } from "@/pos/engine";
+import { usePosEngine } from "./use-pos-engine";
+import { CustomerPicker, HeldDrawer, PaymentModal, ReceiptModal, RxPicker, SessionControls, SyncDrawer, CameraScanner, type PaymentDraft } from "./pos-ui";
+
+export interface PosContext {
+  org: { id: string; name: string; currency: string; timezone: string };
+  branch: { id: string; name: string; code: string; address: string | null; phone: string | null };
+  branches: { id: string; name: string }[];
+  user: { id: string; name: string };
+  perms: {
+    discount: boolean;
+    overridePrice: boolean;
+    credit: boolean;
+    dispense: boolean;
+    manageSession: boolean;
+    manageDevices: boolean;
+    manageCustomers: boolean;
+    viewCustomers: boolean;
+    viewPrescriptions: boolean;
+    viewSales: boolean;
+    isOwner: boolean;
+  };
+}
+
+interface Settings {
+  enforce_prescription_link?: boolean;
+  min_days_to_expiry_for_sale?: number;
+  max_discount_pct?: number;
+  receipt_header?: string | null;
+  receipt_footer?: string | null;
+  allow_credit_sales?: boolean;
+}
+
+const emptyCart = (): Cart => ({ id: crypto.randomUUID(), lines: [], customer: null, note: "", created_at: new Date().toISOString() });
+
+export function PosApp({ context }: { context: PosContext }) {
+  const { org, branch, user, perms } = context;
+  const engine = usePosEngine(org.id, branch.id);
+  const { db } = engine;
+  const toast = useToast();
+  const cur = org.currency;
+  const money = (n: number) => formatMoney(n, cur);
+
+  const [cart, setCartState] = useState<Cart>(emptyCart);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<LocalProduct[]>([]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [batches, setBatches] = useState<Map<string, LocalBatch[]>>(new Map());
+  const [units, setUnits] = useState<Map<string, LocalUnit[]>>(new Map());
+  const [pendingSold, setPendingSold] = useState<Record<string, number>>({});
+  const [methods, setMethods] = useState<LocalPaymentMethod[]>([]);
+  const [settings, setSettings] = useState<Settings>({});
+  const [session, setSession] = useState<{ id: string; session_number: string } | null>(null);
+  const [modal, setModal] = useState<null | "pay" | "customer" | "held" | "sync" | "receipt" | "scan">(null);
+  const [rxFor, setRxFor] = useState<LocalProduct | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<LocalReceipt | null>(null);
+  const [completing, setCompleting] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const today = businessDate(new Date(), org.timezone);
+
+  // ------------------------------------------------------------ local data
+  const loadLocal = useCallback(async () => {
+    const [allBatches, allUnits, pms, st, sold] = await Promise.all([db.batches.toArray(), db.units.toArray(), db.paymentMethods.toArray(), getMeta<Settings>(db, "settings"), pendingSoldByBatch(db)]);
+    const bm = new Map<string, LocalBatch[]>();
+    for (const b of allBatches) bm.set(b.product_id, [...(bm.get(b.product_id) ?? []), b]);
+    const um = new Map<string, LocalUnit[]>();
+    for (const u of allUnits) um.set(u.product_id, [...(um.get(u.product_id) ?? []), u]);
+    setBatches(bm);
+    setUnits(um);
+    setMethods(pms);
+    setSettings(st ?? {});
+    setPendingSold(sold);
+  }, [db]);
+  useEffect(() => {
+    if (engine.ready) void loadLocal();
+  }, [engine.ready, engine.version, engine.pending, loadLocal]);
+
+  // Restore an interrupted transaction (crash, refresh, power cut).
+  useEffect(() => {
+    if (!engine.ready) return;
+    getMeta<Cart>(db, "current_cart").then((c) => {
+      if (c && c.lines.length) {
+        setCartState(c);
+        toast.info("Recovered the sale that was in progress");
+      }
+    });
+    getMeta<{ id: string; session_number: string } | null>(db, `cash_session_${user.id}`).then((s) => s && setSession(s));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine.ready, db, user.id]);
+
+  const setCart = useCallback(
+    (updater: (c: Cart) => Cart) => {
+      setCartState((c) => {
+        const next = updater(c);
+        void setMeta(db, "current_cart", next);
+        return next;
+      });
+    },
+    [db],
+  );
+
+  // Fetch the user's open cash session when online.
+  const loadSession = useCallback(async () => {
+    if (!engine.online) return;
+    const { data } = await getBrowserSupabase().from("cash_sessions").select("id, session_number").eq("branch_id", branch.id).eq("opened_by", user.id).eq("status", "open").maybeSingle();
+    setSession(data ?? null);
+    await setMeta(db, `cash_session_${user.id}`, data ?? null);
+  }, [engine.online, branch.id, user.id, db]);
+  useEffect(() => {
+    if (engine.ready) void loadSession();
+  }, [engine.ready, loadSession]);
+
+  // ------------------------------------------------------------ stock
+  const allocationPct = engine.online ? 100 : (engine.device?.offline_allocation_pct ?? 100);
+  const minDays = settings.min_days_to_expiry_for_sale ?? 0;
+  const inCartByBatch = useMemo(() => {
+    // Quantities already in this cart reduce what can still be added.
+    const m: Record<string, number> = { ...pendingSold };
+    for (const l of cart.lines) {
+      const { allocations } = allocateOffline(batches.get(l.product_id) ?? [], m, l.quantity * l.factor, today, allocationPct, minDays);
+      for (const a of allocations) if (a.batchId) m[a.batchId] = (m[a.batchId] ?? 0) + a.qty;
+    }
+    return m;
+  }, [cart.lines, batches, pendingSold, today, allocationPct, minDays]);
+  const available = useCallback(
+    (productId: string) => offlineAvailable(batches.get(productId) ?? [], pendingSold, today, allocationPct, minDays).total,
+    [batches, pendingSold, today, allocationPct, minDays],
+  );
+  const restrictedQty = useCallback(
+    (productId: string) => (batches.get(productId) ?? []).filter((b) => b.status !== "available" || (b.expiry_date && b.expiry_date <= today)).reduce((s, b) => s + b.qty_on_hand, 0),
+    [batches, today],
+  );
+
+  // ------------------------------------------------------------ search
+  const [resultsFor, setResultsFor] = useState("");
+  const runSearch = useCallback(
+    async (raw: string): Promise<LocalProduct[]> => {
+      const term = raw.trim().toLowerCase();
+      if (!term) return db.products.orderBy("name").limit(40).toArray();
+      const words = term.split(/\s+/);
+      const matches = await db.products.filter((p) => words.every((w) => p.search.includes(w))).limit(60).toArray();
+      matches.sort((a, b) => Number(!a.name.toLowerCase().startsWith(term)) - Number(!b.name.toLowerCase().startsWith(term)) || a.name.localeCompare(b.name));
+      return matches;
+    },
+    [db],
+  );
+  useEffect(() => {
+    let alive = true;
+    runSearch(query).then((r) => {
+      if (!alive) return;
+      setResults(r);
+      setResultsFor(query);
+      setActiveIdx(0);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [query, runSearch, engine.version]);
+
+  // ------------------------------------------------------------ cart operations
+  const addProduct = useCallback(
+    async (p: LocalProduct, unitId: string | null = null, rx?: { id: string; label: string }) => {
+      const needsRx = (p.prescription_class === "prescription_only" || p.prescription_class === "controlled") && settings.enforce_prescription_link !== false;
+      if (needsRx && !rx) {
+        if (!engine.online) return toast.error("Prescription required", "Prescription-only medicines cannot be dispensed while offline.");
+        if (!perms.dispense) return toast.error("Prescription required", "Only an authorised dispenser can sell this product.");
+        setRxFor(p);
+        return;
+      }
+      const unit = unitId ? (units.get(p.id) ?? []).find((u) => u.id === unitId) : null;
+      const factor = unit?.factor ?? 1;
+      // Sellable quantity left after pending offline sales and what is already in this cart.
+      const free = offlineAvailable(batches.get(p.id) ?? [], inCartByBatch, today, allocationPct, minDays).total;
+      if (free < factor) {
+        const restricted = restrictedQty(p.id);
+        toast.error(`${p.name}: no sellable stock`, restricted ? `${restricted} units are expired, quarantined or recalled and cannot be sold.` : engine.online ? undefined : "Based on this terminal's offline stock estimate.");
+        if (engine.online) return; // Online: server would reject; offline: allow with explicit warning below.
+        if (!confirm(`Offline stock estimate shows no ${p.name} available on this terminal. Sell anyway? It will be flagged for review when it syncs.`)) return;
+      }
+      setCart((c) => {
+        const existing = c.lines.find((l) => l.product_id === p.id && l.unit_id === (unit?.id ?? null) && !rx && !l.prescription_item_id);
+        if (existing) return { ...c, lines: c.lines.map((l) => (l.key === existing.key ? { ...l, quantity: l.quantity + 1 } : l)) };
+        const price = unit?.selling_price ?? p.selling_price;
+        const line: CartLine = {
+          key: crypto.randomUUID(),
+          product_id: p.id,
+          name: p.name,
+          unit_id: unit?.id ?? null,
+          unit_name: unit?.name ?? p.base_unit,
+          factor,
+          quantity: 1,
+          list_price: price,
+          unit_price: price,
+          discount_amount: 0,
+          tax_rate_pct: p.tax_rate_pct,
+          tax_inclusive: p.tax_inclusive,
+          prescription_class: p.prescription_class,
+          prescription_item_id: rx?.id ?? null,
+          prescription_label: rx?.label ?? null,
+          preferred_batch_id: null,
+        };
+        return { ...c, lines: [...c.lines, line] };
+      });
+      setQuery("");
+      searchRef.current?.focus();
+    },
+    [settings.enforce_prescription_link, engine.online, perms.dispense, units, inCartByBatch, batches, today, allocationPct, minDays, restrictedQty, setCart, toast],
+  );
+
+  const scan = useCallback(
+    async (code: string) => {
+      const bc = await db.barcodes.get(code.trim());
+      if (!bc) return false;
+      const p = await db.products.get(bc.product_id);
+      if (!p) return false;
+      await addProduct(p, bc.unit_id);
+      return true;
+    },
+    [db, addProduct],
+  );
+
+  const updateLine = (key: string, patch: Partial<CartLine>) => setCart((c) => ({ ...c, lines: c.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) }));
+  const removeLine = (key: string) => setCart((c) => ({ ...c, lines: c.lines.filter((l) => l.key !== key) }));
+
+  const totals = useMemo(() => {
+    try {
+      return computeCart(cart.lines.map((l) => ({ quantity: l.quantity, unitPrice: l.unit_price, discountAmount: l.discount_amount, taxRatePct: l.tax_rate_pct, taxInclusive: l.tax_inclusive })));
+    } catch {
+      return null;
+    }
+  }, [cart.lines]);
+
+  // ------------------------------------------------------------ keyboard
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (modal && e.key !== "Escape") return;
+      if (e.key === "F2") { e.preventDefault(); searchRef.current?.focus(); }
+      if (e.key === "F4") { e.preventDefault(); setModal("customer"); }
+      if (e.key === "F8") { e.preventDefault(); void holdCart(); }
+      if (e.key === "F9" || e.key === "F12") { e.preventDefault(); if (cart.lines.length) setModal("pay"); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // ------------------------------------------------------------ hold / resume
+  const holdCart = async () => {
+    if (!cart.lines.length) return;
+    const label = cart.customer?.name ?? `Held ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+    await db.held.put({ ...cart, label, held_at: new Date().toISOString(), user_id: user.id } as HeldCart);
+    setCart(() => emptyCart());
+    toast.success("Sale held", label);
+  };
+  const resumeHeld = async (h: HeldCart) => {
+    if (cart.lines.length) await holdCart();
+    await db.held.delete(h.id);
+    setCart(() => ({ id: h.id, lines: h.lines, customer: h.customer, note: h.note, created_at: h.created_at }));
+    setModal(null);
+  };
+
+  // ------------------------------------------------------------ complete sale
+  const complete = async (draft: PaymentDraft) => {
+    if (!totals) return;
+    setCompleting(true);
+    try {
+      const txn = crypto.randomUUID();
+      // Local FEFO allocation: preferred batch for the server + local stock decrement + receipt.
+      const running: Record<string, number> = { ...pendingSold };
+      const localAllocs: { batch_id: string; qty: number }[] = [];
+      const items = cart.lines.map((l) => {
+        const { allocations } = allocateOffline(batches.get(l.product_id) ?? [], running, l.quantity * l.factor, today, allocationPct, minDays);
+        for (const a of allocations) if (a.batchId) { running[a.batchId] = (running[a.batchId] ?? 0) + a.qty; localAllocs.push({ batch_id: a.batchId, qty: a.qty }); }
+        return {
+          product_id: l.product_id,
+          unit_id: l.unit_id,
+          quantity: l.quantity,
+          unit_price: l.unit_price,
+          discount_amount: l.discount_amount,
+          batch_id: l.preferred_batch_id ?? allocations[0]?.batchId ?? null,
+          prescription_item_id: l.prescription_item_id,
+        };
+      });
+      const payments = draft.payments.map((p) => ({ payment_method_id: p.method.id, amount: p.amount, tendered: p.method.kind === "cash" ? p.tendered : undefined, reference: p.reference || undefined }));
+      const base = { client_txn_id: txn, branch_id: branch.id, device_id: engine.device?.id ?? null, cash_session_id: session?.id ?? null, customer_id: cart.customer?.id ?? null, notes: cart.note || undefined, items, payments };
+      const print = (number: string, offline: boolean): ReceiptPrintData => ({
+        orgName: org.name, branchName: branch.name, branchAddress: branch.address, header: settings.receipt_header, footer: settings.receipt_footer,
+        number, at: new Date().toISOString(), cashier: user.name, customer: cart.customer?.name, currency: cur,
+        lines: cart.lines.map((l, i) => ({ name: l.name, qty: l.quantity, unit: l.unit_name, price: l.unit_price, discount: l.discount_amount, total: totals.lines[i]!.lineTotal })),
+        subtotal: totals.subtotal, discount: totals.discountTotal, tax: totals.taxTotal, total: totals.total,
+        payments: draft.payments.map((p) => ({ name: p.method.name, amount: p.amount, reference: p.reference })), change: draft.change, offline,
+      });
+
+      let online = engine.online;
+      if (online) {
+        try {
+          const { data, error } = await Promise.race([
+            getBrowserSupabase().rpc("complete_sale", { p: { ...base, origin: "online" } }),
+            new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout: server did not respond")), 20_000)),
+          ]);
+          if (error) throw error;
+          const res = data as { sale_id: string; sale_number: string };
+          const receipt: LocalReceipt = { client_txn_id: txn, receipt_number: res.sale_number, created_at: new Date().toISOString(), status: "synced", server_sale_id: res.sale_id, origin: "online", payload: base, print: print(res.sale_number, false) };
+          await db.receipts.put(receipt);
+          await applyLocalAllocations(db, localAllocs);
+          finishSale(receipt);
+          return;
+        } catch (e) {
+          if (!isNetworkError(e)) {
+            const f = parseDbError(e);
+            toast.error("Sale not completed", f.detail ? `${f.message} (${f.detail})` : f.message);
+            return;
+          }
+          online = false;
+          engine.patch({ online: false });
+        }
+      }
+
+      // Offline path — durable outbox. The same client_txn_id makes a retry of a sale that
+      // actually reached the server resolve as a duplicate instead of a second sale.
+      if (!engine.device) {
+        toast.error("Cannot sell offline", "This terminal is not registered for offline sales. Reconnect, or ask a manager to register it.");
+        return;
+      }
+      const seq = await nextReceiptSeq(db);
+      const number = formatOfflineReceiptNumber(branch.code, engine.device.code, seq);
+      const payload = { ...base, origin: "offline", sold_at: new Date().toISOString(), receipt_number: number, offline_cashier_id: user.id, local_allocations: localAllocs };
+      const op: OutboxOp = { op_id: txn, type: "sale.complete", payload, created_at: new Date().toISOString(), device_id: engine.device.id, branch_id: branch.id, user_id: user.id, status: "pending", attempts: 0 };
+      const receipt: LocalReceipt = { client_txn_id: txn, receipt_number: number, created_at: op.created_at, status: "pending", origin: "offline", payload, print: print(number, true) };
+      await db.transaction("rw", [db.outbox, db.receipts], async () => {
+        await db.outbox.put(op);
+        await db.receipts.put(receipt);
+      });
+      finishSale(receipt);
+      void engine.refreshCounts();
+    } finally {
+      setCompleting(false);
+    }
+  };
+
+  const finishSale = (receipt: LocalReceipt) => {
+    setCart(() => emptyCart());
+    setLastReceipt(receipt);
+    setModal("receipt");
+    void loadLocal();
+    toast.success(receipt.origin === "offline" ? "Sale saved offline" : "Sale completed", receipt.receipt_number);
+  };
+
+  // ------------------------------------------------------------ render
+  const snapshotAge = engine.snapshotAt ? Math.round((Date.now() - Date.parse(engine.snapshotAt)) / 60000) : null;
+  const cashRequired = engine.online && perms.manageSession && !session;
+
+  return (
+    <div className="flex h-dvh flex-col bg-cloud">
+      <header className="flex h-14 shrink-0 items-center gap-3 bg-navy-900 px-4 text-white">
+        <Link href="/dashboard" className="flex items-center gap-2 rounded px-1.5 py-1 text-white/80 hover:bg-white/10 hover:text-white" title="Back to PharmAxis">
+          <ArrowLeft className="size-4" />
+          <Logo className="size-6" />
+        </Link>
+        <div className="min-w-0 leading-tight">
+          <p className="truncate text-sm font-semibold">{branch.name}</p>
+          <p className="truncate text-2xs text-white/60">{user.name}{engine.device ? ` · ${engine.device.name} (${engine.device.code})` : " · terminal not registered"}</p>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <SessionControls online={engine.online} session={session} canManage={perms.manageSession} branchId={branch.id} deviceId={engine.device?.id ?? null} currency={cur} onChange={loadSession} />
+          <button onClick={() => setModal("sync")} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium", engine.online ? "bg-white/10 hover:bg-white/15" : "bg-warning-600 text-navy-950")} title="Synchronisation status">
+            {engine.syncing ? <RefreshCw className="size-3.5 animate-spin" /> : engine.online ? <Wifi className="size-3.5" /> : <CloudOff className="size-3.5" />}
+            {engine.online ? "Online" : "Offline"}
+            {engine.pending > 0 && <span className="rounded bg-warning-600 px-1.5 text-navy-950">{engine.pending} pending</span>}
+            {engine.rejected > 0 && <span className="rounded bg-danger-600 px-1.5 text-white">{engine.rejected} failed</span>}
+          </button>
+          <button onClick={() => setModal("held")} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-white/10" title="Held sales (F8 to hold)">
+            <Archive className="size-3.5" /> Held
+          </button>
+          {perms.viewSales && <Link href="/sales" className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-white/10"><Receipt className="size-3.5" /> Sales</Link>}
+        </div>
+      </header>
+
+      {!engine.online && (
+        <div className="flex items-center gap-2 border-b border-warning-600/30 bg-warning-50 px-4 py-1.5 text-xs text-warning-700">
+          <CloudOff className="size-3.5" />
+          Offline — sales are saved on this terminal and will sync automatically. Stock shown is this terminal&apos;s estimate{allocationPct < 100 ? ` (${allocationPct}% offline allocation)` : ""}, not the central figure.
+          {snapshotAge != null && snapshotAge > 60 * 12 && <span className="font-semibold"> Product data is {Math.round(snapshotAge / 60)}h old.</span>}
+        </div>
+      )}
+      {engine.error && <div className="border-b border-danger-600/30 bg-danger-50 px-4 py-1.5 text-xs text-danger-700">{engine.error}</div>}
+
+      <div className="flex min-h-0 flex-1">
+        {/* Products */}
+        <section className="flex min-w-0 flex-1 flex-col p-4">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-faint" />
+            <input
+              ref={searchRef}
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={async (e) => {
+                if (e.key === "ArrowDown") { e.preventDefault(); setActiveIdx((i) => Math.min(i + 1, results.length - 1)); }
+                if (e.key === "ArrowUp") { e.preventDefault(); setActiveIdx((i) => Math.max(i - 1, 0)); }
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  // Barcode scanners type the code then Enter.
+                  if (query.trim() && (await scan(query))) { setQuery(""); return; }
+                  // Never act on results computed for an earlier query (fast typing / scanners).
+                  const list = resultsFor === query ? results : await runSearch(query);
+                  const p = list[resultsFor === query ? activeIdx : 0];
+                  if (p) await addProduct(p);
+                  else if (query.trim()) toast.error("Not found", `No product or barcode matches “${query}”.`);
+                }
+                if (e.key === "Escape") setQuery("");
+              }}
+              placeholder="Scan barcode or search medicine name, generic or code…  (F2)"
+              className="h-12 w-full rounded-lg border border-line-strong bg-white pl-11 pr-28 text-base shadow-xs focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-600/15"
+              aria-label="Search products or scan a barcode"
+            />
+            {"BarcodeDetector" in (typeof window !== "undefined" ? window : {}) && (
+              <button onClick={() => setModal("scan")} className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-teal-700 hover:bg-teal-50">
+                <Camera className="size-4" /> Camera
+              </button>
+            )}
+          </div>
+          {!engine.ready || (!engine.snapshotAt && engine.syncing) ? (
+            <p className="mt-10 text-center text-sm text-muted">Loading product data…</p>
+          ) : !engine.snapshotAt ? (
+            <div className="mt-10 text-center text-sm text-muted">Product data has not been downloaded to this terminal yet. Connect to the internet once to start selling.</div>
+          ) : (
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-lg border border-line bg-white">
+              {results.length === 0 ? (
+                <p className="p-8 text-center text-sm text-muted">No products match “{query}”.</p>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {results.map((p, i) => {
+                    const qty = available(p.id);
+                    const restricted = restrictedQty(p.id);
+                    const rx = p.prescription_class === "prescription_only" || p.prescription_class === "controlled";
+                    const pu = units.get(p.id) ?? [];
+                    return (
+                      <li key={p.id} className={cn("flex items-center gap-3 px-4 py-2.5", i === activeIdx && query ? "bg-teal-50" : "hover:bg-cloud/70")}>
+                        <button className="min-w-0 flex-1 text-left" onClick={() => addProduct(p)}>
+                          <span className="flex items-center gap-2">
+                            <span className="truncate text-sm font-medium text-ink">{p.name}</span>
+                            {rx && <Badge tone={p.prescription_class === "controlled" ? "danger" : "warning"}>Rx</Badge>}
+                          </span>
+                          <span className="block truncate text-xs text-muted">{[p.generic_name, p.strength, p.sku].filter(Boolean).join(" · ")}</span>
+                        </button>
+                        <span className="w-28 text-right">
+                          <span className={cn("block text-sm font-semibold tabular", qty === 0 ? "text-danger-700" : "text-ink")}>{qty} <span className="text-xs font-normal text-muted">{p.base_unit}</span></span>
+                          {restricted > 0 && <span className="block text-2xs text-warning-700">{restricted} blocked</span>}
+                        </span>
+                        <span className="w-28 text-right text-sm font-semibold tabular">{money(p.selling_price)}</span>
+                        {pu.length > 0 && (
+                          <span className="flex gap-1">
+                            {pu.map((u) => (
+                              <button key={u.id} onClick={() => addProduct(p, u.id)} className="rounded border border-line-strong px-2 py-1 text-2xs font-medium text-ink-2 hover:border-teal-600 hover:text-teal-700" title={`${u.name} of ${u.factor} — ${money(u.selling_price)}`}>
+                                +{u.name}
+                              </button>
+                            ))}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+          <p className="mt-2 text-2xs text-muted">F2 search · F4 customer · F8 hold · F9 pay · Expired, recalled and quarantined batches are never offered.</p>
+        </section>
+
+        {/* Cart */}
+        <aside className="flex w-[440px] shrink-0 flex-col border-l border-line bg-white">
+          <button onClick={() => setModal("customer")} className="flex items-center gap-2 border-b border-line px-4 py-3 text-left hover:bg-cloud">
+            <User className="size-4 text-muted" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{cart.customer?.name ?? "Walk-in customer"}</span>
+              <span className="block text-xs text-muted">{cart.customer ? cart.customer.phone ?? "Customer selected" : "Select customer (F4)"}</span>
+            </span>
+            {cart.customer && <span onClick={(e) => { e.stopPropagation(); setCart((c) => ({ ...c, customer: null, lines: c.lines.filter((l) => !l.prescription_item_id) })); }} className="text-xs text-muted hover:text-danger-700">Clear</span>}
+          </button>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {cart.lines.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center p-8 text-center">
+                <ScanIcon />
+                <p className="mt-3 text-sm font-medium">Scan or search to add items</p>
+                <p className="mt-1 text-xs text-muted">The earliest-expiring sellable batch is used automatically.</p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-line">
+                {cart.lines.map((l, i) => (
+                  <CartRow key={l.key} line={l} totals={totals?.lines[i]} currency={cur} perms={perms} maxDiscountPct={settings.max_discount_pct ?? 10} onChange={(p) => updateLine(l.key, p)} onRemove={() => removeLine(l.key)} />
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="border-t border-line bg-cloud/50 p-4">
+            {totals && (
+              <dl className="space-y-1 text-sm">
+                <div className="flex justify-between text-muted"><dt>Subtotal</dt><dd className="tabular">{money(totals.subtotal)}</dd></div>
+                {totals.discountTotal > 0 && <div className="flex justify-between text-muted"><dt>Discount</dt><dd className="tabular">−{money(totals.discountTotal)}</dd></div>}
+                {totals.taxTotal > 0 && <div className="flex justify-between text-muted"><dt>Tax (included)</dt><dd className="tabular">{money(totals.taxTotal)}</dd></div>}
+                <div className="flex justify-between pt-1 text-xl font-semibold"><dt>Total</dt><dd className="tabular">{money(totals.total)}</dd></div>
+              </dl>
+            )}
+            {cashRequired && <p className="mt-2 flex items-center gap-1.5 text-xs text-warning-700"><ShieldAlert className="size-3.5" /> Open a cash session to accept cash.</p>}
+            <div className="mt-3 grid grid-cols-[auto_auto_1fr] gap-2">
+              <Button variant="secondary" size="lg" icon={<PauseCircle className="size-4" />} onClick={holdCart} disabled={!cart.lines.length} title="Hold (F8)">Hold</Button>
+              <Button variant="ghost" size="lg" icon={<Trash2 className="size-4" />} onClick={() => cart.lines.length && confirm("Clear this sale?") && setCart(() => emptyCart())} disabled={!cart.lines.length}>Clear</Button>
+              <Button size="lg" onClick={() => setModal("pay")} disabled={!cart.lines.length || !totals} className="text-base">Pay {totals ? money(totals.total) : ""}</Button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {modal === "pay" && totals && (
+        <PaymentModal
+          total={totals.total}
+          currency={cur}
+          methods={methods.filter((m) => m.kind !== "credit" || (perms.credit && settings.allow_credit_sales && cart.customer))}
+          cashAllowed={!engine.online || !!session || !perms.manageSession}
+          sessionMissing={engine.online && !session}
+          online={engine.online}
+          completing={completing}
+          onClose={() => setModal(null)}
+          onComplete={complete}
+        />
+      )}
+      {modal === "receipt" && lastReceipt && <ReceiptModal receipt={lastReceipt} onClose={() => { setModal(null); searchRef.current?.focus(); }} />}
+      {modal === "customer" && (
+        <CustomerPicker online={engine.online} orgId={org.id} canCreate={perms.manageCustomers} canView={perms.viewCustomers} db={db} onClose={() => setModal(null)} onPick={(c) => { setCart((x) => ({ ...x, customer: c })); setModal(null); }} />
+      )}
+      {modal === "held" && <HeldDrawer db={db} currency={cur} onClose={() => setModal(null)} onResume={resumeHeld} />}
+      {modal === "sync" && <SyncDrawer engine={engine} perms={perms} branch={branch} onClose={() => setModal(null)} />}
+      {modal === "scan" && <CameraScanner onClose={() => setModal(null)} onDetect={async (code) => { setModal(null); if (!(await scan(code))) toast.error("Unknown barcode", code); }} />}
+      {rxFor && (
+        <RxPicker
+          product={rxFor}
+          customer={cart.customer}
+          canView={perms.viewPrescriptions}
+          onClose={() => setRxFor(null)}
+          onPick={(item, customer) => {
+            if (customer && !cart.customer) setCart((c) => ({ ...c, customer }));
+            void addProduct(rxFor, null, item);
+            setRxFor(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function CartRow({ line, totals, currency, perms, maxDiscountPct, onChange, onRemove }: {
+  line: CartLine; totals?: { lineTotal: number; gross: number }; currency: string; perms: PosContext["perms"]; maxDiscountPct: number;
+  onChange: (p: Partial<CartLine>) => void; onRemove: () => void;
+}) {
+  const [edit, setEdit] = useState(false);
+  const money = (n: number) => formatMoney(n, currency);
+  const discPct = totals?.gross ? (line.discount_amount / totals.gross) * 100 : 0;
+  return (
+    <li className="px-4 py-3">
+      <div className="flex items-start gap-2">
+        <button className="min-w-0 flex-1 text-left" onClick={() => setEdit((e) => !e)}>
+          <span className="block truncate text-sm font-medium">{line.name}</span>
+          <span className="block text-xs text-muted">
+            {money(line.unit_price)} / {line.unit_name}
+            {line.unit_price !== line.list_price && <span className="ml-1 text-warning-700">(list {money(line.list_price)})</span>}
+            {line.discount_amount > 0 && <span className="ml-1 text-teal-700">−{money(line.discount_amount)}</span>}
+          </span>
+          {line.prescription_label && <span className="mt-0.5 block text-2xs text-teal-700">Rx: {line.prescription_label}</span>}
+        </button>
+        <span className="text-sm font-semibold tabular">{totals ? money(totals.lineTotal) : "—"}</span>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <div className="flex items-center rounded-md border border-line-strong">
+          <button className="px-2 py-1.5 text-ink-2 hover:bg-cloud disabled:opacity-40" onClick={() => onChange({ quantity: Math.max(1, line.quantity - 1) })} disabled={line.quantity <= 1} aria-label="Decrease quantity"><Minus className="size-3.5" /></button>
+          <input className="w-12 border-x border-line-strong py-1 text-center text-sm tabular focus:outline-none" value={line.quantity} inputMode="numeric" onChange={(e) => { const v = Math.floor(Number(e.target.value)); if (v > 0) onChange({ quantity: v }); }} aria-label="Quantity" />
+          <button className="px-2 py-1.5 text-ink-2 hover:bg-cloud" onClick={() => onChange({ quantity: line.quantity + 1 })} aria-label="Increase quantity"><Plus className="size-3.5" /></button>
+        </div>
+        <span className="text-xs text-muted">{line.unit_name}{line.factor > 1 ? ` (${line.factor * line.quantity} units)` : ""}</span>
+        <button className="ml-auto rounded p-1.5 text-faint hover:bg-danger-50 hover:text-danger-700" onClick={onRemove} aria-label={`Remove ${line.name}`}><Trash2 className="size-4" /></button>
+      </div>
+      {edit && (perms.discount || perms.overridePrice) && (
+        <div className="mt-2 grid grid-cols-2 gap-2 rounded-md bg-cloud p-2">
+          {perms.overridePrice && (
+            <label className="text-2xs text-muted">Unit price
+              <input type="number" min={0} step="any" className="input mt-0.5 h-8" value={line.unit_price} onChange={(e) => onChange({ unit_price: Math.max(0, Number(e.target.value)) })} />
+            </label>
+          )}
+          {perms.discount && (
+            <label className="text-2xs text-muted">Discount (amount){discPct > maxDiscountPct && !perms.isOwner ? <span className="text-danger-700"> over {maxDiscountPct}% limit</span> : null}
+              <input type="number" min={0} step="any" className="input mt-0.5 h-8" value={line.discount_amount} onChange={(e) => onChange({ discount_amount: Math.max(0, Number(e.target.value)) })} />
+            </label>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function ScanIcon() {
+  return (
+    <svg viewBox="0 0 48 48" className="size-12 text-teal-600" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M6 14V8a2 2 0 0 1 2-2h6M34 6h6a2 2 0 0 1 2 2v6M42 34v6a2 2 0 0 1-2 2h-6M14 42H8a2 2 0 0 1-2-2v-6" strokeLinecap="round" />
+      <path d="M14 16v16M19 16v16M24 16v16M30 16v16M34 16v16" strokeLinecap="round" opacity=".6" />
+    </svg>
+  );
+}
