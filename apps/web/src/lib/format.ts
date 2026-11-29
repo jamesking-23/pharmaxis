@@ -44,3 +44,17 @@ export function dateRange(sp: { from?: string; to?: string }, timeZone: string, 
 export function money(ctxCurrency: string) {
   return (n: number | string | null | undefined) => formatMoney(n, ctxCurrency);
 }
+
+/** ISO timestamp for the start of a business day in a timezone, e.g. 2026-11-29T00:00:00+03:00. */
+export function dayStart(isoDate: string, timeZone = "Africa/Kampala"): string {
+  const probe = new Date(`${isoDate}T12:00:00Z`);
+  const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(probe).find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+  const m = name.match(/GMT([+-]\d{2}):?(\d{2})?/);
+  const offset = m ? `${m[1]}:${m[2] ?? "00"}` : "+00:00";
+  return `${isoDate}T00:00:00${offset}`;
+}
+
+/** [start, end) timestamps covering a business date range in a timezone. */
+export function dayRange(from: string, to: string, timeZone = "Africa/Kampala"): [string, string] {
+  return [dayStart(from, timeZone), dayStart(shiftDate(to, 1), timeZone)];
+}

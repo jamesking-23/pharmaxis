@@ -10,8 +10,12 @@ const optionalText = (max = 500) =>
     .transform((v) => (v ? v : null));
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the format YYYY-MM-DD");
-const money = z.coerce.number().min(0, "Must be zero or more").max(1_000_000_000_000);
-const positiveInt = z.coerce.number().int("Whole numbers only").positive("Must be greater than zero");
+const blankToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v);
+const money = z.preprocess(
+  blankToUndefined,
+  z.coerce.number({ message: "Enter an amount" }).min(0, "Must be zero or more").max(1_000_000_000_000),
+);
+const positiveInt = z.preprocess(blankToUndefined, z.coerce.number({ message: "Enter a quantity" }).int("Whole numbers only").positive("Must be greater than zero"));
 
 export const signInSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
@@ -68,13 +72,14 @@ export const productSchema = z.object({
   kind: z.enum(PRODUCT_KINDS).default("medicine"),
   category_id: z.string().uuid().optional().or(z.literal("")).transform((v) => v || null),
   brand_id: z.string().uuid().optional().or(z.literal("")).transform((v) => v || null),
+  tax_rate_id: z.string().uuid().optional().or(z.literal("")).transform((v) => v || null),
   active_ingredients: optionalText(300),
   strength: optionalText(60),
   dosage_form: optionalText(60),
   base_unit: z.string().trim().min(1).max(30).default("unit"),
   pack_size_description: optionalText(120),
   prescription_class: z.enum(PRESCRIPTION_CLASSES).default("none"),
-  requires_expiry: z.coerce.boolean().default(true),
+  requires_expiry: z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean()).default(false),
   selling_price: money,
   default_purchase_price: money.optional().nullable(),
   reorder_level: z.coerce.number().int().min(0).default(0),
