@@ -145,3 +145,17 @@ describe("schemas", () => {
     expect(saleSchema.safeParse({ items: [] }).success).toBe(false);
   });
 });
+
+describe("form schemas treat blank fields correctly", () => {
+  it("accepts a product with blank optional numbers", async () => {
+    const { productSchema } = await import("../src/schemas");
+    const r = productSchema.safeParse({ sku: "X1", name: "Test product", selling_price: "150", default_purchase_price: "", reorder_level: "", reorder_quantity: "", base_unit: "tablet", kind: "medicine", prescription_class: "none", category_id: "", brand_id: "", tax_rate_id: "" });
+    expect(r.success).toBe(true);
+    expect(r.data?.default_purchase_price).toBeUndefined();
+    expect(r.data?.reorder_level).toBe(0);
+  });
+  it("rejects a blank required price", async () => {
+    const { productSchema } = await import("../src/schemas");
+    expect(productSchema.safeParse({ sku: "X1", name: "Test product", selling_price: "" }).success).toBe(false);
+  });
+});

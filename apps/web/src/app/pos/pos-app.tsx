@@ -231,9 +231,12 @@ export function PosApp({ context }: { context: PosContext }) {
       const free = offlineAvailable(batches.get(p.id) ?? [], inCartByBatch, today, allocationPct, minDays).total;
       if (free < factor) {
         const restricted = restrictedQty(p.id);
-        toast.error(`${p.name}: no sellable stock`, restricted ? `${restricted} units are expired, quarantined or recalled and cannot be sold.` : engine.online ? undefined : "Based on this terminal's offline stock estimate.");
-        if (engine.online) return; // Online: server would reject; offline: allow with explicit warning below.
-        if (!confirm(`Offline stock estimate shows no ${p.name} available on this terminal. Sell anyway? It will be flagged for review when it syncs.`)) return;
+        if (engine.online) {
+          // The local picture may be minutes old (e.g. goods just received); the server decides at payment.
+          toast.info(`${p.name}: none in this terminal's stock picture`, restricted ? `${restricted} units are blocked (expired, quarantined or recalled). Availability is confirmed at payment.` : "Availability is confirmed by the server at payment.");
+        } else if (!confirm(`This terminal's offline stock estimate shows no ${p.name} available${restricted ? ` (${restricted} blocked units)` : ""}. Sell anyway? The sale will be flagged for review when it syncs.`)) {
+          return;
+        }
       }
       setCart((c) => {
         const existing = c.lines.find((l) => l.product_id === p.id && l.unit_id === (unit?.id ?? null) && !rx && !l.prescription_item_id);
@@ -467,7 +470,8 @@ export function PosApp({ context }: { context: PosContext }) {
                 }
                 if (e.key === "Escape") setQuery("");
               }}
-              placeholder="Scan barcode or search medicine name, generic or code…  (F2)"
+              disabled={!engine.snapshotAt}
+              placeholder={engine.snapshotAt ? "Scan barcode or search medicine name, generic or code…  (F2)" : "Downloading product data to this terminal…"}
               className="h-12 w-full rounded-lg border border-line-strong bg-white pl-11 pr-28 text-base shadow-xs focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-600/15"
               aria-label="Search products or scan a barcode"
             />

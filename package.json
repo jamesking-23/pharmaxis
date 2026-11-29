@@ -19,7 +19,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > packages/core/src/database.types.ts",
-    "seed:demo": "node scripts/seed-demo.mjs"
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "lint:sql": "./scripts/lint-plpgsql.sh"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.119.2",

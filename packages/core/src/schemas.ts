@@ -15,6 +15,11 @@ const money = z.preprocess(
   blankToUndefined,
   z.coerce.number({ message: "Enter an amount" }).min(0, "Must be zero or more").max(1_000_000_000_000),
 );
+/** Optional amount: blank input → undefined (never coerced to 0 or NaN). */
+const moneyOpt = z.preprocess(blankToUndefined, z.coerce.number().min(0, "Must be zero or more").max(1_000_000_000_000).optional());
+/** Amount defaulting to zero when left blank. */
+const money0 = z.preprocess(blankToUndefined, z.coerce.number().min(0, "Must be zero or more").max(1_000_000_000_000).default(0));
+const int0 = z.preprocess(blankToUndefined, z.coerce.number().int("Whole numbers only").min(0).default(0));
 const positiveInt = z.preprocess(blankToUndefined, z.coerce.number({ message: "Enter a quantity" }).int("Whole numbers only").positive("Must be greater than zero"));
 
 export const signInSchema = z.object({
@@ -81,9 +86,9 @@ export const productSchema = z.object({
   prescription_class: z.enum(PRESCRIPTION_CLASSES).default("none"),
   requires_expiry: z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean()).default(false),
   selling_price: money,
-  default_purchase_price: money.optional().nullable(),
-  reorder_level: z.coerce.number().int().min(0).default(0),
-  reorder_quantity: z.coerce.number().int().min(0).default(0),
+  default_purchase_price: moneyOpt,
+  reorder_level: int0,
+  reorder_quantity: int0,
   barcode: optionalText(64),
   notes: optionalText(1000),
 });
@@ -97,7 +102,7 @@ export const supplierSchema = z.object({
   address: optionalText(300),
   tax_identification_number: optionalText(40),
   license_number: optionalText(80),
-  payment_terms_days: z.coerce.number().int().min(0).max(365).default(30),
+  payment_terms_days: z.preprocess(blankToUndefined, z.coerce.number().int().min(0).max(365).default(30)),
   notes: optionalText(1000),
 });
 
@@ -111,7 +116,7 @@ export const customerSchema = z.object({
   allergies: optionalText(500),
   notes: optionalText(1000),
   allow_credit: z.coerce.boolean().default(false),
-  credit_limit: money.default(0),
+  credit_limit: money0,
 });
 
 export const receiptLineSchema = z.object({
@@ -121,7 +126,7 @@ export const receiptLineSchema = z.object({
   expiry_date: isoDate.nullable().optional(),
   manufacture_date: isoDate.nullable().optional(),
   qty_received: positiveInt,
-  qty_free: z.coerce.number().int().min(0).default(0),
+  qty_free: int0,
   unit_cost: money,
   discrepancy_note: optionalText(300),
 });
@@ -129,7 +134,7 @@ export const receiptLineSchema = z.object({
 export const purchaseOrderLineSchema = z.object({
   product_id: z.string().uuid(),
   qty_ordered: positiveInt,
-  unit_cost_estimate: money.default(0),
+  unit_cost_estimate: money0,
   note: optionalText(300),
 });
 
@@ -177,7 +182,7 @@ export const saleItemSchema = z.object({
   unit_id: z.string().uuid().nullable().optional(),
   quantity: positiveInt,
   unit_price: money,
-  discount_amount: money.default(0),
+  discount_amount: money0,
   batch_id: z.string().uuid().nullable().optional(),
   prescription_item_id: z.string().uuid().nullable().optional(),
 });
@@ -185,7 +190,7 @@ export const saleItemSchema = z.object({
 export const salePaymentSchema = z.object({
   payment_method_id: z.string().uuid(),
   amount: z.coerce.number().positive(),
-  tendered: money.optional(),
+  tendered: moneyOpt,
   reference: z.string().trim().max(80).optional(),
 });
 
