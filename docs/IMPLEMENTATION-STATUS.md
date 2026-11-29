@@ -6,9 +6,9 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 
 ## Environment findings
 - GitHub repository was empty → greenfield monorepo.
-- Supabase: the only project ("strucal") is a different live product. **PharmAxis was not installed there.** A dedicated project is needed (requires owner approval).
-- Vercel: no PharmAxis project. Nothing deployed.
-- All development and testing used a local Supabase stack (Postgres 17, Auth, Data API, Storage) via the Supabase CLI.
+- Supabase: the pre-existing project ("strucal") is a different live product and was not touched. With owner approval a dedicated project **`pharmaxis`** (`gcytiqxbvaotppacjtil`, eu-central-1, free plan) was created and all migrations applied; the remote schema, policies and grants were verified identical to a local reset (see DEPLOYMENT.md). No data seeded.
+- Vercel: project `pharmaxis` created (team `kkingg`), env vars for Preview/Development only. The first deployment was auto-targeted at production (repo default branch = dev branch) and failed at build for lack of production env vars — nothing published. Preview deployments need the production branch changed in Vercel settings (owner action).
+- Development and automated testing used a local Supabase stack (Postgres 17, Auth, Data API, Storage) via the Supabase CLI.
 
 ## Acceptance criteria
 ### Platform
@@ -56,7 +56,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 | --- | --- | --- |
 | Windows desktop build | ⬜ by decision | Deferred per updated strategy; PWA covers offline POS. See ROADMAP. |
 | Offline POS & sync tested | ✅ | DB 10-hour multi-device outage test; E2E offline + restart + sync with real service worker |
-| Android app builds and workflows tested | 🟡 | Typecheck + Android Hermes JS bundle (`expo export`) succeed; 2 unit tests. **No APK/AAB built** (needs EAS account) and no device/emulator tests yet |
+| Android app builds and workflows tested | 🟡 | Typecheck + Android Hermes JS bundle (`expo export`) succeed; 2 unit tests; `expo prebuild` + release-signing plugin configured. **No APK/AAB yet**: the local Gradle build in the cloud sandbox was blocked (Maven Central returns HTTP 429 to Gradle from the shared egress IP). Build locally or with EAS per DEPLOYMENT.md. No device/emulator tests yet |
 
 ### Quality
 | Criterion | Status |
@@ -93,10 +93,10 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 - Online POS blocked sales on stale local stock (now server-authoritative online).
 
 ## Required manual actions from the owner
-1. Approve creating a dedicated Supabase project for PharmAxis (do not reuse "strucal").
-2. Approve creating a Vercel project and a preview deployment; production only after review.
+1. ~~Dedicated Supabase project~~ — done. Set Auth → URL Configuration: Site URL and redirect URLs (`https://<preview-or-prod-host>/auth/callback`, `/auth/confirm`) in the Supabase dashboard.
+2. Vercel: change the production branch (Settings → Environments → Production → Branch Tracking, e.g. `main`) so the dev branch builds as a preview; then redeploy. Production only after review.
 3. Provide SMTP credentials for auth emails (via Supabase dashboard) and a domain when ready.
-4. Expo account for Android builds.
+4. Android: build the APK/AAB on a machine with normal Maven Central access, or with an Expo account (EAS). Create and safeguard your own upload keystore.
 5. Engage a pharmacist/regulatory adviser to verify Ugandan requirements.
 
 ## Next-step checklist

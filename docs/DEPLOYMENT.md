@@ -1,8 +1,13 @@
 # Deployment
 
-## Current status
-- **Not yet deployed.** The only existing Supabase project in the connected account ("strucal") belongs to a different, live product with its own `organisations`/`memberships` tables and users. PharmAxis was **not** installed there to avoid colliding with or endangering that data.
-- No Vercel project exists for PharmAxis yet. Nothing has been deployed to production.
+## Current status (2026-11-29)
+- **Supabase:** dedicated project `pharmaxis` (ref `gcytiqxbvaotppacjtil`, region `eu-central-1`, free plan). API URL `https://gcytiqxbvaotppacjtil.supabase.co`. All nine migrations applied (recorded as 18 remote migration entries because large files were applied in parts). The existing "strucal" project was not touched.
+  - Verified by fingerprinting the remote schema against a local `supabase db reset` of the same migration files: functions (102), columns (761), RLS policies (92), triggers (43), constraints (460), table/column grants and function `EXECUTE` grants are identical; RLS is enabled on every public table.
+  - Advisors: security findings are by design (SECURITY DEFINER RPCs callable by `authenticated` — every one checks `app.require_permission`; the three cost views are owner-privileged with `security_barrier` and explicit permission filters so they can expose columns hidden by column grants; `document_counters` is only reachable through definer functions; `app.batch_is_sellable` is an object-free immutable expression). Performance findings (unindexed FKs, unused indexes on an empty DB, overlapping permissive SELECT policies) are tuning items for later.
+  - **No data** has been created in the cloud project (no demo seed). The first user signs up and creates their organisation through onboarding.
+- **Vercel:** project `pharmaxis` in team `kkingg`, linked to `jamesking-23/pharmaxis`, root `apps/web`, Vercel Authentication on all deployments. Env vars `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set for **Preview and Development only** — deliberately not Production, so nothing can go live by accident. `SUPABASE_SECRET_KEY` is not set (staff invitations then show "ask them to sign up" instead of sending email).
+  - Because the GitHub repository's default branch is currently the development branch, Vercel treats it as the production branch: the first Git deployment was targeted at production and **failed at build time** (no production env vars), so nothing was published. To get previews from this branch, change the production branch in Vercel → Project → Settings → Environments → Production → Branch Tracking (e.g. to `main`), then redeploy.
+- **Android:** app config points at the cloud project and release signing is wired up (see "Android release builds" below), but **no APK/AAB has been produced yet**: in the cloud build sandbox Maven Central answers Gradle with HTTP 429 (shared egress IP), so dependency resolution fails. Build on a normal workstation/CI or with EAS.
 
 ## Target topology
 - **Supabase** (new, dedicated project, region close to Uganda — e.g. `eu-central-1` or `af-south-1` if available on your plan): Postgres, Auth, Data API, Storage.
@@ -14,7 +19,22 @@
 3. Auth settings: Site URL = production URL; redirect URLs `https://<domain>/auth/callback`, `https://<domain>/auth/confirm`; enable email confirmations; configure SMTP (Supabase's built-in email is rate-limited and for testing only).
 4. Vercel project → import the GitHub repo, root `apps/web`, env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, and (server-only, encrypted) `SUPABASE_SECRET_KEY` for invitation emails.
 5. Deploy a **preview** first; run smoke tests; then promote to production only with your approval.
-6. Android: set `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, then `npx eas-cli@latest build --platform android --profile preview` (requires an Expo account).
+6. Android: see below.
+
+## Applying migrations to the cloud project
+Preferred: `npx supabase link --project-ref gcytiqxbvaotppacjtil` then `npx supabase db push` (needs a Supabase access token and the DB password). The initial install was applied through the Supabase MCP `apply_migration` tool instead, with whole-line comments stripped and large files split at statement boundaries; because of that the remote migration history names (`purchasing_inventory_ops_a`, `_b`, …) do not match the local file versions. Before using `db push` for the first time, run `npx supabase migration repair` to mark the nine local versions as applied (review with `npx supabase migration list` first) so it does not try to re-run them.
+
+## Android release builds
+- `apps/mobile/app.json` `extra` points the app at the cloud project (public URL + publishable key only; RLS protects data). For local development set `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321` and the local publishable key in `apps/mobile/.env.local`; env vars take precedence over `extra`.
+- Release signing uses `apps/mobile/plugins/with-release-signing.js`, which reads `PHARMAXIS_UPLOAD_STORE_FILE`, `PHARMAXIS_UPLOAD_KEY_ALIAS`, `PHARMAXIS_UPLOAD_STORE_PASSWORD`, `PHARMAXIS_UPLOAD_KEY_PASSWORD` from Gradle properties or the environment. The keystore and passwords are **never** committed. Keep the upload keystore safe (password manager + offline backup); with Google Play App Signing a lost upload key can be reset through Play Console support, but it is slow.
+- Local build (no Expo account needed): Android SDK cmdline-tools + JDK 21, then
+  ```bash
+  cd apps/mobile && npx expo prebuild --platform android --no-install && git checkout package.json
+  cd android && ./gradlew assembleRelease bundleRelease
+  ```
+  Outputs: `android/app/build/outputs/apk/release/app-release.apk` and `android/app/build/outputs/bundle/release/app-release.aab`.
+- Alternative: `npx eas-cli@latest build --platform android` with an Expo account (EAS manages the keystore).
+- Bump `expo.version` and `expo.android.versionCode` in `app.json` for every store upload.
 
 ## Free-tier considerations
 - Supabase free projects pause after a period of inactivity and have limited storage, egress and backup retention (daily backups are a paid feature). For a commercial pharmacy, a paid plan with point-in-time recovery is strongly recommended before go-live.

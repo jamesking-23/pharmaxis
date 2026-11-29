@@ -15,19 +15,31 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "permissions": ["CAMERA"],
-      "predictiveBackGestureEnabled": false
+      "permissions": [
+        "CAMERA"
+      ],
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
     },
     "plugins": [
       "expo-router",
       "expo-sqlite",
       "expo-secure-store",
-      ["expo-camera", { "cameraPermission": "PharmAxis uses the camera to scan product barcodes.", "barcodeScannerEnabled": true }]
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "PharmAxis uses the camera to scan product barcodes.",
+          "barcodeScannerEnabled": true
+        }
+      ],
+      "./plugins/with-release-signing"
     ],
-    "experiments": { "typedRoutes": false },
+    "experiments": {
+      "typedRoutes": false
+    },
     "extra": {
-      "supabaseUrl": "http://10.0.2.2:54321",
-      "supabasePublishableKey": "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"
+      "supabaseUrl": "https://gcytiqxbvaotppacjtil.supabase.co",
+      "supabasePublishableKey": "sb_publishable_YcAz6w-LKIdNPMqkYZm2xQ_WZjUDorY"
     }
   }
 }
