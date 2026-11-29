@@ -7,7 +7,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 ## Environment findings
 - GitHub repository was empty → greenfield monorepo.
 - Supabase: the pre-existing project ("strucal") is a different live product and was not touched. With owner approval a dedicated project **`pharmaxis`** (`gcytiqxbvaotppacjtil`, eu-central-1, free plan) was created and all migrations applied; the remote schema, policies and grants were verified identical to a local reset (see DEPLOYMENT.md). No data seeded.
-- Vercel: project `pharmaxis` created (team `kkingg`), env vars for Preview/Development only. The first deployment was auto-targeted at production (repo default branch = dev branch) and failed at build for lack of production env vars — nothing published. Preview deployments need the production branch changed in Vercel settings (owner action).
+- Vercel: project `pharmaxis` created (team `kkingg`), env vars for Preview/Development only. The first deployment was auto-targeted at production (repo default branch = dev branch) and failed at build for lack of production env vars — nothing published. A working preview was deployed by commit SHA (see DEPLOYMENT.md); automatic branch previews need the production branch changed in Vercel settings (owner action).
 - Development and automated testing used a local Supabase stack (Postgres 17, Auth, Data API, Storage) via the Supabase CLI.
 
 ## Acceptance criteria
@@ -56,7 +56,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 | --- | --- | --- |
 | Windows desktop build | ⬜ by decision | Deferred per updated strategy; PWA covers offline POS. See ROADMAP. |
 | Offline POS & sync tested | ✅ | DB 10-hour multi-device outage test; E2E offline + restart + sync with real service worker |
-| Android app builds and workflows tested | 🟡 | Typecheck + Android Hermes JS bundle (`expo export`) succeed; 2 unit tests; `expo prebuild` + release-signing plugin configured. **No APK/AAB yet**: the local Gradle build in the cloud sandbox was blocked (Maven Central returns HTTP 429 to Gradle from the shared egress IP). Build locally or with EAS per DEPLOYMENT.md. No device/emulator tests yet |
+| Android app builds and workflows tested | 🟡 | Typecheck + Android Hermes JS bundle (`expo export`) succeed; 2 unit tests; `expo prebuild` + release-signing plugin configured. APK and AAB built by the `Android release` GitHub Actions workflow and published as release `android-v0.1.0-build1` (debug-signed until upload-key secrets are added). No device/emulator tests yet |
 
 ### Quality
 | Criterion | Status |
@@ -96,7 +96,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 1. ~~Dedicated Supabase project~~ — done. Set Auth → URL Configuration: Site URL and redirect URLs (`https://<preview-or-prod-host>/auth/callback`, `/auth/confirm`) in the Supabase dashboard.
 2. Vercel: change the production branch (Settings → Environments → Production → Branch Tracking, e.g. `main`) so the dev branch builds as a preview; then redeploy. Production only after review.
 3. Provide SMTP credentials for auth emails (via Supabase dashboard) and a domain when ready.
-4. Android: build the APK/AAB on a machine with normal Maven Central access, or with an Expo account (EAS). Create and safeguard your own upload keystore.
+4. Android: create and safeguard an upload keystore and add the `ANDROID_UPLOAD_*` repository secrets so release builds are Play-ready.
 5. Engage a pharmacist/regulatory adviser to verify Ugandan requirements.
 
 ## Next-step checklist
