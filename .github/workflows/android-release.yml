@@ -35,8 +35,12 @@ jobs:
     timeout-minutes: 60
     env:
       NODE_ENV: production
+      # In-app updates compare this build number; it must increase with every release.
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history and tags for release notes
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -56,12 +60,6 @@ jobs:
           pnpm --filter @pharmaxis/mobile typecheck
           pnpm --filter @pharmaxis/mobile test
 
-      - name: Generate native Android project
-        working-directory: apps/mobile
-        run: npx expo prebuild --platform android --no-install
-        env:
-          CI: "1"
-
       - name: Configure release signing
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
@@ -78,10 +76,18 @@ jobs:
               echo "PHARMAXIS_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD"
             } >> "$GITHUB_ENV"
             echo "SIGNING=upload-key" >> "$GITHUB_ENV"
+            echo "PHARMAXIS_SIGNING=upload-key" >> "$GITHUB_ENV"
           else
             echo "::warning::Upload-key secrets not set; building debug-signed artifacts (not valid for Google Play)."
             echo "SIGNING=debug-key" >> "$GITHUB_ENV"
+            echo "PHARMAXIS_SIGNING=debug-key" >> "$GITHUB_ENV"
           fi
+
+      - name: Generate native Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: "1"
 
       - name: Build APK and AAB
         working-directory: apps/mobile/android
@@ -111,7 +117,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.out.outputs.tag }}
         run: |
-          NOTES="PharmAxis Android ${{ steps.out.outputs.version }} (build ${GITHUB_RUN_NUMBER}) from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}.
-          Signing: ${SIGNING}. Debug-key builds are for installation/testing only and cannot be uploaded to Google Play.
-          The app connects to the PharmAxis Supabase project configured in apps/mobile/app.json."
-          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "PharmAxis Android $TAG" --notes "$NOTES" --prerelease
+          # "What's new" = subjects of commits since the previous Android release (shown in the in-app update prompt).
+          PREV=$(git tag --list 'android-v*' --sort=-creatordate | head -n1)
+          if [ -n "$PREV" ]; then CHANGES=$(git log "$PREV"..HEAD --no-merges --pretty='• %s' | head -n 15); else CHANGES=$(git log -5 --no-merges --pretty='• %s'); fi
+          {
+            echo "$CHANGES"
+            echo
+            echo "PharmAxis Android ${{ steps.out.outputs.version }} (build ${GITHUB_RUN_NUMBER}) · ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7} · signing: ${SIGNING}."
+            echo "Installed apps update themselves from More → App updates. Debug-key builds are for testing only and cannot be uploaded to Google Play."
+          } > notes.md
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "PharmAxis Android ${{ steps.out.outputs.version }} (build ${GITHUB_RUN_NUMBER})" --notes-file notes.md --prerelease

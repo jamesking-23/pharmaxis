@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Button, Card, Empty, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
+import { UpdatesCard } from "@/components/update-ui";
 
 type Pending = { id: string; kind: "adjustment" | "po"; number: string; detail: string; requested_by: string | null };
 
@@ -99,6 +100,7 @@ export default function More() {
           <Pressable key={b.id} onPress={() => setBranch(b)} style={s.row}><Text style={{ color: branch?.id === b.id ? colors.teal : colors.ink, fontWeight: branch?.id === b.id ? "600" : "400" }}>{b.name}</Text><Text style={s.small}>{b.code}</Text></Pressable>
         ))}
       </Card>
+      <UpdatesCard />
       <Card>
         <Text style={s.small}>Signed in as {session?.user.email}</Text>
         <View style={{ marginTop: 10 }}><Button title="Sign out" variant="danger" onPress={signOut} /></View>
