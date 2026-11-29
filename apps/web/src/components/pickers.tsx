@@ -28,10 +28,7 @@ export function ProductPicker({ orgId, onPick, placeholder = "Search product or 
   }, [onPick]);
   useEffect(() => {
     const term = searchTerm(q);
-    if (!term) {
-      setResults([]);
-      return;
-    }
+    if (!term) return;
     const t = setTimeout(async () => {
       const sb = getBrowserSupabase();
       const cols = "id, sku, name, base_unit, selling_price, requires_expiry, generic_name, strength";
@@ -80,7 +77,7 @@ export function ProductPicker({ orgId, onPick, placeholder = "Search product or 
         }}
         aria-label="Product search"
       />
-      {open && q && (
+      {open && searchTerm(q) && (
         <ul className="absolute z-40 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-white py-1 shadow-pop" role="listbox">
           {results.length === 0 ? (
             <li className="px-3 py-3 text-sm text-muted">No active products match “{q}”.</li>

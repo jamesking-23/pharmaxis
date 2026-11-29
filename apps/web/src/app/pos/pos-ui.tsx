@@ -229,9 +229,9 @@ export function RxPicker({ product, customer, canView, onClose, onPick }: {
   product: LocalProduct; customer: { id: string; name: string } | null; canView: boolean; onClose: () => void;
   onPick: (item: { id: string; label: string }, customer: { id: string; name: string; phone: string | null } | null) => void;
 }) {
-  const [rows, setRows] = useState<{ id: string; qty_prescribed: number; qty_dispensed: number; dosage_instructions: string; prescriptions: { id: string; prescription_number: string; prescriber_name: string; prescription_date: string; customers: { id: string; full_name: string; phone: string | null } } }[] | null>(null);
+  const [fetched, setRows] = useState<{ id: string; qty_prescribed: number; qty_dispensed: number; dosage_instructions: string; prescriptions: { id: string; prescription_number: string; prescriber_name: string; prescription_date: string; customers: { id: string; full_name: string; phone: string | null } } }[] | null>(null);
   useEffect(() => {
-    if (!canView) return setRows([]);
+    if (!canView) return;
     let q = getBrowserSupabase()
       .from("prescription_items")
       .select("id, qty_prescribed, qty_dispensed, dosage_instructions, prescriptions!inner(id, prescription_number, prescriber_name, prescription_date, status, customer_id, customers(id, full_name, phone))")
@@ -239,8 +239,9 @@ export function RxPicker({ product, customer, canView, onClose, onPick }: {
       .in("prescriptions.status", ["verified", "partially_dispensed"])
       .limit(30);
     if (customer) q = q.eq("prescriptions.customer_id", customer.id);
-    q.then(({ data }) => setRows(((data ?? []) as unknown as NonNullable<typeof rows>).filter((r) => r.qty_dispensed < r.qty_prescribed)));
+    q.then(({ data }) => setRows(((data ?? []) as unknown as NonNullable<typeof fetched>).filter((r) => r.qty_dispensed < r.qty_prescribed)));
   }, [product.id, customer, canView]);
+  const rows = canView ? fetched : [];
   return (
     <Modal open onClose={onClose} title={`Prescription required: ${product.name}`} description="Select the verified prescription item being dispensed. Each dispensing is recorded in the register." size="lg">
       {rows === null ? <p className="text-sm text-muted">Loading prescriptions…</p> : rows.length === 0 ? (

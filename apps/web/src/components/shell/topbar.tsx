@@ -235,10 +235,7 @@ function GlobalSearch({ orgId }: { orgId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => {
-    if (q.trim().length < 2) {
-      setResults([]);
-      return;
-    }
+    if (q.trim().length < 2) return;
     const t = setTimeout(async () => {
       const { data } = await getBrowserSupabase().rpc("global_search", { p_org: orgId, p_query: q });
       setResults(data ?? []);

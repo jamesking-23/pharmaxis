@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import {
   BarChart3,
   Boxes,
@@ -30,25 +30,35 @@ export interface VisibleNavItem {
   badge?: number;
 }
 
+function subscribeSidebar(cb: () => void) {
+  window.addEventListener("px-sidebar", cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener("px-sidebar", cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+function readSidebar() {
+  try {
+    return localStorage.getItem("px.sidebar") === "collapsed";
+  } catch {
+    return false;
+  }
+}
+
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function Sidebar({ items, orgName }: { items: VisibleNavItem[]; orgName: string }) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
-  useEffect(() => {
-    try {
-      setCollapsed(localStorage.getItem("px.sidebar") === "collapsed");
-    } catch {}
-  }, []);
+  // Per-viewer preference stored in localStorage, read through an external-store subscription.
+  const collapsed = useSyncExternalStore(subscribeSidebar, readSidebar, () => false);
   const toggle = () => {
-    setCollapsed((c) => {
-      try {
-        localStorage.setItem("px.sidebar", c ? "open" : "collapsed");
-      } catch {}
-      return !c;
-    });
+    try {
+      localStorage.setItem("px.sidebar", collapsed ? "open" : "collapsed");
+    } catch {}
+    window.dispatchEvent(new Event("px-sidebar"));
   };
   return (
     <aside className={cn("no-print sticky top-0 hidden h-dvh shrink-0 flex-col bg-navy-900 text-white/80 lg:flex", collapsed ? "w-16" : "w-60")} aria-label="Main navigation">

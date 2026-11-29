@@ -25,7 +25,7 @@ export function PrescriptionForm({ orgId, branches, defaultBranch, today, initia
   const router = useRouter();
   useEffect(() => {
     const t = searchTerm(cq);
-    if (!t || customer) return setCResults([]);
+    if (!t || customer) return;
     const id = setTimeout(async () => {
       const { data } = await getBrowserSupabase().from("customers").select("id, full_name, phone").eq("org_id", orgId).or(`full_name.ilike.%${t}%,phone.ilike.%${t}%`).limit(8);
       setCResults(data ?? []);
@@ -35,7 +35,7 @@ export function PrescriptionForm({ orgId, branches, defaultBranch, today, initia
   const blank = (): Item => ({ key: crypto.randomUUID(), product_id: null, product_name: null, prescribed_text: "", strength: "", dosage_instructions: "", duration: "", qty_prescribed: 1 });
   const upd = (key: string, p: Partial<Item>) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, ...p } : x)));
   const submit = () => start(async () => {
-    const r = await createPrescription(branch, { customer_id: customer?.id, ...h, items: items.map(({ key: _k, product_name: _p, ...rest }) => rest) });
+    const r = await createPrescription(branch, { customer_id: customer?.id, ...h, items: items.map((i) => ({ product_id: i.product_id, prescribed_text: i.prescribed_text, strength: i.strength, dosage_instructions: i.dosage_instructions, duration: i.duration, qty_prescribed: i.qty_prescribed })) });
     if (r.ok) { toast.success(r.message!); router.push(r.redirectTo!); } else toast.error(r.message!);
   });
   return (
@@ -49,7 +49,7 @@ export function PrescriptionForm({ orgId, branches, defaultBranch, today, initia
             ) : (
               <div className="relative">
                 <Input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Search existing customer by name or phone…" />
-                {cResults.length > 0 && <ul className="absolute z-30 mt-1 w-full rounded-md border border-line bg-white shadow-pop">{cResults.map((c) => <li key={c.id}><button className="flex w-full justify-between px-3 py-2 text-left text-sm hover:bg-cloud" onClick={() => { setCustomer(c); setCq(""); }}>{c.full_name}<span className="text-xs text-muted">{c.phone}</span></button></li>)}</ul>}
+                {searchTerm(cq) && cResults.length > 0 && <ul className="absolute z-30 mt-1 w-full rounded-md border border-line bg-white shadow-pop">{cResults.map((c) => <li key={c.id}><button className="flex w-full justify-between px-3 py-2 text-left text-sm hover:bg-cloud" onClick={() => { setCustomer(c); setCq(""); }}>{c.full_name}<span className="text-xs text-muted">{c.phone}</span></button></li>)}</ul>}
                 <p className="mt-1 text-xs text-muted">New patient? Create them under Customers first.</p>
               </div>
             )}

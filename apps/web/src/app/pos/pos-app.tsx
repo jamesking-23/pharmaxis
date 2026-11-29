@@ -67,6 +67,15 @@ interface Settings {
   allow_credit_sales?: boolean;
 }
 
+async function readLocal(db: ReturnType<typeof usePosEngine>["db"]) {
+  const [allBatches, allUnits, methods, settings, sold] = await Promise.all([db.batches.toArray(), db.units.toArray(), db.paymentMethods.toArray(), getMeta<Settings>(db, "settings"), pendingSoldByBatch(db)]);
+  const batches = new Map<string, LocalBatch[]>();
+  for (const b of allBatches) batches.set(b.product_id, [...(batches.get(b.product_id) ?? []), b]);
+  const units = new Map<string, LocalUnit[]>();
+  for (const u of allUnits) units.set(u.product_id, [...(units.get(u.product_id) ?? []), u]);
+  return { batches, units, methods, settings: settings ?? {}, sold };
+}
+
 const emptyCart = (): Cart => ({ id: crypto.randomUUID(), lines: [], customer: null, note: "", created_at: new Date().toISOString() });
 
 export function PosApp({ context }: { context: PosContext }) {
@@ -92,24 +101,30 @@ export function PosApp({ context }: { context: PosContext }) {
   const [lastReceipt, setLastReceipt] = useState<LocalReceipt | null>(null);
   const [completing, setCompleting] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setClock(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
   const today = businessDate(new Date(), org.timezone);
 
   // ------------------------------------------------------------ local data
-  const loadLocal = useCallback(async () => {
-    const [allBatches, allUnits, pms, st, sold] = await Promise.all([db.batches.toArray(), db.units.toArray(), db.paymentMethods.toArray(), getMeta<Settings>(db, "settings"), pendingSoldByBatch(db)]);
-    const bm = new Map<string, LocalBatch[]>();
-    for (const b of allBatches) bm.set(b.product_id, [...(bm.get(b.product_id) ?? []), b]);
-    const um = new Map<string, LocalUnit[]>();
-    for (const u of allUnits) um.set(u.product_id, [...(um.get(u.product_id) ?? []), u]);
-    setBatches(bm);
-    setUnits(um);
-    setMethods(pms);
-    setSettings(st ?? {});
-    setPendingSold(sold);
-  }, [db]);
+  const applyLocal = useCallback((d: Awaited<ReturnType<typeof readLocal>>) => {
+    setBatches(d.batches);
+    setUnits(d.units);
+    setMethods(d.methods);
+    setSettings(d.settings);
+    setPendingSold(d.sold);
+  }, []);
+  const loadLocal = useCallback(() => readLocal(db).then(applyLocal), [db, applyLocal]);
   useEffect(() => {
-    if (engine.ready) void loadLocal();
-  }, [engine.ready, engine.version, engine.pending, loadLocal]);
+    if (!engine.ready) return;
+    let alive = true;
+    readLocal(db).then((d) => alive && applyLocal(d));
+    return () => {
+      alive = false;
+    };
+  }, [engine.ready, engine.version, engine.pending, db, applyLocal]);
 
   // Restore an interrupted transaction (crash, refresh, power cut).
   useEffect(() => {
@@ -136,15 +151,22 @@ export function PosApp({ context }: { context: PosContext }) {
   );
 
   // Fetch the user's open cash session when online.
-  const loadSession = useCallback(async () => {
-    if (!engine.online) return;
+  const fetchSession = useCallback(async () => {
     const { data } = await getBrowserSupabase().from("cash_sessions").select("id, session_number").eq("branch_id", branch.id).eq("opened_by", user.id).eq("status", "open").maybeSingle();
-    setSession(data ?? null);
     await setMeta(db, `cash_session_${user.id}`, data ?? null);
-  }, [engine.online, branch.id, user.id, db]);
+    return data ?? null;
+  }, [branch.id, user.id, db]);
+  const loadSession = useCallback(() => {
+    if (engine.online) void fetchSession().then(setSession);
+  }, [engine.online, fetchSession]);
   useEffect(() => {
-    if (engine.ready) void loadSession();
-  }, [engine.ready, loadSession]);
+    if (!engine.ready || !engine.online) return;
+    let alive = true;
+    fetchSession().then((s) => alive && setSession(s));
+    return () => {
+      alive = false;
+    };
+  }, [engine.ready, engine.online, fetchSession]);
 
   // ------------------------------------------------------------ stock
   const allocationPct = engine.online ? 100 : (engine.device?.offline_allocation_pct ?? 100);
@@ -266,19 +288,6 @@ export function PosApp({ context }: { context: PosContext }) {
     }
   }, [cart.lines]);
 
-  // ------------------------------------------------------------ keyboard
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (modal && e.key !== "Escape") return;
-      if (e.key === "F2") { e.preventDefault(); searchRef.current?.focus(); }
-      if (e.key === "F4") { e.preventDefault(); setModal("customer"); }
-      if (e.key === "F8") { e.preventDefault(); void holdCart(); }
-      if (e.key === "F9" || e.key === "F12") { e.preventDefault(); if (cart.lines.length) setModal("pay"); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
   // ------------------------------------------------------------ hold / resume
   const holdCart = async () => {
     if (!cart.lines.length) return;
@@ -293,6 +302,19 @@ export function PosApp({ context }: { context: PosContext }) {
     setCart(() => ({ id: h.id, lines: h.lines, customer: h.customer, note: h.note, created_at: h.created_at }));
     setModal(null);
   };
+
+  // ------------------------------------------------------------ keyboard
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (modal && e.key !== "Escape") return;
+      if (e.key === "F2") { e.preventDefault(); searchRef.current?.focus(); }
+      if (e.key === "F4") { e.preventDefault(); setModal("customer"); }
+      if (e.key === "F8") { e.preventDefault(); void holdCart(); }
+      if (e.key === "F9" || e.key === "F12") { e.preventDefault(); if (cart.lines.length) setModal("pay"); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   // ------------------------------------------------------------ complete sale
   const complete = async (draft: PaymentDraft) => {
@@ -382,7 +404,7 @@ export function PosApp({ context }: { context: PosContext }) {
   };
 
   // ------------------------------------------------------------ render
-  const snapshotAge = engine.snapshotAt ? Math.round((Date.now() - Date.parse(engine.snapshotAt)) / 60000) : null;
+  const snapshotAge = engine.snapshotAt ? Math.round((clock - Date.parse(engine.snapshotAt)) / 60000) : null;
   const cashRequired = engine.online && perms.manageSession && !session;
 
   return (
