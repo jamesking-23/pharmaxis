@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { organisationSchema } from "@pharmaxis/core";
 import { callRpc, parseForm, type ActionState } from "@/lib/actions";
-import { ORG_COOKIE, getContext } from "@/lib/session";
+import { BRANCH_COOKIE, ORG_COOKIE, getContext } from "@/lib/session";
 
 export async function createOrganisation(_: ActionState, formData: FormData): Promise<ActionState> {
   const { data, state } = parseForm(organisationSchema, formData);
@@ -19,7 +19,10 @@ export async function createOrganisation(_: ActionState, formData: FormData): Pr
     p_address: data.address,
   });
   if (res.error) return { ok: false, message: res.error };
-  (await cookies()).set(ORG_COOKIE, res.data!, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 31536000, secure: process.env.NODE_ENV === "production" });
+  const store = await cookies();
+  store.set(ORG_COOKIE, res.data!, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 31536000, secure: process.env.NODE_ENV === "production" });
+  store.delete(BRANCH_COOKIE); // a branch of the previous pharmacy must not carry over
+  await callRpc("set_default_organisation", { p_org: res.data! });
   redirect("/onboarding");
 }
 

@@ -23,6 +23,8 @@ export async function selectOrganisation(orgId: string) {
   const store = await cookies();
   store.set(ORG_COOKIE, orgId, cookieOpts);
   store.delete(BRANCH_COOKIE);
+  // Remember the choice across devices (the Android app restores it too).
+  await (await getServerSupabase()).rpc("set_default_organisation", { p_org: orgId });
   revalidatePath("/", "layout");
   redirect("/dashboard");
 }

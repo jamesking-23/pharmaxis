@@ -4,13 +4,31 @@ import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
 import { getContext } from "@/lib/session";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { Logo } from "@/components/shell/logo";
-import { CreateOrganisationForm, FinishButton } from "./forms";
+import { CreateOrganisationForm, FinishButton, OtherPharmacies } from "./forms";
 
 export const metadata = { title: "Set up your pharmacy" };
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login?next=/onboarding");
+  const { new: creatingAnother } = await searchParams;
+
+  if (ctx.orgs.length > 0 && creatingAnother === "1") {
+    return (
+      <Shell others={ctx.orgs.filter((o) => o.id !== ctx.org.id)}>
+        <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">New pharmacy</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Create another pharmacy</h1>
+        <p className="mt-1.5 text-sm text-muted">
+          It gets its own staff, branches, stock, sales and settings — completely separate from {ctx.orgs.map((o) => o.name).join(", ")}. You stay
+          signed in with the same account and can switch between pharmacies from the top bar.
+        </p>
+        <CreateOrganisationForm />
+        <p className="mt-4 text-center text-sm">
+          <Link href="/dashboard" className="text-teal-700 hover:underline">Cancel and go back to {ctx.org.name}</Link>
+        </p>
+      </Shell>
+    );
+  }
 
   if (ctx.orgs.length === 0) {
     return (
@@ -40,7 +58,7 @@ export default async function OnboardingPage() {
     { done: false, title: "Register this device for offline sales (optional)", body: "Lets the till keep selling during internet outages.", href: "/settings/devices" },
   ];
   return (
-    <Shell wide>
+    <Shell wide others={ctx.orgs.filter((o) => o.id !== ctx.org.id)}>
       <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Step 2 of 2</p>
       <h1 className="mt-1 text-2xl font-semibold tracking-tight">Get {ctx.org.name} ready</h1>
       <p className="mt-1.5 text-sm text-muted">Complete these at your own pace. You can finish now and come back to any step from Settings.</p>
@@ -67,12 +85,13 @@ export default async function OnboardingPage() {
   );
 }
 
-function Shell({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
+function Shell({ children, wide, others = [] }: { children: React.ReactNode; wide?: boolean; others?: { id: string; name: string }[] }) {
   return (
     <div className="min-h-dvh bg-cloud">
       <header className="flex h-14 items-center gap-2.5 border-b border-line bg-white px-6">
         <Logo className="size-7" />
         <span className="font-semibold tracking-tight">PharmAxis</span>
+        <OtherPharmacies orgs={others} />
       </header>
       <main className={wide ? "mx-auto max-w-2xl px-6 py-10" : "mx-auto max-w-lg px-6 py-10"}>{children}</main>
     </div>

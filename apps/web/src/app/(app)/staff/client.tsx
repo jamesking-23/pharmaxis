@@ -7,7 +7,7 @@ import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
-import { inviteStaff, revokeInvitation, setMemberRoles, setMemberStatus } from "./actions";
+import { inviteStaff, makeOwner, removeMember, revokeInvitation, setMemberRoles, setMemberStatus } from "./actions";
 
 type Opt = { id: string; name: string };
 type Assignment = { role_id: string; branch_id: string | null };
@@ -52,7 +52,7 @@ export function InviteButton({ roles, branches }: { roles: Opt[]; branches: Opt[
   );
 }
 
-export function MemberActions({ userId, name, active, current, roles, branches }: { userId: string; name: string; active: boolean; current: Assignment[]; roles: Opt[]; branches: Opt[] }) {
+export function MemberActions({ userId, name, active, current, roles, branches, isOwner, viewerIsOwner }: { userId: string; name: string; active: boolean; current: Assignment[]; roles: Opt[]; branches: Opt[]; isOwner: boolean; viewerIsOwner: boolean }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<Assignment[]>(current);
   const [pending, start] = useTransition();
@@ -62,6 +62,13 @@ export function MemberActions({ userId, name, active, current, roles, branches }
     <span className="flex justify-end gap-1">
       <Button size="sm" variant="ghost" onClick={() => { setValue(current); setOpen(true); }}>Roles</Button>
       <ConfirmAction size="sm" variant="ghost" label={active ? "Suspend" : "Restore"} title={active ? `Suspend ${name}?` : `Restore ${name}?`} description={active ? "They immediately lose access to this organisation. Their history is kept." : undefined} confirmVariant={active ? "danger" : "primary"} action={() => setMemberStatus(userId, !active)} />
+      {viewerIsOwner && active && !isOwner && (
+        <>
+          <ConfirmAction size="sm" variant="ghost" label="Make co-owner" title={`Make ${name} a co-owner?`} description="Co-owners have full control of this pharmacy, including billing-level settings, staff and ownership. Recommended so the pharmacy is never locked out if one owner loses access." action={() => makeOwner(userId, true)} />
+          <ConfirmAction size="sm" variant="ghost" label="Transfer ownership" title={`Transfer ownership to ${name}?`} description="They become the owner and you become an administrator. You keep access, but only an owner can make you an owner again." confirmVariant="danger" confirmLabel="Transfer ownership" action={() => makeOwner(userId, false)} />
+        </>
+      )}
+      <ConfirmAction size="sm" variant="ghost" label="Remove" title={`Remove ${name} from this pharmacy?`} description="They lose access immediately and are removed from the staff list. Their past sales, dispensing and audit records are kept. You can invite them again later." confirmVariant="danger" confirmLabel="Remove member" reason={{ label: "Reason (recorded in the audit trail)" }} action={(reason) => removeMember(userId, reason)} />
       <Modal open={open} onClose={() => setOpen(false)} title={`Roles for ${name}`} size="md"
         footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button loading={pending} disabled={value.some((v) => !v.role_id)} onClick={() => start(async () => { const r = await setMemberRoles(userId, value); if (r.ok) { toast.success(r.message!); setOpen(false); router.refresh(); } else toast.error(r.message!); })}>Save roles</Button></>}>
         <AssignmentEditor value={value} onChange={setValue} roles={roles} branches={branches} />

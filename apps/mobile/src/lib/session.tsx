@@ -50,10 +50,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(async () => {
-    const { data } = await supabase.from("memberships").select("organisations(id, name, currency_code, timezone)").eq("status", "active");
-    const list = (data ?? []).map((m) => m.organisations as unknown as Org).filter(Boolean);
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return;
+    // Only the signed-in user's own memberships: owners can also read their staff's
+    // memberships, which previously listed each pharmacy once per staff member.
+    const [{ data }, { data: profile }] = await Promise.all([
+      supabase.from("memberships").select("organisations(id, name, currency_code, timezone)").eq("user_id", auth.user.id).eq("status", "active"),
+      supabase.from("profiles").select("default_org_id").eq("id", auth.user.id).maybeSingle(),
+    ]);
+    const list = (data ?? []).map((m) => m.organisations as unknown as Org).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
     setOrgs(list);
-    const chosen = list.find((o) => o.id === org?.id) ?? list[0] ?? null;
+    const chosen = list.find((o) => o.id === org?.id) ?? list.find((o) => o.id === profile?.default_org_id) ?? list[0] ?? null;
     setOrgState(chosen);
     if (chosen) await loadOrg(chosen);
   }, [org?.id, loadOrg]);
@@ -89,7 +96,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       can: (p) => hasPermission(grants, p, branch?.id ?? null),
       canAnywhere: (p) => hasPermissionAnywhere(grants, p),
       setBranch: setBranchState,
-      setOrg: (o) => { setOrgState(o); void loadOrg(o); },
+      setOrg: (o) => {
+        setOrgState(o);
+        setBranchState(null);
+        void loadOrg(o);
+        void supabase.rpc("set_default_organisation", { p_org: o.id });
+      },
       refresh,
       signOut: async () => { await supabase.auth.signOut(); await cacheClear(); setOrgs([]); setOrgState(null); setGrants([]); },
     }),

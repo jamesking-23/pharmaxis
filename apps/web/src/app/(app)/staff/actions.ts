@@ -59,3 +59,15 @@ export async function saveRole(roleId: string | null, name: string, description:
   }
   return done(roleId ? "Role updated" : "Role created", ["/staff/roles", "/staff"]);
 }
+
+export async function removeMember(userId: string, reason: string): Promise<ActionState> {
+  const ctx = await requireContext();
+  const r = await callRpc("remove_member", { p_org: ctx.org.id, p_user: userId, p_reason: reason || null });
+  return r.error ? fail(r.error) : done("Member removed. Their past records are kept.", ["/staff"]);
+}
+
+export async function makeOwner(userId: string, keepMyOwnership: boolean): Promise<ActionState> {
+  const ctx = await requireContext();
+  const r = await callRpc("transfer_ownership", { p_org: ctx.org.id, p_user: userId, p_keep_current_owner: keepMyOwnership });
+  return r.error ? fail(r.error) : done(keepMyOwnership ? "Co-owner added" : "Ownership transferred. You are now an administrator.", ["/", "/staff"]);
+}

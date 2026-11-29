@@ -9,7 +9,7 @@ import { colors } from "@/lib/theme";
 type Pending = { id: string; kind: "adjustment" | "po"; number: string; detail: string; requested_by: string | null };
 
 export default function More() {
-  const { org, branches, branch, setBranch, signOut, session, can, canAnywhere } = useSession();
+  const { org, orgs, setOrg, branches, branch, setBranch, signOut, session, can, canAnywhere } = useSession();
   const [pending, setPending] = useState<Pending[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -52,6 +52,16 @@ export default function More() {
               </View>
             )}
           </View>
+        ))}
+      </Card>
+      <Card>
+        <Text style={s.title}>Pharmacy</Text>
+        <Text style={s.small}>Each pharmacy's staff, stock and sales are kept separate. Create new pharmacies on the web app.</Text>
+        {orgs.map((o) => (
+          <Pressable key={o.id} onPress={() => o.id !== org?.id && setOrg(o)} style={s.row} accessibilityRole="radio" accessibilityState={{ checked: o.id === org?.id }}>
+            <Text style={{ flex: 1, color: o.id === org?.id ? colors.teal : colors.ink, fontWeight: o.id === org?.id ? "600" : "400" }}>{o.name}</Text>
+            {o.id === org?.id ? <Text style={{ color: colors.teal, fontWeight: "700" }}>✓</Text> : null}
+          </Pressable>
         ))}
       </Card>
       <Card>

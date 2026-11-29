@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { createOrganisation, finishOnboarding } from "./actions";
+import { selectOrganisation } from "../(app)/shell-actions";
 
 export function CreateOrganisationForm() {
   return (
@@ -67,5 +68,21 @@ export function FinishButton() {
     <Button size="lg" loading={pending} onClick={() => start(async () => void (await finishOnboarding()))}>
       Finish setup and go to dashboard
     </Button>
+  );
+}
+
+/** Lets users with several pharmacies leave a half-finished setup and return to another pharmacy. */
+export function OtherPharmacies({ orgs }: { orgs: { id: string; name: string }[] }) {
+  const [pending, start] = useTransition();
+  if (orgs.length === 0) return null;
+  return (
+    <nav aria-label="Your other pharmacies" className="ml-auto flex items-center gap-1 text-sm">
+      <span className="hidden text-muted sm:inline">Switch to</span>
+      {orgs.map((o) => (
+        <button key={o.id} type="button" disabled={pending} onClick={() => start(() => selectOrganisation(o.id))} className="rounded-md px-2 py-1 font-medium text-teal-700 hover:bg-teal-50 disabled:opacity-50">
+          {o.name}
+        </button>
+      ))}
+    </nav>
   );
 }

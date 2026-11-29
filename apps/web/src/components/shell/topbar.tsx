@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Building2, ChevronDown, LogOut, Menu, Search, User, Wifi, WifiOff, X } from "lucide-react";
+import { Bell, Building2, Check, ChevronDown, LogOut, Menu, Plus, Search, Settings2, Store, User, Wifi, WifiOff, X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { selectBranch, selectOrganisation, signOut } from "@/app/(app)/shell-actions";
@@ -18,7 +18,7 @@ export interface Alert {
 
 interface Props {
   user: { fullName: string; email: string };
-  orgs: { id: string; name: string }[];
+  orgs: { id: string; name: string; isOwner: boolean }[];
   orgId: string;
   branches: { id: string; name: string; code: string }[];
   branchId: string | null;
@@ -80,25 +80,46 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
         <Logo className="size-7" />
       </Link>
 
-      {orgs.length > 1 && (
-        <Dropdown
-          align="left"
-          trigger={() => (
-            <span className="hidden items-center gap-1 rounded-md px-2 py-1.5 text-sm font-medium text-ink hover:bg-cloud sm:flex">
-              {orgs.find((o) => o.id === orgId)?.name}
-              <ChevronDown className="size-3.5 text-muted" />
-            </span>
-          )}
-        >
-          {(close) =>
-            orgs.map((o) => (
-              <button key={o.id} role="menuitem" className={cn("block w-full px-3 py-2 text-left text-sm hover:bg-cloud", o.id === orgId && "font-semibold text-teal-700")} onClick={() => { close(); start(() => selectOrganisation(o.id)); }}>
-                {o.name}
+      {/* Pharmacy switcher: always visible so users can create or join another pharmacy. */}
+      <Dropdown
+        align="left"
+        trigger={() => (
+          <span className="flex max-w-[11rem] items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-ink hover:bg-cloud sm:max-w-[16rem]" title="Switch pharmacy">
+            <Store className="size-4 shrink-0 text-teal-700" aria-hidden />
+            <span className="truncate">{orgs.find((o) => o.id === orgId)?.name}</span>
+            <ChevronDown className="size-3.5 shrink-0 text-muted" />
+          </span>
+        )}
+      >
+        {(close) => (
+          <div className="w-72 py-1">
+            <p className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Your pharmacies</p>
+            {orgs.map((o) => (
+              <button
+                key={o.id}
+                role="menuitemradio"
+                aria-checked={o.id === orgId}
+                className={cn("flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-cloud", o.id === orgId && "font-semibold text-teal-700")}
+                onClick={() => {
+                  close();
+                  if (o.id !== orgId) start(() => selectOrganisation(o.id));
+                }}
+              >
+                <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                <span className="text-xs font-normal text-muted">{o.isOwner ? "Owner" : "Member"}</span>
+                {o.id === orgId ? <Check className="size-4 text-teal-700" aria-hidden /> : <span className="size-4" />}
               </button>
-            ))
-          }
-        </Dropdown>
-      )}
+            ))}
+            <div className="my-1 border-t border-line" />
+            <Link href="/onboarding?new=1" role="menuitem" onClick={close} className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-cloud">
+              <Plus className="size-4 text-muted" aria-hidden /> Create another pharmacy
+            </Link>
+            <Link href="/account#pharmacies" role="menuitem" onClick={close} className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-cloud">
+              <Settings2 className="size-4 text-muted" aria-hidden /> Manage pharmacies
+            </Link>
+          </div>
+        )}
+      </Dropdown>
 
       <Dropdown
         align="left"

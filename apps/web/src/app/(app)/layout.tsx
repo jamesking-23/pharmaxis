@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           user={ctx.user}
-          orgs={ctx.orgs.map((o) => ({ id: o.id, name: o.name }))}
+          orgs={ctx.orgs.map((o) => ({ id: o.id, name: o.name, isOwner: o.is_owner }))}
           orgId={ctx.org.id}
           branches={ctx.branches}
           branchId={ctx.branch?.id ?? null}
