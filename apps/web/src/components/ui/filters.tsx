@@ -1,0 +1,93 @@
+"use client";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { Search } from "lucide-react";
+import { cn } from "./cn";
+
+/** Updates URL search params (server pages re-render with the new filters). */
+export function useParamUpdater() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  return (updates: Record<string, string | null | undefined>) => {
+    const sp = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(updates)) {
+      if (v === null || v === undefined || v === "") sp.delete(k);
+      else sp.set(k, v);
+    }
+    if (!("page" in updates)) sp.delete("page");
+    router.replace(`${pathname}${sp.size ? `?${sp}` : ""}`);
+  };
+}
+
+export function SearchFilter({ placeholder = "Search…", param = "q", className }: { placeholder?: string; param?: string; className?: string }) {
+  const params = useSearchParams();
+  const update = useParamUpdater();
+  const [value, setValue] = useState(params.get(param) ?? "");
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if ((params.get(param) ?? "") !== value) update({ [param]: value || null });
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return (
+    <div className={cn("relative w-full sm:w-72", className)}>
+      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden />
+      <input className="input pl-8" placeholder={placeholder} value={value} onChange={(e) => setValue(e.target.value)} aria-label={placeholder} />
+    </div>
+  );
+}
+
+export function SelectFilter({ param, options, label, allLabel = "All" }: { param: string; options: { value: string; label: string }[]; label: string; allLabel?: string }) {
+  const params = useSearchParams();
+  const update = useParamUpdater();
+  return (
+    <select className="input w-auto min-w-36" aria-label={label} value={params.get(param) ?? ""} onChange={(e) => update({ [param]: e.target.value || null })}>
+      <option value="">{allLabel}</option>
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function DateRangeFilter({ from, to }: { from: string; to: string }) {
+  const update = useParamUpdater();
+  const preset = (days: number | "month" | "year") => {
+    const end = new Date();
+    const start = new Date();
+    if (days === "month") start.setDate(1);
+    else if (days === "year") {
+      start.setMonth(0, 1);
+    } else start.setDate(end.getDate() - days + 1);
+    const iso = (d: Date) => d.toLocaleDateString("en-CA");
+    update({ from: iso(start), to: iso(end) });
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-1 rounded-md border border-line-strong bg-white px-1">
+        {[
+          ["Today", 1],
+          ["7d", 7],
+          ["30d", 30],
+          ["MTD", "month"],
+          ["YTD", "year"],
+        ].map(([label, d]) => (
+          <button key={label as string} type="button" onClick={() => preset(d as number)} className="rounded px-2 py-1 text-xs font-medium text-ink-2 hover:bg-cloud">
+            {label}
+          </button>
+        ))}
+      </div>
+      <input type="date" className="input w-auto" value={from} max={to} onChange={(e) => update({ from: e.target.value })} aria-label="From date" />
+      <span className="text-muted">–</span>
+      <input type="date" className="input w-auto" value={to} min={from} onChange={(e) => update({ to: e.target.value })} aria-label="To date" />
+    </div>
+  );
+}
+
+export function FilterBar({ children }: { children: ReactNode }) {
+  return <div className="no-print flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">{children}</div>;
+}

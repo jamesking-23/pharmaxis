@@ -1,0 +1,66 @@
+/**
+ * Maps error tokens raised by PharmAxis database functions to user-facing messages.
+ * Database functions raise `token` or `token: detail`.
+ */
+const MESSAGES: Record<string, string> = {
+  not_authenticated: "Your session has expired. Please sign in again.",
+  permission_denied: "You do not have permission to perform this action.",
+  insufficient_stock: "There is not enough sellable stock for this item.",
+  payment_total_mismatch: "Payments must equal the sale total.",
+  payment_reference_required: "Enter the transaction reference for this payment.",
+  cash_session_required: "Open a cash session before taking cash.",
+  cash_session_closed: "This cash session is closed.",
+  cash_session_already_open: "You already have an open cash session at this branch.",
+  prescription_required: "This product requires a verified prescription.",
+  prescription_not_verified: "The prescription must be verified before dispensing.",
+  prescription_quantity_exceeded: "This exceeds the quantity remaining on the prescription.",
+  dispensing_not_permitted: "Only authorised dispensers can dispense against prescriptions.",
+  discount_not_permitted: "You are not permitted to give discounts.",
+  discount_exceeds_limit: "The discount exceeds the permitted limit.",
+  price_override_not_permitted: "You are not permitted to change prices.",
+  credit_not_permitted: "Credit sales are not permitted for this customer or user.",
+  credit_limit_exceeded: "This sale would exceed the customer's credit limit.",
+  self_approval_not_allowed: "You cannot approve your own request.",
+  invalid_status_transition: "This action is not allowed in the record's current status.",
+  receipt_already_posted: "This receipt has already been posted.",
+  purchase_order_not_approved: "The purchase order must be approved before receiving goods.",
+  cannot_receive_expired_stock: "Expired stock cannot be received.",
+  expiry_date_required: "An expiry date is required for this product.",
+  refund_quantity_exceeds_remaining: "The refund quantity exceeds what remains refundable.",
+  sale_already_fully_refunded: "This sale has already been fully refunded.",
+  uncounted_lines_remain: "Count every line before submitting the stocktake.",
+  reason_required: "A reason is required.",
+  device_revoked: "This device has been revoked. Contact your administrator.",
+  invalid_device: "This device is not registered for this branch.",
+  already_a_member: "This person is already a member of the organisation.",
+  organisation_limit_reached: "You have reached the maximum number of organisations.",
+  batch_quantity_is_ledger_controlled: "Stock quantities can only change through stock movements.",
+  completed_sales_are_immutable: "Completed sales cannot be edited. Use a refund or reversal.",
+  payment_exceeds_invoice_balance: "The payment exceeds the invoice balance.",
+  map_all_items_to_products_before_verifying: "Link every prescribed item to a product before verifying.",
+  cannot_change_own_roles: "You cannot change your own roles.",
+};
+
+export interface FriendlyError {
+  token: string;
+  message: string;
+  detail?: string;
+}
+
+export function parseDbError(error: unknown): FriendlyError {
+  const raw =
+    typeof error === "string"
+      ? error
+      : error && typeof error === "object" && "message" in error
+        ? String((error as { message: unknown }).message)
+        : "Unexpected error";
+  const match = raw.match(/^([a-z_]+)(?::\s*([\s\S]*))?$/);
+  const token = match?.[1] ?? "unknown";
+  const detail = match?.[2];
+  const known = MESSAGES[token];
+  if (known) return { token, message: known, detail };
+  if (/duplicate key value/.test(raw)) return { token: "duplicate", message: "A record with these details already exists." };
+  if (/row-level security/.test(raw)) return { token: "permission_denied", message: MESSAGES.permission_denied! };
+  if (/Failed to fetch|NetworkError|fetch failed/i.test(raw)) return { token: "network", message: "Network unavailable. Check your connection." };
+  return { token, message: raw.replace(/_/g, " "), detail };
+}

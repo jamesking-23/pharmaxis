@@ -1,0 +1,116 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  BarChart3,
+  Boxes,
+  Building2,
+  ChevronsLeft,
+  ChevronsRight,
+  Landmark,
+  LayoutDashboard,
+  ScanBarcode,
+  Settings,
+  ShieldCheck,
+  Truck,
+  UserCog,
+  Users,
+} from "lucide-react";
+import { cn } from "@/components/ui/cn";
+import { Logo } from "./logo";
+
+const ICONS = { BarChart3, Boxes, Building2, Landmark, LayoutDashboard, ScanBarcode, Settings, ShieldCheck, Truck, UserCog, Users };
+
+export interface VisibleNavItem {
+  href: string;
+  label: string;
+  icon: keyof typeof ICONS | string;
+  children?: { href: string; label: string }[];
+  badge?: number;
+}
+
+function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function Sidebar({ items, orgName }: { items: VisibleNavItem[]; orgName: string }) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem("px.sidebar") === "collapsed");
+    } catch {}
+  }, []);
+  const toggle = () => {
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem("px.sidebar", c ? "open" : "collapsed");
+      } catch {}
+      return !c;
+    });
+  };
+  return (
+    <aside className={cn("no-print sticky top-0 hidden h-dvh shrink-0 flex-col bg-navy-900 text-white/80 lg:flex", collapsed ? "w-16" : "w-60")} aria-label="Main navigation">
+      <div className={cn("flex h-14 items-center border-b border-white/10", collapsed ? "justify-center" : "px-4")}>
+        <Link href="/dashboard" className="flex items-center gap-2.5 text-white" title="PharmAxis">
+          <Logo className="size-7" />
+          {!collapsed && (
+            <span className="min-w-0">
+              <span className="block text-[0.9375rem] font-semibold leading-4 tracking-tight">PharmAxis</span>
+              <span className="block truncate text-2xs text-white/50">{orgName}</span>
+            </span>
+          )}
+        </Link>
+      </div>
+      <nav className="flex-1 overflow-y-auto px-2 py-3">
+        <ul className="space-y-0.5">
+          {items.map((item) => {
+            const Icon = ICONS[item.icon as keyof typeof ICONS] ?? LayoutDashboard;
+            const active = isActive(pathname, item.href) || item.children?.some((c) => isActive(pathname, c.href));
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.children?.[0]?.href ?? item.href}
+                  title={collapsed ? item.label : undefined}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[0.8125rem] font-medium transition-colors",
+                    active ? "bg-white/10 text-white" : "hover:bg-white/5 hover:text-white",
+                    collapsed && "justify-center px-0",
+                  )}
+                >
+                  <Icon className={cn("size-[1.0625rem] shrink-0", active ? "text-teal-500" : "text-white/55")} aria-hidden />
+                  {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                  {!collapsed && item.badge ? <span className="rounded bg-warning-600 px-1.5 text-2xs font-semibold text-navy-950">{item.badge}</span> : null}
+                </Link>
+                {!collapsed && active && item.children && item.children.length > 1 && (
+                  <ul className="mb-1 ml-[1.6rem] mt-0.5 space-y-0.5 border-l border-white/10 pl-2">
+                    {item.children.map((c) => {
+                      const childActive =
+                        pathname === c.href || (c.href !== item.href && pathname.startsWith(`${c.href}/`) && !item.children!.some((o) => o.href !== c.href && o.href.length > c.href.length && pathname.startsWith(o.href)));
+                      return (
+                        <li key={c.href}>
+                          <Link
+                            href={c.href}
+                            aria-current={childActive ? "page" : undefined}
+                            className={cn("block rounded px-2 py-1 text-[0.8125rem]", childActive ? "text-white" : "text-white/55 hover:text-white")}
+                          >
+                            {c.label}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <button onClick={toggle} className="flex h-10 items-center justify-center gap-2 border-t border-white/10 text-xs text-white/50 hover:text-white" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+        {collapsed ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" /> Collapse</>}
+      </button>
+    </aside>
+  );
+}
