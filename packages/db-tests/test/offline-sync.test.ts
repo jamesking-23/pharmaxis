@@ -117,6 +117,24 @@ describe("Offline synchronisation", () => {
     expect(batches.find((b) => b.batch_number === "GOOD")!.qty_on_hand).toBe(3);
   });
 
+  it("attributes offline sales to the original cashier when pushed by a colleague", async () => {
+    const cashierA = await addMember(ph, "cashier", ph.branchId);
+    const cashierB = await addMember(ph, "cashier", ph.branchId);
+    const outsider = (await setupPharmacy("Other Org")).owner;
+    const op = offlineSale(ph.paracetamol, 1, 200, new Date(), { offline_cashier_id: cashierA });
+    const [r] = await rpc<OpResult[]>(cashierB, "sync_push", deviceA, [op]);
+    const [sale] = await admin<{ cashier_id: string }>("select cashier_id from public.sales where id = $1", [r!.result!.sale_id]);
+    expect(sale!.cashier_id).toBe(cashierA);
+    const [log] = await admin<{ submitted_by: string }>("select submitted_by from public.sync_operations where op_id = $1", [op.op_id]);
+    expect(log!.submitted_by).toBe(cashierB);
+    // A claimed cashier who is not a member is not trusted: the pusher is recorded and a conflict raised.
+    const op2 = offlineSale(ph.paracetamol, 1, 200, new Date(), { offline_cashier_id: outsider });
+    const [r2] = await rpc<OpResult[]>(cashierB, "sync_push", deviceA, [op2]);
+    expect(r2!.result!.conflicts.map((c) => c.kind)).toContain("offline_cashier_not_authorised");
+    const [sale2] = await admin<{ cashier_id: string }>("select cashier_id from public.sales where id = $1", [r2!.result!.sale_id]);
+    expect(sale2!.cashier_id).toBe(cashierB);
+  });
+
   it("a revoked device cannot sync", async () => {
     const dev = await registerDevice(ph.owner, ph.branchId, "Old tablet");
     await rpc(ph.owner, "revoke_device", dev);

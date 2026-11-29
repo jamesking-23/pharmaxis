@@ -588,6 +588,7 @@ declare
   v_dev public.devices%rowtype;
   v_sess public.cash_sessions%rowtype;
   v_has_cash boolean := false;
+  v_cashier uuid := auth.uid();
   c jsonb;
 begin
   if v_txn is null or v_branch is null then raise exception 'client_txn_id_and_branch_required' using errcode = '22023'; end if;
@@ -612,6 +613,23 @@ begin
     raise exception 'offline_sales_require_registered_device' using errcode = '22023';
   end if;
 
+  -- Offline sales keep the cashier who made them (shared terminals), if that person
+  -- is an active member allowed to sell at this branch. The pushing user is logged in sync_operations.
+  if v_offline and nullif(p ->> 'offline_cashier_id', '') is not null and (p ->> 'offline_cashier_id')::uuid <> auth.uid() then
+    if exists (
+      select 1 from public.memberships m
+      where m.org_id = v_org and m.user_id = (p ->> 'offline_cashier_id')::uuid and m.status = 'active'
+        and (m.is_owner or exists (
+          select 1 from public.user_roles ur join public.role_permissions rp on rp.role_id = ur.role_id
+          where ur.user_id = m.user_id and ur.org_id = v_org and rp.permission_code = 'sales.create'
+            and (ur.branch_id is null or ur.branch_id = v_branch)))) then
+      v_cashier := (p ->> 'offline_cashier_id')::uuid;
+    else
+      v_conflicts := v_conflicts || jsonb_build_array(jsonb_build_object('kind', 'offline_cashier_not_authorised',
+        'details', jsonb_build_object('claimed_cashier', p ->> 'offline_cashier_id')));
+    end if;
+  end if;
+
   if v_customer is not null and not exists (select 1 from public.customers where id = v_customer and org_id = v_org) then
     raise exception 'invalid_customer' using errcode = '22023';
   end if;
@@ -633,7 +651,7 @@ begin
 
   insert into public.sales (id, org_id, branch_id, sale_number, client_txn_id, device_id, customer_id, cashier_id, origin, sold_at,
                             synced_at, subtotal, total, notes)
-  values (v_sale, v_org, v_branch, v_number, v_txn, v_device, v_customer, auth.uid(), case when v_offline then 'offline' else 'online' end,
+  values (v_sale, v_org, v_branch, v_number, v_txn, v_device, v_customer, v_cashier, case when v_offline then 'offline' else 'online' end,
           v_sold_at, case when v_offline then now() end, 0, 0, p ->> 'notes');
 
   -- -------------------------------------------------------------- lines
