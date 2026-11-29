@@ -1,0 +1,113 @@
+"use client";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Checkbox, Field, Input, Select } from "@/components/ui/field";
+import { useToast } from "@/components/ui/toast";
+import { saveBranchHours, saveReportSettings, type DayHours } from "./actions";
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const ORDER = [1, 2, 3, 4, 5, 6, 0]; // show Monday first
+const DEFAULT: Omit<DayHours, "weekday"> = { is_closed: false, opens_at: "08:00", closes_at: "20:00" };
+
+type Row = DayHours & { branch_id: string };
+
+export function HoursEditor({ branches, hours }: { branches: { id: string; name: string }[]; hours: Row[] }) {
+  const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const initial = useMemo(() => {
+    const m = new Map<string, DayHours[]>();
+    for (const b of branches) {
+      const mine = hours.filter((h) => h.branch_id === b.id);
+      m.set(b.id, DAYS.map((_, wd) => mine.find((h) => h.weekday === wd) ?? { weekday: wd, ...DEFAULT, is_closed: wd === 0 }));
+    }
+    return m;
+  }, [branches, hours]);
+  const [draft, setDraft] = useState(initial);
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  const router = useRouter();
+  const days = draft.get(branchId) ?? [];
+  const configured = hours.some((h) => h.branch_id === branchId);
+
+  const update = (wd: number, patch: Partial<DayHours>) =>
+    setDraft((d) => new Map(d).set(branchId, days.map((x) => (x.weekday === wd ? { ...x, ...patch } : x))));
+  const copyMonday = () => {
+    const mon = days.find((x) => x.weekday === 1)!;
+    setDraft((d) => new Map(d).set(branchId, days.map((x) => (x.weekday >= 1 && x.weekday <= 5 ? { ...mon, weekday: x.weekday } : x))));
+  };
+
+  if (!branches.length) return <p className="text-sm text-muted">Add a branch first.</p>;
+  return (
+    <div className="space-y-3">
+      {branches.length > 1 && (
+        <Field label="Branch" className="max-w-xs">
+          <Select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+            {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </Select>
+        </Field>
+      )}
+      {!configured && <p className="text-xs text-warning-700">Not saved yet — showing suggested hours.</p>}
+      <div className="divide-y divide-line rounded-lg border border-line">
+        {ORDER.map((wd) => {
+          const d = days.find((x) => x.weekday === wd)!;
+          return (
+            <div key={wd} className="flex flex-wrap items-center gap-3 px-3 py-2">
+              <span className="w-28 text-sm font-medium">{DAYS[wd]}</span>
+              <Checkbox label="Closed" checked={d.is_closed} onChange={(e) => update(wd, { is_closed: e.target.checked })} />
+              {!d.is_closed && (
+                <span className="flex items-center gap-2 text-sm">
+                  <Input type="time" className="w-32" value={d.opens_at} onChange={(e) => update(wd, { opens_at: e.target.value })} aria-label={`${DAYS[wd]} opens`} />
+                  <span className="text-muted">to</span>
+                  <Input type="time" className="w-32" value={d.closes_at} onChange={(e) => update(wd, { closes_at: e.target.value })} aria-label={`${DAYS[wd]} closes`} invalid={!!d.closes_at && d.closes_at <= d.opens_at} />
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap justify-between gap-2">
+        <Button variant="ghost" size="sm" onClick={copyMonday}>Copy Monday to weekdays</Button>
+        <Button
+          loading={pending}
+          onClick={() =>
+            start(async () => {
+              const r = await saveBranchHours(branchId, days);
+              if (r.ok) { toast.success(r.message!); router.refresh(); } else toast.error(r.message!);
+            })
+          }
+        >
+          Save hours
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function ReportSettingsForm({ enabled, recipients, delay }: { enabled: boolean; recipients: string; delay: number }) {
+  const [on, setOn] = useState(enabled);
+  const [to, setTo] = useState(recipients);
+  const [mins, setMins] = useState(delay);
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  const router = useRouter();
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <Checkbox label="Send the end-of-day report automatically" hint="Prepared after the last branch closes, once per day." checked={on} onChange={(e) => setOn(e.target.checked)} />
+      </div>
+      <Field label="Recipients" hint="Up to 10 email addresses, separated by commas." className="sm:col-span-2">
+        <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="owner@pharmacy.ug, manager@pharmacy.ug" inputMode="email" />
+      </Field>
+      <Field label="Send after closing" hint="Gives staff time to close cash sessions first.">
+        <Select value={String(mins)} onChange={(e) => setMins(Number(e.target.value))}>
+          {[0, 15, 30, 60, 90, 120].map((m) => <option key={m} value={m}>{m === 0 ? "At closing time" : `${m} minutes`}</option>)}
+        </Select>
+      </Field>
+      <div className="flex items-end justify-end">
+        <Button loading={pending} onClick={() => start(async () => { const r = await saveReportSettings(on, to, mins); if (r.ok) { toast.success(r.message!); router.refresh(); } else toast.error(r.message!); })}>
+          Save report settings
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -169,6 +169,32 @@ isOneToOne: false
       referencedColumns: ["supplier_id"]
     }
                   ]
+                },"branch_hours": {
+                  Row: {
+                    "branch_id": string,"closes_at": string | null,"is_closed": boolean,"opens_at": string | null,"org_id": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"closes_at"?: string | null,"is_closed"?: boolean,"opens_at"?: string | null,"org_id": string,"weekday": number
+                  }
+                  Update: {
+                    "branch_id"?: string,"closes_at"?: string | null,"is_closed"?: boolean,"opens_at"?: string | null,"org_id"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "branch_hours_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "branch_hours_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"branches": {
                   Row: {
                     "address": string | null,"code": string,"created_at": string,"email": string | null,"id": string,"license_number": string | null,"name": string,"org_id": string,"phone": string | null,"status": Database["public"]['Enums']["record_status"],"superintendent_name": string | null,"updated_at": string
@@ -353,6 +379,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "customers_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"daily_report_runs": {
+                  Row: {
+                    "attempts": number,"created_at": string,"error": string | null,"id": string,"org_id": string,"payload": NonNullable<Json>,"recipients": (string)[],"report_date": string,"sent_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"error"?: string | null,"id"?: string,"org_id": string,"payload": NonNullable<Json>,"recipients"?: (string)[],"report_date": string,"sent_at"?: string | null,"status": string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"error"?: string | null,"id"?: string,"org_id"?: string,"payload"?: NonNullable<Json>,"recipients"?: (string)[],"report_date"?: string,"sent_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "daily_report_runs_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "organisations"
@@ -853,14 +899,14 @@ isOneToOne: false
                   ]
                 },"organisation_settings": {
                   Row: {
-                    "allow_credit_sales": boolean,"allow_self_approval": boolean,"enforce_prescription_link": boolean,"expiry_alert_days": number,"expiry_critical_days": number,"low_stock_alerts": boolean,"max_discount_pct": number,"min_days_to_expiry_for_sale": number,"org_id": string,"receipt_footer": string,"receipt_header": string | null,"receipt_show_tax": boolean,"require_adjustment_approval": boolean,"updated_at": string
+                    "allow_credit_sales": boolean,"allow_self_approval": boolean,"daily_report_delay_minutes": number,"daily_report_enabled": boolean,"daily_report_recipients": (string)[],"enforce_prescription_link": boolean,"expiry_alert_days": number,"expiry_critical_days": number,"low_stock_alerts": boolean,"max_discount_pct": number,"min_days_to_expiry_for_sale": number,"org_id": string,"receipt_footer": string,"receipt_header": string | null,"receipt_show_tax": boolean,"require_adjustment_approval": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "allow_credit_sales"?: boolean,"allow_self_approval"?: boolean,"enforce_prescription_link"?: boolean,"expiry_alert_days"?: number,"expiry_critical_days"?: number,"low_stock_alerts"?: boolean,"max_discount_pct"?: number,"min_days_to_expiry_for_sale"?: number,"org_id": string,"receipt_footer"?: string,"receipt_header"?: string | null,"receipt_show_tax"?: boolean,"require_adjustment_approval"?: boolean,"updated_at"?: string
+                    "allow_credit_sales"?: boolean,"allow_self_approval"?: boolean,"daily_report_delay_minutes"?: number,"daily_report_enabled"?: boolean,"daily_report_recipients"?: (string)[],"enforce_prescription_link"?: boolean,"expiry_alert_days"?: number,"expiry_critical_days"?: number,"low_stock_alerts"?: boolean,"max_discount_pct"?: number,"min_days_to_expiry_for_sale"?: number,"org_id": string,"receipt_footer"?: string,"receipt_header"?: string | null,"receipt_show_tax"?: boolean,"require_adjustment_approval"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "allow_credit_sales"?: boolean,"allow_self_approval"?: boolean,"enforce_prescription_link"?: boolean,"expiry_alert_days"?: number,"expiry_critical_days"?: number,"low_stock_alerts"?: boolean,"max_discount_pct"?: number,"min_days_to_expiry_for_sale"?: number,"org_id"?: string,"receipt_footer"?: string,"receipt_header"?: string | null,"receipt_show_tax"?: boolean,"require_adjustment_approval"?: boolean,"updated_at"?: string
+                    "allow_credit_sales"?: boolean,"allow_self_approval"?: boolean,"daily_report_delay_minutes"?: number,"daily_report_enabled"?: boolean,"daily_report_recipients"?: (string)[],"enforce_prescription_link"?: boolean,"expiry_alert_days"?: number,"expiry_critical_days"?: number,"low_stock_alerts"?: boolean,"max_discount_pct"?: number,"min_days_to_expiry_for_sale"?: number,"org_id"?: string,"receipt_footer"?: string,"receipt_header"?: string | null,"receipt_show_tax"?: boolean,"require_adjustment_approval"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2669,11 +2715,33 @@ isOneToOne: false
 "cancel_stocktake":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"claim_due_daily_reports":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "attempts": number,
+"created_at": string,
+"error": string | null,
+"id": string,
+"org_id": string,
+"payload": NonNullable<Json>,
+"recipients": (string)[],
+"report_date": string,
+"sent_at": string | null,
+"status": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "daily_report_runs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "close_cash_session":
 { Args: { "p_counted_cash": number,"p_notes"?: string,"p_session": string }; Returns: Json
                            },
 "close_prescription":
 { Args: { "p_cancel": boolean,"p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"complete_daily_report_run":
+{ Args: { "p_error"?: string,"p_id": string,"p_status": string }; Returns: undefined
                            },
 "complete_onboarding":
 { Args: { "p_org": string }; Returns: undefined
@@ -2695,6 +2763,9 @@ isOneToOne: false
                            },
 "create_stock_transfer":
 { Args: { "p_from": string,"p_lines": Json,"p_notes": string,"p_to": string }; Returns: string
+                           },
+"daily_report":
+{ Args: { "p_date": string,"p_org": string }; Returns: Json
                            },
 "dashboard_summary":
 { Args: { "p_branch": string,"p_from": string,"p_org": string,"p_to": string }; Returns: Json
@@ -2849,6 +2920,12 @@ isOneToOne: false
                            },
 "set_batch_status":
 { Args: { "p_batch": string,"p_reason": string,"p_status": Database["public"]['Enums']["batch_status"] }; Returns: undefined
+                           },
+"set_branch_hours":
+{ Args: { "p_branch": string,"p_hours": Json }; Returns: undefined
+                           },
+"set_daily_report_settings":
+{ Args: { "p_delay_minutes": number,"p_enabled": boolean,"p_org": string,"p_recipients": (string)[] }; Returns: undefined
                            },
 "set_default_organisation":
 { Args: { "p_org": string }; Returns: undefined

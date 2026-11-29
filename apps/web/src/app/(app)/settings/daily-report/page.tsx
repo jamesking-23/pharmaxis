@@ -1,0 +1,70 @@
+import { requirePermission } from "@/lib/session";
+import { getServerSupabase } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { DataTable } from "@/components/ui/table";
+import { Notice } from "@/components/ui/states";
+import { fmtDate } from "@/lib/format";
+import { HoursEditor, ReportSettingsForm } from "./client";
+import { ReportPreview, type DailyReport } from "./preview";
+
+export const metadata = { title: "Hours & daily report" };
+
+const statusTone = { sent: "success", pending: "info", failed: "danger", skipped_no_provider: "warning", skipped_no_recipients: "warning" } as const;
+const statusLabel: Record<string, string> = { sent: "Sent", pending: "Sending", failed: "Failed (retrying)", skipped_no_provider: "Not emailed — no email provider", skipped_no_recipients: "No recipients" };
+
+export default async function DailyReportPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+  const ctx = await requirePermission("settings.manage");
+  const supabase = await getServerSupabase();
+  const { date } = await searchParams;
+  const { data: todayRow } = await supabase.rpc("daily_report", { p_org: ctx.org.id, p_date: date ?? new Date().toLocaleDateString("en-CA", { timeZone: ctx.org.timezone }) });
+  const [{ data: settings }, { data: hours }, { data: runs }] = await Promise.all([
+    supabase.from("organisation_settings").select("daily_report_enabled, daily_report_recipients, daily_report_delay_minutes").eq("org_id", ctx.org.id).single(),
+    supabase.from("branch_hours").select("branch_id, weekday, is_closed, opens_at, closes_at").eq("org_id", ctx.org.id),
+    supabase.from("daily_report_runs").select("id, report_date, status, recipients, error, sent_at, created_at").eq("org_id", ctx.org.id).order("report_date", { ascending: false }).limit(30),
+  ]);
+  const branches = ctx.branches.filter((b) => b.status === "active");
+  const report = todayRow as unknown as DailyReport | null;
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Business hours & daily report" description="Set when each branch opens and closes. After the last branch closes, PharmAxis emails a summary of the day to the people you choose." />
+      <Card>
+        <CardHeader title="Business hours" description={`Times are in ${ctx.org.timezone}. Days marked closed get no report. Without hours, reports are prepared at 20:00.`} />
+        <CardBody>
+          <HoursEditor
+            branches={branches.map((b) => ({ id: b.id, name: b.name }))}
+            hours={(hours ?? []).map((h) => ({ branch_id: h.branch_id, weekday: h.weekday, is_closed: h.is_closed, opens_at: h.opens_at?.slice(0, 5) ?? "", closes_at: h.closes_at?.slice(0, 5) ?? "" }))}
+          />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="End-of-day email report" description="Sales, refunds, payments, gross profit, top products, cash-session variances and items that need attention." />
+        <CardBody className="space-y-3">
+          <Notice tone="info" title="Email delivery needs an email provider">
+            Reports are always prepared and can be viewed below. Emailing them requires an email service (for example Resend) to be connected by your PharmAxis administrator; until then each day shows “Not emailed — no email provider”.
+          </Notice>
+          <ReportSettingsForm enabled={!!settings?.daily_report_enabled} recipients={(settings?.daily_report_recipients ?? []).join(", ")} delay={settings?.daily_report_delay_minutes ?? 30} />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title={`Report preview · ${report ? fmtDate(report.date, ctx.org.timezone) : ""}`} description="Exactly the figures the email contains. Pick another day to see its report." />
+        <CardBody>{report ? <ReportPreview report={report} /> : <p className="text-sm text-muted">No report available.</p>}</CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="Recent reports" />
+        <DataTable
+          rows={runs ?? []}
+          rowKey={(r) => r.id}
+          empty="No reports prepared yet. They appear here after closing time once the daily report is turned on."
+          columns={[
+            { key: "d", header: "Day", cell: (r) => <a className="font-medium text-teal-700 hover:underline" href={`/settings/daily-report?date=${r.report_date}`}>{fmtDate(r.report_date, ctx.org.timezone)}</a> },
+            { key: "s", header: "Status", cell: (r) => <Badge tone={statusTone[r.status as keyof typeof statusTone] ?? "neutral"}>{statusLabel[r.status] ?? r.status}</Badge> },
+            { key: "t", header: "Recipients", cell: (r) => <span className="text-xs">{(r.recipients ?? []).join(", ")}</span> },
+            { key: "e", header: "Detail", cell: (r) => <span className="text-xs text-muted">{r.error ?? (r.sent_at ? `Sent ${new Date(r.sent_at).toLocaleTimeString("en-GB", { timeZone: ctx.org.timezone, hour: "2-digit", minute: "2-digit" })}` : "")}</span> },
+          ]}
+        />
+      </Card>
+    </div>
+  );
+}
