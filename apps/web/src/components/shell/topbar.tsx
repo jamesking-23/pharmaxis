@@ -8,6 +8,7 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import { selectBranch, selectOrganisation, signOut } from "@/app/(app)/shell-actions";
 import type { VisibleNavItem } from "./sidebar";
 import { Logo } from "./logo";
+import { Avatar } from "@/components/ui/avatar";
 
 export interface Alert {
   label: string;
@@ -17,7 +18,7 @@ export interface Alert {
 }
 
 interface Props {
-  user: { fullName: string; email: string };
+  user: { fullName: string; email: string; avatarUrl?: string | null };
   orgs: { id: string; name: string; isOwner: boolean }[];
   orgId: string;
   branches: { id: string; name: string; code: string }[];
@@ -69,7 +70,6 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
   }, []);
   const branch = branches.find((b) => b.id === branchId);
   const totalAlerts = alerts.reduce((s, a) => s + a.count, 0);
-  const initials = (user.fullName || user.email).split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 
   return (
     <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur">
@@ -190,8 +190,8 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
         </Dropdown>
         <Dropdown
           trigger={() => (
-            <span className="ml-1 flex size-8 items-center justify-center rounded-full bg-navy-900 text-xs font-semibold text-white" aria-label="Account menu">
-              {initials || <User className="size-4" />}
+            <span className="ml-1 flex" aria-label="Account menu" title={user.fullName}>
+              <Avatar name={user.fullName || user.email} src={user.avatarUrl} size="sm" />
             </span>
           )}
         >

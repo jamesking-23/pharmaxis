@@ -1263,14 +1263,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"default_org_id": string | null,"email": string,"full_name": string,"id": string,"phone": string | null,"updated_at": string
+                    "avatar_path": string | null,"created_at": string,"default_org_id": string | null,"email": string,"full_name": string,"id": string,"phone": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"default_org_id"?: string | null,"email": string,"full_name"?: string,"id": string,"phone"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"created_at"?: string,"default_org_id"?: string | null,"email": string,"full_name"?: string,"id": string,"phone"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"default_org_id"?: string | null,"email"?: string,"full_name"?: string,"id"?: string,"phone"?: string | null,"updated_at"?: string
+                    "avatar_path"?: string | null,"created_at"?: string,"default_org_id"?: string | null,"email"?: string,"full_name"?: string,"id"?: string,"phone"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2861,6 +2861,9 @@ isOneToOne: false
                            },
 "set_member_status":
 { Args: { "p_org": string,"p_status": Database["public"]['Enums']["membership_status"],"p_user": string }; Returns: undefined
+                           },
+"set_profile_photo":
+{ Args: { "p_path": string,"p_user": string }; Returns: undefined
                            },
 "start_stocktake":
 { Args: { "p_branch": string,"p_category"?: string,"p_title": string }; Returns: string

@@ -25,7 +25,7 @@ export interface BranchSummary {
 }
 
 export interface AppContext {
-  user: { id: string; email: string; fullName: string };
+  user: { id: string; email: string; fullName: string; avatarUrl: string | null };
   orgs: OrgSummary[];
   org: OrgSummary;
   branches: BranchSummary[];
@@ -46,7 +46,7 @@ export const getContext = cache(async (): Promise<AppContext | null> => {
   if (!auth.user) return null;
 
   const [{ data: profile }, { data: memberships }] = await Promise.all([
-    supabase.from("profiles").select("full_name, email, default_org_id").eq("id", auth.user.id).maybeSingle(),
+    supabase.from("profiles").select("full_name, email, default_org_id, avatar_path").eq("id", auth.user.id).maybeSingle(),
     supabase
       .from("memberships")
       .select("org_id, is_owner, status, organisations(id, name, currency_code, timezone, onboarding_completed_at)")
@@ -62,7 +62,12 @@ export const getContext = cache(async (): Promise<AppContext | null> => {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  const user = { id: auth.user.id, email: auth.user.email ?? profile?.email ?? "", fullName: profile?.full_name || auth.user.email || "" };
+  let avatarUrl: string | null = null;
+  if (profile?.avatar_path) {
+    const { data: signed } = await supabase.storage.from("avatars").createSignedUrl(profile.avatar_path, 3600);
+    avatarUrl = signed?.signedUrl ?? null;
+  }
+  const user = { id: auth.user.id, email: auth.user.email ?? profile?.email ?? "", fullName: profile?.full_name || auth.user.email || "", avatarUrl };
   if (orgs.length === 0) {
     return { user, orgs, org: null as unknown as OrgSummary, branches: [], branch: null, workingBranch: null, grants: [], isOwner: false, can: () => false, canAnywhere: () => false };
   }

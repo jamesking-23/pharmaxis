@@ -3,6 +3,8 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { AccountForms } from "./forms";
 import { Pharmacies, type PharmacyRow } from "./pharmacies";
+import { AvatarUploader } from "@/components/avatar-uploader";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 
 export const metadata = { title: "My account" };
 
@@ -25,6 +27,12 @@ export default async function AccountPage() {
     <div className="max-w-2xl">
       <PageHeader title="My account" description={profile?.email} />
       <div className="space-y-4">
+        <Card>
+          <CardHeader title="Profile photo" description="Shown to colleagues in your pharmacies (staff list, receipts history, approvals). Only people in your pharmacies can see it." />
+          <CardBody>
+            <AvatarUploader userId={ctx.user.id} name={ctx.user.fullName} src={ctx.user.avatarUrl} />
+          </CardBody>
+        </Card>
         <Pharmacies rows={pharmacies} activeId={ctx.org.id} />
         <AccountForms fullName={profile?.full_name ?? ""} phone={profile?.phone ?? ""} />
       </div>

@@ -7,6 +7,7 @@ import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
+import { AvatarUploader } from "@/components/avatar-uploader";
 import { inviteStaff, makeOwner, removeMember, revokeInvitation, setMemberRoles, setMemberStatus } from "./actions";
 
 type Opt = { id: string; name: string };
@@ -52,7 +53,8 @@ export function InviteButton({ roles, branches }: { roles: Opt[]; branches: Opt[
   );
 }
 
-export function MemberActions({ userId, name, active, current, roles, branches, isOwner, viewerIsOwner }: { userId: string; name: string; active: boolean; current: Assignment[]; roles: Opt[]; branches: Opt[]; isOwner: boolean; viewerIsOwner: boolean }) {
+export function MemberActions({ userId, name, active, current, roles, branches, isOwner, viewerIsOwner, photoUrl }: { userId: string; name: string; active: boolean; current: Assignment[]; roles: Opt[]; branches: Opt[]; isOwner: boolean; viewerIsOwner: boolean; photoUrl: string | null }) {
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<Assignment[]>(current);
   const [pending, start] = useTransition();
@@ -61,6 +63,10 @@ export function MemberActions({ userId, name, active, current, roles, branches, 
   return (
     <span className="flex justify-end gap-1">
       <Button size="sm" variant="ghost" onClick={() => { setValue(current); setOpen(true); }}>Roles</Button>
+      <Button size="sm" variant="ghost" onClick={() => setPhotoOpen(true)}>Photo</Button>
+      <Modal open={photoOpen} onClose={() => setPhotoOpen(false)} title={`Photo for ${name}`} size="sm" footer={<Button variant="secondary" onClick={() => setPhotoOpen(false)}>Done</Button>}>
+        <AvatarUploader userId={userId} name={name} src={photoUrl} />
+      </Modal>
       <ConfirmAction size="sm" variant="ghost" label={active ? "Suspend" : "Restore"} title={active ? `Suspend ${name}?` : `Restore ${name}?`} description={active ? "They immediately lose access to this organisation. Their history is kept." : undefined} confirmVariant={active ? "danger" : "primary"} action={() => setMemberStatus(userId, !active)} />
       {viewerIsOwner && active && !isOwner && (
         <>

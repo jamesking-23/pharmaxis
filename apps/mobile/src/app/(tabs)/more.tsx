@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
@@ -12,6 +12,17 @@ export default function More() {
   const { org, orgs, setOrg, branches, branch, setBranch, signOut, session, can, canAnywhere } = useSession();
   const [pending, setPending] = useState<Pending[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [me, setMe] = useState<{ name: string; photo: string | null } | null>(null);
+  useEffect(() => {
+    const uid = session?.user.id;
+    if (!uid) return;
+    void (async () => {
+      const { data } = await supabase.from("profiles").select("full_name, avatar_path").eq("id", uid).maybeSingle();
+      let photo: string | null = null;
+      if (data?.avatar_path) photo = (await supabase.storage.from("avatars").createSignedUrl(data.avatar_path, 3600)).data?.signedUrl ?? null;
+      setMe({ name: data?.full_name || session?.user.email || "", photo });
+    })();
+  }, [session?.user.id, session?.user.email]);
   const load = useCallback(async () => {
     if (!org) return;
     const scope = branch ? [branch.id] : branches.map((b) => b.id);
@@ -38,6 +49,21 @@ export default function More() {
   };
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      {me ? (
+        <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          {me.photo ? (
+            <Image source={{ uri: me.photo }} style={{ width: 48, height: 48, borderRadius: 24 }} accessibilityIgnoresInvertColors />
+          ) : (
+            <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.navy, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: colors.white, fontWeight: "700" }}>{me.name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("")}</Text>
+            </View>
+          )}
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: "700", color: colors.ink }}>{me.name}</Text>
+            <Text style={s.small}>{org?.name}</Text>
+          </View>
+        </Card>
+      ) : null}
       <Card>
         <Text style={s.title}>Approvals</Text>
         <Text style={s.small}>Approvals require a connection and are checked on the server.</Text>
