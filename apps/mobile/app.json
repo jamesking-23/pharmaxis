@@ -23,6 +23,15 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#142C43"
+        }
+      ],
       "expo-sqlite",
       "expo-secure-store",
       [
@@ -40,6 +49,7 @@
     "extra": {
       "supabaseUrl": "https://gcytiqxbvaotppacjtil.supabase.co",
       "supabasePublishableKey": "sb_publishable_YcAz6w-LKIdNPMqkYZm2xQ_WZjUDorY"
-    }
+    },
+    "backgroundColor": "#F6F8FA"
   }
 }

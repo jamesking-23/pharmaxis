@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Pharmacy operating system: sales, inventory, purchasing, dispensing, finance and compliance in one platform.",
   applicationName: "PharmAxis",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg", apple: "/icon-192.png" },
+  icons: { icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon.svg", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "PharmAxis", statusBarStyle: "default" },
 };
 

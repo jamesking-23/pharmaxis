@@ -18,6 +18,8 @@ on:
       - "apps/mobile/**"
       - "packages/core/**"
       - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "patches/**"
       - ".github/workflows/android-release.yml"
 
 concurrency:

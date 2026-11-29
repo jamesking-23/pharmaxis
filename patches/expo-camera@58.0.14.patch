@@ -1,0 +1,73 @@
+diff --git a/android/src/main/java/expo/modules/camera/ExpoCameraView.kt b/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
+index a676d64e853b96fc838ea27165cf265929df91a1..7b8009e7f11eaec5f43d85f542926381076d05d6 100644
+--- a/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
++++ b/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
+@@ -136,6 +136,14 @@ class ExpoCameraView(
+ 
+   private var previewView = PreviewView(context).apply {
+     elevation = 0f
++    // PharmAxis patch: tap-to-focus at the touched point.
++    setOnTouchListener { v, event ->
++      if (event.action == android.view.MotionEvent.ACTION_UP) {
++        focusAt(event.x, event.y)
++        v.performClick()
++      }
++      true
++    }
+   }
+   private val scope = CoroutineScope(
+     Dispatchers.Main + SupervisorJob() + CoroutineExceptionHandler { _, throwable ->
+@@ -565,7 +573,8 @@ class ExpoCameraView(
+     ImageAnalysis.Builder()
+       .setResolutionSelector(
+         ResolutionSelector.Builder()
+-          .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
++          // PharmAxis patch: 1080p is ample for barcodes and much faster than full sensor resolution.
++          .setResolutionStrategy(ResolutionStrategy(Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+           .build()
+       )
+       .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+@@ -670,15 +679,33 @@ class ExpoCameraView(
+         previewView.width.toFloat(),
+         previewView.height.toFloat()
+       )
++      // PharmAxis patch: meter at the centre of the preview (where the scan frame is),
++      // not the (1, 1) corner pixel, and let continuous autofocus resume afterwards.
+       val action = FocusMeteringAction.Builder(
+-        meteringPointFactory.createPoint(1f, 1f),
+-        FocusMeteringAction.FLAG_AF
++        meteringPointFactory.createPoint(previewView.width / 2f, previewView.height / 2f, 0.25f),
++        FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE
+       )
++        .setAutoCancelDuration(3, java.util.concurrent.TimeUnit.SECONDS)
+         .build()
+       it.cameraControl.startFocusAndMetering(action)
+     }
+   }
+ 
++  // PharmAxis patch: focus/expose at a point in preview coordinates (tap-to-focus).
++  private fun focusAt(x: Float, y: Float) {
++    val cam = camera ?: return
++    val display = previewView.display ?: return
++    val factory = DisplayOrientedMeteringPointFactory(display, cam.cameraInfo, previewView.width.toFloat(), previewView.height.toFloat())
++    val action = FocusMeteringAction.Builder(factory.createPoint(x, y, 0.2f), FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
++      .setAutoCancelDuration(3, java.util.concurrent.TimeUnit.SECONDS)
++      .build()
++    try {
++      cam.cameraControl.startFocusAndMetering(action)
++    } catch (e: Exception) {
++      Log.w(CameraViewModule.TAG, "Focus failed: ${e.message}")
++    }
++  }
++
+   private fun setCameraZoom(value: Float) {
+     val maxZoomRatio = camera?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f
+     val targetZoomRatio = max(1f, min(maxZoomRatio, value.coerceIn(0f, 1f) * maxZoomRatio))
+@@ -691,6 +718,7 @@ class ExpoCameraView(
+         CameraState.Type.OPEN -> {
+           onCameraReady(Unit)
+           setTorchEnabled(enableTorch)
++          previewView.post { startFocusMetering() }
+         }
+ 
+         else -> {}
