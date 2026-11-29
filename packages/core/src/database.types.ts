@@ -2448,6 +2448,9 @@ isOneToOne: false
               "email": string,"full_name": string,"is_owner": boolean,"job_title": string,"joined_at": string,"roles": Json,"status": Database["public"]['Enums']["membership_status"],"user_id": string
             }[]
                            },
+"map_prescription_item":
+{ Args: { "p_item": string,"p_product": string }; Returns: undefined
+                           },
 "my_permissions":
 { Args: { "p_org": string }; Returns: {
               "branch_id": string,"permission_code": string
@@ -2564,6 +2567,9 @@ isOneToOne: false
                            },
 "set_batch_status":
 { Args: { "p_batch": string,"p_reason": string,"p_status": Database["public"]['Enums']["batch_status"] }; Returns: undefined
+                           },
+"set_device_allocation":
+{ Args: { "p_device": string,"p_name"?: string,"p_pct": number }; Returns: undefined
                            },
 "set_member_roles":
 { Args: { "p_assignments": Json,"p_org": string,"p_user": string }; Returns: undefined
