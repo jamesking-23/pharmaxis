@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "./toast";
 import { initialActionState, type ActionState } from "@/lib/action-state";
@@ -34,6 +34,12 @@ export function ActionForm({
   useEffect(() => {
     if (state === last.current || state === initialActionState) return;
     last.current = state;
+    if (!state.ok) {
+      // Keep everything the user typed, except secrets: password fields are cleared on failure.
+      formRef.current?.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((el) => {
+        el.value = "";
+      });
+    }
     if (state.ok) {
       if (state.message) toast.success(state.message);
       if (resetOnSuccess) formRef.current?.reset();
@@ -46,8 +52,19 @@ export function ActionForm({
     }
   }, [state, toast, router, successRedirect, resetOnSuccess, onSuccess]);
 
+  // React resets uncontrolled fields after a `<form action>` submission completes — even
+  // when validation fails — which wiped users' input. Dispatching the action manually
+  // keeps the form intact; `resetOnSuccess` and password clearing are handled above.
+  // `action` stays on the element so the form still works before hydration.
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+    startTransition(() => formAction(fd));
+  }
+
   return (
-    <form ref={formRef} action={formAction} className={className} noValidate>
+    <form ref={formRef} action={formAction} onSubmit={onSubmit} className={className} noValidate>
       {children(state, pending)}
     </form>
   );

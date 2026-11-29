@@ -24,22 +24,44 @@ export async function signIn(_: ActionState, formData: FormData): Promise<Action
   const supabase = await getServerSupabase();
   const { error } = await supabase.auth.signInWithPassword({ email: data.email, password: data.password });
   if (error) {
-    return { ok: false, message: error.message === "Email not confirmed" ? "Please confirm your email address first — check your inbox." : "Incorrect email or password." };
+    const msg = error.message === "Email not confirmed"
+      ? "Please confirm your email address first — check your inbox."
+      : /rate limit|too many/i.test(error.message)
+        ? "Too many sign-in attempts. Please wait a few minutes and try again."
+        : "Incorrect email or password.";
+    return { ok: false, message: msg, fieldErrors: { password: msg } };
   }
   await supabase.rpc("accept_pending_invitations");
   redirect(safeNext(formData.get("next") as string));
 }
 
+function friendlyAuthError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("already registered") || m.includes("already exists")) return "An account with this email already exists. Sign in instead, or reset your password.";
+  if (m.includes("weak") || m.includes("pwned") || m.includes("leaked") || m.includes("compromised"))
+    return "This password is too weak or has appeared in a known data breach. Please choose a different one.";
+  if (m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Please wait a few minutes and try again.";
+  if (m.includes("password")) return message;
+  return "We couldn't create your account. Please try again.";
+}
+
 export async function signUp(_: ActionState, formData: FormData): Promise<ActionState> {
   const { data, state } = parseForm(signUpSchema, formData);
-  if (!data) return state!;
+  const confirm = formData.get("confirmPassword");
+  if (!data) {
+    if (state?.fieldErrors?.password) state.message = "Your password doesn't meet the requirements. Your other details have been kept.";
+    return state!;
+  }
+  if (confirm !== null && confirm !== data.password) {
+    return { ok: false, message: "The passwords don't match.", fieldErrors: { confirmPassword: "Passwords do not match" } };
+  }
   const supabase = await getServerSupabase();
   const { data: res, error } = await supabase.auth.signUp({
     email: data.email,
     password: data.password,
     options: { data: { full_name: data.fullName }, emailRedirectTo: `${await origin()}/auth/callback?next=/onboarding` },
   });
-  if (error) return { ok: false, message: error.message };
+  if (error) return { ok: false, message: friendlyAuthError(error.message), fieldErrors: /password/i.test(error.message) ? { password: friendlyAuthError(error.message) } : undefined };
   if (!res.session) {
     return { ok: true, message: "Check your email to confirm your account, then sign in." };
   }

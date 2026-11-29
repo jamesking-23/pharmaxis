@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { PasswordInput } from "@/components/ui/password-input";
 import { signIn } from "../actions";
 
 export function LoginForm({ next }: { next?: string }) {
@@ -26,7 +27,7 @@ export function LoginForm({ next }: { next?: string }) {
             htmlFor="password"
             error={s.fieldErrors?.password}
           >
-            <Input id="password" name="password" type="password" autoComplete="current-password" required invalid={!!s.fieldErrors?.password} />
+            <PasswordInput id="password" name="password" autoComplete="current-password" required invalid={!!s.fieldErrors?.password} />
           </Field>
           <Button type="submit" className="w-full" size="lg" loading={pending}>
             Sign in
