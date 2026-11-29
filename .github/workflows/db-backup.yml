@@ -1,0 +1,117 @@
+name: Database backup
+
+# Nightly logical backup of the PharmAxis Supabase project, verified by restoring it into a
+# throwaway database built from supabase/migrations, then encrypted (AES-256) and kept as a
+# workflow artifact for 30 days. Independent of Supabase's own backups (the free plan has
+# none you can download), so it also protects against deletion inside the project.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL            Session pooler connection string incl. password (required)
+#   BACKUP_PASSPHRASE          long random passphrase used to encrypt backups (required; store it
+#                              in your password manager — backups cannot be decrypted without it)
+#   SUPABASE_URL               project URL (optional, for uploaded files)
+#   SUPABASE_SERVICE_ROLE_KEY  secret key (optional, for uploaded files)
+# Restore procedure: docs/BACKUP-AND-RECOVERY.md
+
+on:
+  schedule:
+    - cron: "41 23 * * *" # 02:41 in Kampala, outside business hours
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OUT_DIR: ${{ github.workspace }}/backup-out
+      DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Check configuration
+        id: cfg
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$PASS" ]; then
+            msg="Backups are not configured: add the SUPABASE_DB_URL and BACKUP_PASSPHRASE repository secrets."
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "::error::$msg"; exit 1; fi
+            echo "::warning::$msg"; echo "configured=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.configured == 'true'
+      - uses: pnpm/action-setup@v4
+        if: steps.cfg.outputs.configured == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.configured == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install tools
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+          pnpm install --frozen-lockfile
+
+      - name: Back up database
+        if: steps.cfg.outputs.configured == 'true'
+        run: scripts/backup/backup.sh
+
+      - name: Back up uploaded files
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then node scripts/backup/storage.mjs backup "$OUT_DIR/files"
+          else echo "::warning::Uploaded files are not included: add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY secrets."; fi
+
+      - name: Verify by restoring into a fresh database
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          TARGET_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          IN_DIR: ${{ github.workspace }}/backup-out
+        run: |
+          npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor,mailpit
+          scripts/backup/restore.sh
+          scripts/backup/verify.sh
+          npx supabase stop --no-backup
+
+      - name: Encrypt
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          tar -C "$OUT_DIR" -czf "pharmaxis-backup-$STAMP.tar.gz" .
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 \
+            -o "pharmaxis-backup-$STAMP.tar.gz.gpg" "pharmaxis-backup-$STAMP.tar.gz"
+          shred -u "pharmaxis-backup-$STAMP.tar.gz"
+          rm -rf "$OUT_DIR"
+          sha256sum "pharmaxis-backup-$STAMP.tar.gz.gpg" | tee "pharmaxis-backup-$STAMP.sha256"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.cfg.outputs.configured == 'true'
+        with:
+          name: pharmaxis-backup-${{ env.STAMP }}
+          path: pharmaxis-backup-*
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Summary
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          echo "### Backup ${STAMP} verified and stored" >> "$GITHUB_STEP_SUMMARY"
+          echo "Restored into a fresh database built from migrations; row counts, stock ledger, journal balance, payments and foreign keys checked." >> "$GITHUB_STEP_SUMMARY"
