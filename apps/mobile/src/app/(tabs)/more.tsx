@@ -1,0 +1,72 @@
+import { useCallback, useEffect, useState } from "react";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { parseDbError } from "@pharmaxis/core";
+import { supabase } from "@/lib/supabase";
+import { useSession } from "@/lib/session";
+import { Button, Card, Empty, s } from "@/components/ui";
+import { colors } from "@/lib/theme";
+
+type Pending = { id: string; kind: "adjustment" | "po"; number: string; detail: string; requested_by: string | null };
+
+export default function More() {
+  const { org, branches, branch, setBranch, signOut, session, can, canAnywhere } = useSession();
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    if (!org) return;
+    const scope = branch ? [branch.id] : branches.map((b) => b.id);
+    const [adj, po] = await Promise.all([
+      canAnywhere("inventory.approve_adjustment") ? supabase.from("stock_adjustments").select("id, adjustment_number, notes, requested_by, stock_adjustment_lines(id)").eq("org_id", org.id).in("branch_id", scope).eq("status", "pending_approval") : Promise.resolve({ data: [] }),
+      canAnywhere("purchasing.approve_po") ? supabase.from("purchase_orders").select("id, po_number, created_by, suppliers(name)").eq("org_id", org.id).in("branch_id", scope).eq("status", "pending_approval") : Promise.resolve({ data: [] }),
+    ]);
+    setPending([
+      ...((adj.data ?? []) as { id: string; adjustment_number: string; notes: string | null; requested_by: string; stock_adjustment_lines: unknown[] }[]).map((a) => ({ id: a.id, kind: "adjustment" as const, number: a.adjustment_number, detail: `${a.stock_adjustment_lines.length} line(s)${a.notes ? ` · ${a.notes}` : ""}`, requested_by: a.requested_by })),
+      ...((po.data ?? []) as { id: string; po_number: string; created_by: string; suppliers: { name: string } }[]).map((p) => ({ id: p.id, kind: "po" as const, number: p.po_number, detail: p.suppliers.name, requested_by: p.created_by })),
+    ]);
+  }, [org, branch, branches, canAnywhere]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const decide = async (p: Pending, approve: boolean) => {
+    setBusy(p.id);
+    const { error } = p.kind === "adjustment"
+      ? await supabase.rpc("decide_stock_adjustment", { p_id: p.id, p_approve: approve, p_notes: "Decided on mobile" })
+      : await supabase.rpc("decide_purchase_order", { p_id: p.id, p_approve: approve, p_notes: "Decided on mobile" });
+    setBusy(null);
+    if (error) Alert.alert("Not completed", parseDbError(error).message);
+    await load();
+  };
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <Card>
+        <Text style={s.title}>Approvals</Text>
+        <Text style={s.small}>Approvals require a connection and are checked on the server.</Text>
+        {pending.length === 0 ? <Empty text="Nothing waiting for you" /> : pending.map((p) => (
+          <View key={p.id} style={[s.row, { flexDirection: "column", alignItems: "stretch", gap: 8 }]}>
+            <Text style={{ fontWeight: "600" }}>{p.kind === "po" ? "Purchase order" : "Stock adjustment"} {p.number}</Text>
+            <Text style={s.small}>{p.detail}</Text>
+            {p.requested_by === session?.user.id ? <Text style={s.small}>Your own request — another approver must decide.</Text> : (
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <View style={{ flex: 1 }}><Button title="Reject" variant="secondary" onPress={() => decide(p, false)} loading={busy === p.id} /></View>
+                <View style={{ flex: 1 }}><Button title="Approve" onPress={() => decide(p, true)} loading={busy === p.id} /></View>
+              </View>
+            )}
+          </View>
+        ))}
+      </Card>
+      <Card>
+        <Text style={s.title}>Branch</Text>
+        {can("dashboard.view") && branches.length > 1 ? (
+          <Pressable onPress={() => setBranch(null)} style={s.row}><Text style={{ color: branch ? colors.ink : colors.teal, fontWeight: branch ? "400" : "600" }}>All branches</Text></Pressable>
+        ) : null}
+        {branches.map((b) => (
+          <Pressable key={b.id} onPress={() => setBranch(b)} style={s.row}><Text style={{ color: branch?.id === b.id ? colors.teal : colors.ink, fontWeight: branch?.id === b.id ? "600" : "400" }}>{b.name}</Text><Text style={s.small}>{b.code}</Text></Pressable>
+        ))}
+      </Card>
+      <Card>
+        <Text style={s.small}>Signed in as {session?.user.email}</Text>
+        <View style={{ marginTop: 10 }}><Button title="Sign out" variant="danger" onPress={signOut} /></View>
+      </Card>
+    </ScrollView>
+  );
+}

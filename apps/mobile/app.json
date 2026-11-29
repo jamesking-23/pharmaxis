@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "PharmAxis",
+    "slug": "pharmaxis",
+    "scheme": "pharmaxis",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.pharmaxis.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#087F83",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["CAMERA"],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      ["expo-camera", { "cameraPermission": "PharmAxis uses the camera to scan product barcodes.", "barcodeScannerEnabled": true }]
+    ],
+    "experiments": { "typedRoutes": false },
+    "extra": {
+      "supabaseUrl": "http://10.0.2.2:54321",
+      "supabasePublishableKey": "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"
+    }
+  }
+}
