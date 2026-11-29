@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm -r typecheck
+      - name: Lint (web)
+        run: pnpm --filter @pharmaxis/web lint
+      - name: Unit tests (core, mobile)
+        run: pnpm --filter @pharmaxis/core --filter @pharmaxis/mobile test
+
+      - name: Start local Supabase
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
+      - name: Database integration tests
+        run: pnpm --filter @pharmaxis/db-tests test
+
+      - name: Build web
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+          NEXT_PUBLIC_SITE_URL: http://localhost:3100
+        run: pnpm build
+      - name: End-to-end tests
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+        run: |
+          npx playwright install --with-deps chromium
+          node ../../scripts/seed-demo.mjs
+          npx playwright test --trace off
+      - name: Android bundle compiles
+        working-directory: apps/mobile
+        run: npx expo export --platform android --output-dir dist
