@@ -106,6 +106,12 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 - Blank optional numbers coerced to 0/NaN in forms (schema fix + tests).
 - Online POS blocked sales on stale local stock (now server-authoritative online).
 
+## Website design laboratory (`apps/design-lab`)
+Internal tool, not the public site. A single React page (esbuild → `dist/index.html`) holding 52 working homepage concepts, each with nav, hero, features, solutions/about, demo, pricing (no prices), FAQ, contact and footer, plus a floating WhatsApp menu. Previews run at desktop/laptop/tablet/mobile sizes via CSS container queries. Gallery: search, category filter, sort, favourites, shortlist, compare 2–4, choose a preferred direction, per-concept notes. Choices are saved to localStorage and to the artifact database doc `lab/state`.
+- Copy comes only from `src/content.ts` (official description). WhatsApp numbers and the prefilled message live only in `CONTACTS` / `WHATSAPP_MESSAGE` there.
+- Build: `pnpm --filter @pharmaxis/design-lab build`; `dist/local.html` is a full document for local browser testing.
+- The production marketing site is **not** built yet: it waits for the owner to choose a concept.
+
 ## Required manual actions from the owner
 1. ~~Dedicated Supabase project~~ — done. Set Auth → URL Configuration: Site URL and redirect URLs (`https://<preview-or-prod-host>/auth/callback`, `/auth/confirm`) in the Supabase dashboard.
 2. Vercel: change the production branch (Settings → Environments → Production → Branch Tracking, e.g. `main`) so the dev branch builds as a preview; then redeploy. Production only after review.
