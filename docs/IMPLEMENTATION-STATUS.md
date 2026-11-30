@@ -1,6 +1,20 @@
 # Implementation status
 
-_Last updated: 2026-11-29. Branch: `claude/pharmaxis-platform-architecture-u5ntoa`._
+_Last updated: 2026-11-30. Branch: `claude/pharmaxis-platform-architecture-u5ntoa`._
+
+## Continuation record — improvement programme (2026-11-30)
+Completed, tested and committed in this programme (cloud database has migrations 0010–0013; schema, policies and grants fingerprint-identical to local):
+1. **Form input preservation** — ActionForm no longer resets fields on failure (all 21 forms); only passwords cleared. Password show/hide, live requirements, confirm password, friendlier auth errors; mobile login keeps email. (E2E `forms.spec.ts`)
+2. **Organisation-local business dates** (migration 0010) — fixes Kampala 00:00–03:00 rejections and journal entries dated the previous day. (DB `local-dates.test.ts`)
+3. **Barcode scanner** — expo-camera patched (centre metering instead of corner pixel, tap-to-focus, 1080p analysis); new scan UI with frame, scan line, torch, zoom, haptics, confirmation/cooldown, manual entry, recovery. Native patch compiled in Android build 2. **Not yet tested on a physical device.**
+4. **Official icons** — Android icon/adaptive/monochrome/splash and web favicon/PWA icons from the PharmAxis mark (`scripts/generate-icons.mjs`).
+5. **Multi-pharmacy accounts** (migration 0011) — always-visible switcher, create another pharmacy, leave, transfer ownership, co-owners, remove member, last-owner safeguards; Android duplicate-pharmacy bug fixed. (DB `multi-org.test.ts`, E2E `multi-org.spec.ts`)
+6. **Profile photos** (migration 0012) — private bucket, self/admin managed; profiles self-update limited to name/phone (closed email-impersonation gap). (DB + E2E)
+7. **Business hours + end-of-day reports** (migration 0013) — per-branch weekly hours, report settings, in-app preview/history, send-once claiming with retries, Edge Function `daily-reports` (Resend). **Email sending and the 15-minute schedule are not activated** (needs email provider approval; Edge Function not deployed).
+8. **Android in-app updates** — automatic alert + More → App updates; in-app download with progress and package-installer hand-off; versionCode = CI run number. Installed builds 1–2 lack the updater: install the next build manually once.
+9. **Backups** — nightly encrypted backup with restore verification (`.github/workflows/db-backup.yml`, `scripts/backup/*`, `docs/BACKUP-AND-RECOVERY.md`); verified end-to-end locally. **Inactive until `SUPABASE_DB_URL` and `BACKUP_PASSPHRASE` secrets are added.**
+
+Next priorities: physical-device test of scanner and updater; UI/UX screenshot review pass (M5, not started); enable leaked-password protection (dashboard); email provider decision; per-ABI APK splits to cut the 118 MB universal APK; backup status visible to admins in-app; Supabase Pro + PITR before commercial go-live.
 
 Legend: ✅ implemented and tested · 🟡 implemented, limited testing or partial scope · ⬜ not started / blocked
 
@@ -61,7 +75,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 ### Quality
 | Criterion | Status |
 | --- | --- |
-| Critical tests pass | ✅ 18 core + 45 DB + 10 E2E + 2 mobile = 75 passing |
+| Critical tests pass | ✅ 18 core + 66 DB + 16 E2E + 13 mobile = 113 passing |
 | Security policies verified | ✅ (automated); independent review pending |
 | Production build | ✅ |
 | Error handling | ✅ friendly DB error mapping, error/empty states, server logging of failed queries |
