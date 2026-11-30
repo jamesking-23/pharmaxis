@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Building2, Check, ChevronDown, LogOut, Menu, Plus, Search, Settings2, Store, User, Wifi, WifiOff, X } from "lucide-react";
+import { Bell, Building2, Check, ChevronDown, LogOut, Menu, Plus, Search, Settings2, Store, User, Wifi, WifiOff } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { selectBranch, selectOrganisation, signOut } from "@/app/(app)/shell-actions";
 import type { VisibleNavItem } from "./sidebar";
 import { Logo } from "./logo";
+import { MobileNav } from "./mobile-nav";
 import { Avatar } from "@/components/ui/avatar";
 
 export interface Alert {
@@ -46,7 +47,7 @@ function Dropdown({ trigger, children, align = "right" }: { trigger: (open: bool
         {trigger(open)}
       </button>
       {open && (
-        <div role="menu" className={cn("absolute z-50 mt-2 min-w-56 animate-pop-in rounded-xl border border-line bg-white py-1 shadow-pop", align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left")}>
+        <div role="menu" className={cn("absolute z-50 mt-2 min-w-56 max-w-[calc(100vw-1.5rem)] animate-pop-in rounded-xl border border-line bg-white py-1 shadow-pop", align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left")}>
           {children(() => setOpen(false))}
         </div>
       )}
@@ -58,6 +59,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
   const [pending, start] = useTransition();
   const [online, setOnline] = useState(true);
   const [mobileNav, setMobileNav] = useState(false);
+  const closeMobileNav = useCallback(() => setMobileNav(false), []);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
     update();
@@ -73,7 +75,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
 
   return (
     <header className="no-print sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-paper/90 px-4 backdrop-blur-md sm:px-6">
-      <button className="rounded p-1.5 text-ink-2 hover:bg-cloud lg:hidden" onClick={() => setMobileNav(true)} aria-label="Open navigation">
+      <button className="rounded p-1.5 text-ink-2 hover:bg-cloud lg:hidden" onClick={() => setMobileNav(true)} aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={mobileNav}>
         <Menu className="size-5" />
       </button>
       <Link href="/dashboard" className="lg:hidden">
@@ -92,7 +94,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
         )}
       >
         {(close) => (
-          <div className="w-72 py-1">
+          <div className="w-72 max-w-full py-1">
             <p className="eyebrow px-3 pb-1 pt-2">Your pharmacies</p>
             {orgs.map((o) => (
               <button
@@ -168,7 +170,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
           )}
         >
           {(close) => (
-            <div className="w-72">
+            <div className="w-72 max-w-full">
               <p className="eyebrow border-b border-line px-3 py-2.5">Operational alerts</p>
               {alerts.filter((a) => a.count > 0).length === 0 ? (
                 <p className="px-3 py-6 text-center text-sm text-muted">No alerts. Everything is in order.</p>
@@ -214,25 +216,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
         </Dropdown>
       </div>
 
-      {mobileNav && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal>
-          <div className="absolute inset-0 bg-forest-950/40" onClick={() => setMobileNav(false)} />
-          <nav className="absolute inset-y-0 left-0 w-72 animate-fade-up overflow-y-auto bg-forest-900 p-3 text-ivory">
-            <div className="mb-3 flex items-center justify-between px-1">
-              <span className="display flex items-center gap-2 text-xl"><Logo className="size-7" /> PharmAxis</span>
-              <button onClick={() => setMobileNav(false)} aria-label="Close navigation" className="p-1"><X className="size-5" /></button>
-            </div>
-            {nav.map((n) => (
-              <div key={n.href} className="mb-1">
-                <Link href={n.children?.[0]?.href ?? n.href} onClick={() => setMobileNav(false)} className="block rounded px-2 py-2 text-sm font-semibold hover:bg-white/[0.07]">{n.label}</Link>
-                {n.children && n.children.length > 1 && n.children.map((c) => (
-                  <Link key={c.href} href={c.href} onClick={() => setMobileNav(false)} className="block rounded py-1.5 pl-5 text-sm text-ivory/60 hover:text-gold-300">{c.label}</Link>
-                ))}
-              </div>
-            ))}
-          </nav>
-        </div>
-      )}
+      <MobileNav open={mobileNav} onClose={closeMobileNav} items={nav} />
     </header>
   );
 }
