@@ -1,0 +1,8 @@
+html { background: #0b2e24; color-scheme: dark; scroll-padding-top: 72px; }
+body { margin: 0; background: #0b2e24; -webkit-font-smoothing: antialiased; }
+.site-root { container: site / inline-size; --vh: 100svh; min-height: 100svh; }
+.site-root .nav { top: env(safe-area-inset-top, 0px); }
+.site-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.site-overlay .fwa { right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+.noscript { font: 16px/1.5 system-ui, sans-serif; color: #f3e7c9; padding: 40px 20px; max-width: 640px; margin: 0 auto; }
+.noscript a { color: #c9a85c; }

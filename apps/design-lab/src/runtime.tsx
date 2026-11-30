@@ -65,21 +65,22 @@ export function useScrollProgress<T extends HTMLElement>(): [RefObject<T | null>
   const { scroller, still } = useStage();
   const [p, setP] = useState(still ? 0.5 : 0);
   useEffect(() => {
-    if (still || !scroller) return;
+    if (still) return;
     let raf = 0;
     const calc = () => {
       raf = 0;
       const el = ref.current;
       if (!el) return;
-      const s = scroller.getBoundingClientRect();
+      const s = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: innerHeight, height: innerHeight };
       const r = el.getBoundingClientRect();
       const total = r.height + s.height;
       setP(Math.min(1, Math.max(0, (s.bottom - r.top) / total)));
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(calc); };
     calc();
-    scroller.addEventListener("scroll", on, { passive: true });
-    return () => { scroller.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
+    const target: HTMLElement | Window = scroller ?? window;
+    target.addEventListener("scroll", on, { passive: true });
+    return () => { target.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
   }, [scroller, still]);
   return [ref, p];
 }
@@ -90,21 +91,22 @@ export function useStickyProgress<T extends HTMLElement>(): [RefObject<T | null>
   const { scroller, still } = useStage();
   const [p, setP] = useState(still ? 0.35 : 0);
   useEffect(() => {
-    if (still || !scroller) return;
+    if (still) return;
     let raf = 0;
     const calc = () => {
       raf = 0;
       const el = ref.current;
       if (!el) return;
-      const s = scroller.getBoundingClientRect();
+      const s = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: innerHeight, height: innerHeight };
       const r = el.getBoundingClientRect();
       const range = r.height - s.height;
       setP(range <= 0 ? 0 : Math.min(1, Math.max(0, (s.top - r.top) / range)));
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(calc); };
     calc();
-    scroller.addEventListener("scroll", on, { passive: true });
-    return () => { scroller.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
+    const target: HTMLElement | Window = scroller ?? window;
+    target.addEventListener("scroll", on, { passive: true });
+    return () => { target.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
   }, [scroller, still]);
   return [ref, p];
 }
@@ -186,16 +188,19 @@ export function Overlay({ children }: { children: ReactNode }) {
   // The overlay sits outside the concept's `.site` element, so copy its classes onto a
   // display:contents wrapper: the concept's CSS variables and scoped selectors still apply.
   const [scope, setScope] = useState("");
-  useEffect(() => { setScope(scroller?.querySelector(".site")?.className ?? ""); }, [scroller]);
+  useEffect(() => { setScope((scroller ?? document).querySelector(".site")?.className ?? ""); }, [scroller]);
   if (!overlay || still) return null;
   return createPortal(<div className={`${scope} stage-overlay-scope`}>{children}</div>, overlay);
 }
 
 /** In-page anchor navigation inside the stage scroller (hash links would change the lab route). */
 export function scrollToId(scroller: HTMLElement | null, href: string) {
-  if (!href.startsWith("#") || !scroller) return;
-  const el = scroller.querySelector(`[data-anchor="${href.slice(1)}"]`);
-  if (el) scroller.scrollTo({ top: (el as HTMLElement).offsetTop - 64, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (!href.startsWith("#")) return;
+  const behavior: ScrollBehavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  const el = (scroller ?? document).querySelector(`[data-anchor="${href.slice(1)}"]`) as HTMLElement | null;
+  if (!el) return;
+  if (scroller) scroller.scrollTo({ top: el.offsetTop - 64, behavior });
+  else window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 72, behavior });
 }
 
 export function useAnchorNav() {
@@ -204,6 +209,9 @@ export function useAnchorNav() {
     if (href.startsWith("#")) {
       e.preventDefault();
       scrollToId(scroller, href);
+      // On the real site (no stage), keep shareable section URLs.
+      if (!scroller && href.length > 1 && href !== "#top") history.replaceState(null, "", href);
+      if (!scroller && href === "#top") history.replaceState(null, "", location.pathname);
     }
   };
 }

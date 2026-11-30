@@ -76,6 +76,12 @@ export const FAQ = [
   { q: "How do I get a price for my pharmacy?", a: "Contact sales on WhatsApp and we will recommend the right plan for your pharmacy." },
 ];
 
+// ---- Sign In destination ----------------------------------------------------------------
+// The PharmAxis app's public address. Leave empty until the app is released to production:
+// Sign In then takes visitors to the contact section instead of a link that would not work.
+export const APP_URL = "";
+export const SIGN_IN_HREF = APP_URL || "#signin";
+
 // ---- Developer contacts (edit here only) -------------------------------------------------
 export const WHATSAPP_MESSAGE = "Hello, I would like to know more about PharmAxis and its pharmacy management features.";
 export const CONTACTS = [

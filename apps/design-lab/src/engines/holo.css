@@ -1,0 +1,15 @@
+/* Holographic product card (concept 10, reused by concept 8); colours come from the host concept tokens. */
+.c10-stage { perspective: 1000px; display: grid; place-items: center; padding: 20px; }
+.c10-card { position: relative; width: min(100%, 380px); aspect-ratio: 0.72; border-radius: 26px; transform-style: preserve-3d; transition: transform 0.1s; box-shadow: 0 40px 80px -30px rgba(27, 22, 64, 0.55); overflow: hidden; background: #fff; animation: c10-float 6s ease-in-out infinite; }
+@keyframes c10-float { 50% { translate: 0 -10px; } }
+.c10-foil { position: absolute; inset: 0; background: radial-gradient(circle at var(--hx, 50%) var(--hy, 50%), rgba(255, 255, 255, 0.9), transparent 40%), conic-gradient(from 120deg at var(--hx, 50%) var(--hy, 50%), #c4b5fd, #67e8f9, #a7f3d0, #fde68a, #f9a8d4, #c4b5fd); opacity: 0.75; mix-blend-mode: normal; }
+.c10-card-in { position: absolute; inset: 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(8px); padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.c10-card-top { display: flex; align-items: center; justify-content: space-between; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+.c10-card h3 { font-size: 1.8em; letter-spacing: -0.02em; }
+.c10-pill { flex: 1; display: grid; place-items: center; }
+.c10-pill i { width: 62%; aspect-ratio: 2.6; border-radius: 999px; background: linear-gradient(90deg, #1b1640 50%, #fff 50%); box-shadow: inset 0 -10px 20px rgba(0,0,0,.15), 0 20px 30px -16px rgba(27,22,64,.6); transform: rotate(-24deg); animation: c10-roll 7s ease-in-out infinite alternate; }
+@keyframes c10-roll { to { transform: rotate(-8deg) translateY(-6px); } }
+.c10-card dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.c10-card dt { font-size: 0.72em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.c10-card dd { margin: 0; font-weight: 600; }
+.c10-sample { font-size: 0.7em; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }

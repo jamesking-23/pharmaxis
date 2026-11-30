@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BRAND, CONTACTS, CTAS, FEATURES, NAV, SOLUTIONS, waLink } from "./content";
+import { BRAND, CONTACTS, CTAS, FEATURES, NAV, SIGN_IN_HREF, SOLUTIONS, waLink } from "./content";
 import { A, Burger, FAQList, Icon, Mark, NavLinks, Plans, Section, WhatsAppList, useMenu, year } from "./kit";
 
 /**
@@ -19,7 +19,7 @@ export function SiteNav({ mark, children, cta = CTAS.primary, signIn = true, cla
         <NavLinks className="nav-links" linkClass="nav-link" />
         <div className="nav-actions">
           {children}
-          {signIn && <A href="#signin" className="nav-signin">{CTAS.signIn}</A>}
+          {signIn && <A href={SIGN_IN_HREF} className="nav-signin">{CTAS.signIn}</A>}
           <A href="#contact" className="nav-cta">{cta}</A>
           <Burger open={m.open} onClick={m.toggle} className="nav-burger" />
         </div>
@@ -28,7 +28,7 @@ export function SiteNav({ mark, children, cta = CTAS.primary, signIn = true, cla
         <div className="nav-sheet">
           <NavLinks className="nav-sheet-links" linkClass="nav-sheet-link" onNavigate={m.close} />
           <div className="nav-sheet-cta">
-            <A href="#signin" className="nav-signin" onClick={m.close}>{CTAS.signIn}</A>
+            <A href={SIGN_IN_HREF} className="nav-signin" onClick={m.close}>{CTAS.signIn}</A>
             <A href="#contact" className="nav-cta" onClick={m.close}>{cta}</A>
           </div>
         </div>
@@ -124,7 +124,7 @@ export function ContactSection({ className = "", title = "Talk to the PharmAxis 
               <Icon name="arrow" size={18} className="ct-arrow" />
             </A>
           ))}
-          <A href="#signin" className="ct-signin">Already a customer? {CTAS.signIn}</A>
+          <A href={SIGN_IN_HREF} className="ct-signin">Already a customer? {CTAS.signIn}</A>
         </div>
       </div>
     </Section>
@@ -148,7 +148,7 @@ export function SiteFooter({ className = "", mark }: { className?: string; mark?
           <A href="#about">About</A>
           <A href="#faq">FAQ</A>
           <A href="#contact">{CTAS.sales}</A>
-          <A href="#signin">{CTAS.signIn}</A>
+          <A href={SIGN_IN_HREF}>{CTAS.signIn}</A>
         </div>
         <div className="ft-col">
           <p className="ft-h">WhatsApp</p>
