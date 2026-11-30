@@ -100,7 +100,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 | Android | 🟡 | Foundation screens; approvals; read-only cache |
 
 ## Bugs found and fixed during testing (examples)
-- Mobile navigation drawer hidden behind page content: it was rendered inside the sticky `backdrop-blur` topbar, which is a stacking context (z-30) and the containing block for `fixed` children, so the drawer was 64px tall. Now `components/shell/mobile-nav.tsx`, portalled to `<body>` at `z-[70]` with backdrop, Escape/outside-click/route-change close, scroll lock, focus trap and safe-area padding; `viewportFit: cover` set in the root layout.
+- Mobile navigation drawer hidden behind page content: it was rendered inside the sticky `backdrop-blur` topbar, which is a stacking context (z-30) and the containing block for `fixed` children, so the drawer was 64px tall. The existing `Sidebar` (`components/shell/sidebar.tsx`) now renders as the desktop rail at `lg+` and, below `lg`, as a fixed full-height drawer portalled to `<body>` at `z-[70]` with backdrop, Escape/outside-click/route-change/resize close, scroll lock, focus trap and safe-area padding. The topbar hamburger opens it via `openNavDrawer()`. `viewportFit: cover` set in the root layout.
 - Journal balance check ran with caller privileges → cashiers' sales failed (made SECURITY DEFINER).
 - POS Enter used stale search results under fast typing/scanners (now searches synchronously).
 - Profile embeds failed silently → empty lists (migration 0009 + server error logging + E2E check).

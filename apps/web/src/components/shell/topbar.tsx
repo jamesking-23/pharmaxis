@@ -1,14 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, Building2, Check, ChevronDown, LogOut, Menu, Plus, Search, Settings2, Store, User, Wifi, WifiOff } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { selectBranch, selectOrganisation, signOut } from "@/app/(app)/shell-actions";
-import type { VisibleNavItem } from "./sidebar";
+import { openNavDrawer, useNavDrawerOpen } from "./sidebar";
 import { Logo } from "./logo";
-import { MobileNav } from "./mobile-nav";
 import { Avatar } from "@/components/ui/avatar";
 
 export interface Alert {
@@ -26,7 +25,6 @@ interface Props {
   branchId: string | null;
   allowAllBranches: boolean;
   alerts: Alert[];
-  nav: VisibleNavItem[];
 }
 
 function useClickOutside(ref: React.RefObject<HTMLElement | null>, onOutside: () => void) {
@@ -55,11 +53,10 @@ function Dropdown({ trigger, children, align = "right" }: { trigger: (open: bool
   );
 }
 
-export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches, alerts, nav }: Props) {
+export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches, alerts }: Props) {
   const [pending, start] = useTransition();
   const [online, setOnline] = useState(true);
-  const [mobileNav, setMobileNav] = useState(false);
-  const closeMobileNav = useCallback(() => setMobileNav(false), []);
+  const drawerOpen = useNavDrawerOpen();
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
     update();
@@ -75,7 +72,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
 
   return (
     <header className="no-print sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-paper/90 px-4 backdrop-blur-md sm:px-6">
-      <button className="rounded p-1.5 text-ink-2 hover:bg-cloud lg:hidden" onClick={() => setMobileNav(true)} aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={mobileNav}>
+      <button className="rounded p-1.5 text-ink-2 hover:bg-cloud lg:hidden" onClick={openNavDrawer} aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={drawerOpen}>
         <Menu className="size-5" />
       </button>
       <Link href="/dashboard" className="lg:hidden">
@@ -216,7 +213,6 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
         </Dropdown>
       </div>
 
-      <MobileNav open={mobileNav} onClose={closeMobileNav} items={nav} />
     </header>
   );
 }

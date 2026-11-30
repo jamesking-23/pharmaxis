@@ -33,7 +33,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           branchId={ctx.branch?.id ?? null}
           allowAllBranches={ctx.isOwner || ctx.grants.some((g) => g.branch_id === null)}
           alerts={alerts}
-          nav={nav}
         />
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6 lg:px-8">{children}</main>
       </div>
