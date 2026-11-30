@@ -11,11 +11,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const webRequire = createRequire(path.join(root, "apps/web/package.json"));
 const sharp = createRequire(webRequire.resolve("next/package.json"))("sharp");
 
-const TEAL = "#087F83";
-const NAVY = "#142C43";
-const SOFT = "#EAF3F4";
+// Emerald & Gold brand (docs/DESIGN-SYSTEM.md): gold tile, deep emerald mark.
+const GOLD = "#C9A85C";
+const EMERALD = "#0B2E24";
 // The mark, in a 32×32 coordinate system (bounding box ≈ x 11–26, y 8–25).
-const mark = (fg = "#fff", accent = SOFT) =>
+const mark = (fg = EMERALD, accent = EMERALD) =>
   `<path d="M11 8h6.5a5.5 5.5 0 0 1 0 11H14v5h-3V8Zm3 3v5h3.4a2.5 2.5 0 0 0 0-5H14Z" fill="${fg}"/>` +
   `<path d="M20.5 19.5 25 24m0-4.5L20.5 24" stroke="${accent}" stroke-width="2" stroke-linecap="round"/>`;
 
@@ -28,11 +28,11 @@ const centredMark = (fraction, fg, accent) => {
 };
 
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${body}</svg>`;
-const rounded = svg(`<rect width="32" height="32" rx="7" fill="${TEAL}"/>${mark()}`);
-const fullBleed = svg(`<rect width="32" height="32" fill="${TEAL}"/>${centredMark(0.56)}`);
+const rounded = svg(`<rect width="32" height="32" rx="7" fill="${GOLD}"/>${mark()}`);
+const fullBleed = svg(`<rect width="32" height="32" fill="${GOLD}"/>${centredMark(0.56)}`);
 const foreground = svg(centredMark(0.4)); // adaptive icon: content inside the 66% safe zone
-const monochrome = svg(centredMark(0.4, "#fff", "#fff"));
-const solid = svg(`<rect width="32" height="32" fill="${TEAL}"/>`);
+const monochrome = svg(centredMark(0.4, "#fff", "#fff")); // Android themed icons recolour this
+const solid = svg(`<rect width="32" height="32" fill="${GOLD}"/>`);
 
 async function png(svgText, size, out) {
   const buf = await sharp(Buffer.from(svgText), { density: Math.max(72, (size / 32) * 72) }).resize(size, size).png().toBuffer();
@@ -79,4 +79,6 @@ writeFileSync(
   path.join(root, "apps/web/src/app/favicon.ico"),
   ico(await Promise.all(sizes.map(async (size) => ({ size, data: await png(rounded, size) })))),
 );
-console.log("Icons generated. Navy splash background:", NAVY);
+// The public website uses the same icons.
+for (const f of ["icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"]) writeFileSync(path.join(root, "apps/site/public", f), await import("node:fs").then((fs) => fs.readFileSync(path.join(root, "apps/web/public", f))));
+console.log("Icons generated. Splash background:", EMERALD);

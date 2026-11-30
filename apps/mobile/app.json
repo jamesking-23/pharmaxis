@@ -10,7 +10,7 @@
     "android": {
       "package": "com.pharmaxis.app",
       "adaptiveIcon": {
-        "backgroundColor": "#087F83",
+        "backgroundColor": "#C9A85C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -30,7 +30,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 120,
           "resizeMode": "contain",
-          "backgroundColor": "#142C43"
+          "backgroundColor": "#0B2E24"
         }
       ],
       "expo-sqlite",
