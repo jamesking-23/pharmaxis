@@ -41,7 +41,7 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ i
       <Card className="mb-4">
         <CardBody>
           <DescriptionList columns={4} items={[
-            { label: "Patient", value: <Link href={`/customers/${patient.id}`} className="text-teal-700 hover:underline">{patient.full_name}</Link> },
+            { label: "Patient", value: <Link href={`/customers/${patient.id}`} className="text-brand-700 hover:underline">{patient.full_name}</Link> },
             { label: "Date of birth", value: fmtDate(patient.date_of_birth) },
             { label: "Prescriber", value: [r.prescriber_name, r.prescriber_registration_no && `Reg. ${r.prescriber_registration_no}`].filter(Boolean).join(" · ") },
             { label: "Facility", value: [r.prescriber_facility, r.prescriber_phone].filter(Boolean).join(" · ") },
@@ -57,7 +57,7 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ i
         <CardHeader title="Items" />
         <DataTable rows={items} rowKey={(i) => i.id} columns={[
           { key: "p", header: "Prescribed", cell: (i) => <span><span className="font-medium">{i.prescribed_text}</span>{i.strength && <span className="text-muted"> {i.strength}</span>}<span className="block text-xs text-muted">{i.dosage_instructions}{i.duration ? ` · ${i.duration}` : ""}</span></span> },
-          { key: "m", header: "Product", cell: (i) => (i.product_id ? <Link href={`/inventory/products/${i.product_id}`} className="text-teal-700 hover:underline">{i.products?.name}</Link> : r.status === "received" && canManage ? <MapItem orgId={ctx.org.id} itemId={i.id} prescriptionId={id} /> : <span className="text-warning-700">Not linked</span>) },
+          { key: "m", header: "Product", cell: (i) => (i.product_id ? <Link href={`/inventory/products/${i.product_id}`} className="text-brand-700 hover:underline">{i.products?.name}</Link> : r.status === "received" && canManage ? <MapItem orgId={ctx.org.id} itemId={i.id} prescriptionId={id} /> : <span className="text-warning-700">Not linked</span>) },
           { key: "q", header: "Prescribed", align: "right", cell: (i) => `${i.qty_prescribed} ${i.products?.base_unit ?? ""}` },
           { key: "d", header: "Dispensed", align: "right", cell: (i) => <span className={i.qty_dispensed >= i.qty_prescribed ? "text-success-700" : ""}>{i.qty_dispensed}</span> },
         ]} />
@@ -69,7 +69,7 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ i
           { key: "i", header: "Item", cell: (d) => items.find((i) => i.id === d.prescription_item_id)?.prescribed_text },
           { key: "b", header: "Batch(es)", cell: (d) => <span className="font-mono text-xs">{d.batch_numbers}</span> },
           { key: "by", header: "Dispensed by", cell: (d) => n(d.dispenser) },
-          { key: "s", header: "Sale", cell: (d) => <Link href={`/sales/${d.sale_id}`} className="text-teal-700 hover:underline">{(d.sales as unknown as { sale_number: string }).sale_number}</Link> },
+          { key: "s", header: "Sale", cell: (d) => <Link href={`/sales/${d.sale_id}`} className="text-brand-700 hover:underline">{(d.sales as unknown as { sale_number: string }).sale_number}</Link> },
           { key: "q", header: "Qty", align: "right", cell: (d) => d.qty },
         ]} />
       </Card>

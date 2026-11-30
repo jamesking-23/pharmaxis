@@ -43,8 +43,8 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
           rowKey={(m) => String(m.id)}
           columns={[
             { key: "when", header: "When", cell: (m) => fmtDateTime(m.occurred_at, ctx.org.timezone) },
-            { key: "product", header: "Product", cell: (m) => <Link href={`/inventory/products/${m.product_id}`} className="font-medium hover:text-teal-700">{(m.products as unknown as { name: string }).name}</Link> },
-            { key: "batch", header: "Batch", cell: (m) => <Link href={`/inventory/batches/${m.batch_id}`} className="font-mono text-teal-700 hover:underline">{(m.batches as unknown as { batch_number: string }).batch_number}</Link> },
+            { key: "product", header: "Product", cell: (m) => <Link href={`/inventory/products/${m.product_id}`} className="font-medium hover:text-brand-700">{(m.products as unknown as { name: string }).name}</Link> },
+            { key: "batch", header: "Batch", cell: (m) => <Link href={`/inventory/batches/${m.batch_id}`} className="font-mono text-brand-700 hover:underline">{(m.batches as unknown as { batch_number: string }).batch_number}</Link> },
             { key: "type", header: "Movement", cell: (m) => humanize(m.movement_type) },
             { key: "branch", header: "Branch", cell: (m) => branchName.get(m.branch_id) },
             { key: "by", header: "By", cell: (m) => (m.profiles as unknown as { full_name: string } | null)?.full_name ?? "—" },

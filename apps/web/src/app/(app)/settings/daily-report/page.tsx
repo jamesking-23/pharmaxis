@@ -58,7 +58,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
           rowKey={(r) => r.id}
           empty="No reports prepared yet. They appear here after closing time once the daily report is turned on."
           columns={[
-            { key: "d", header: "Day", cell: (r) => <a className="font-medium text-teal-700 hover:underline" href={`/settings/daily-report?date=${r.report_date}`}>{fmtDate(r.report_date, ctx.org.timezone)}</a> },
+            { key: "d", header: "Day", cell: (r) => <a className="font-medium text-brand-700 hover:underline" href={`/settings/daily-report?date=${r.report_date}`}>{fmtDate(r.report_date, ctx.org.timezone)}</a> },
             { key: "s", header: "Status", cell: (r) => <Badge tone={statusTone[r.status as keyof typeof statusTone] ?? "neutral"}>{statusLabel[r.status] ?? r.status}</Badge> },
             { key: "t", header: "Recipients", cell: (r) => <span className="text-xs">{(r.recipients ?? []).join(", ")}</span> },
             { key: "e", header: "Detail", cell: (r) => <span className="text-xs text-muted">{r.error ?? (r.sent_at ? `Sent ${new Date(r.sent_at).toLocaleTimeString("en-GB", { timeZone: ctx.org.timezone, hour: "2-digit", minute: "2-digit" })}` : "")}</span> },

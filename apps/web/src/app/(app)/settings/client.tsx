@@ -81,7 +81,7 @@ export function PaymentMethods({ methods, creditEnabled }: { methods: { id: stri
             <tr key={m.id}>
               <td className="font-medium">{m.name}{m.provider_integration ? <Badge tone="success" className="ml-2">Integrated</Badge> : <Badge className="ml-2">Manual</Badge>}</td>
               <td className="capitalize">{m.kind.replace("_", " ")}</td>
-              <td><input type="checkbox" className="size-4 accent-teal-600" checked={m.requires_reference} disabled={pending || m.kind === "cash"} onChange={(e) => run(() => updatePaymentMethod(m.id, { requires_reference: e.target.checked }))} aria-label={`Require reference for ${m.name}`} /></td>
+              <td><input type="checkbox" className="size-4 accent-brand-600" checked={m.requires_reference} disabled={pending || m.kind === "cash"} onChange={(e) => run(() => updatePaymentMethod(m.id, { requires_reference: e.target.checked }))} aria-label={`Require reference for ${m.name}`} /></td>
               <td><StatusBadge status={m.status} /></td>
               <td className="text-right">{m.kind === "credit" ? <span className="text-xs text-muted">{creditEnabled ? "Enabled via policies" : "Enable credit sales above"}</span> : m.kind !== "cash" && <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => updatePaymentMethod(m.id, { status: m.status === "active" ? "inactive" : "active" }))}>{m.status === "active" ? "Disable" : "Enable"}</Button>}</td>
             </tr>

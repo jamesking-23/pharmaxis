@@ -11,13 +11,13 @@ export function LinkTabs({ tabs, active }: { tabs: { key: string; label: string;
           href={t.href}
           aria-current={t.key === active ? "page" : undefined}
           className={cn(
-            "-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-            t.key === active ? "border-teal-600 text-teal-700" : "border-transparent text-muted hover:text-ink",
+            "-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",
+            t.key === active ? "border-gold-500 text-brand-800" : "border-transparent text-muted hover:border-line-strong hover:text-ink",
           )}
         >
           {t.label}
           {t.count != null && (
-            <span className={cn("rounded px-1.5 text-2xs", t.key === active ? "bg-teal-50 text-teal-700" : "bg-cloud text-muted")}>{t.count}</span>
+            <span className={cn("rounded px-1.5 text-2xs", t.key === active ? "bg-brand-50 text-brand-700" : "bg-cloud text-muted")}>{t.count}</span>
           )}
         </Link>
       ))}

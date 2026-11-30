@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "./cn";
 
+/** Key figure. A thin gold rule marks it; state tones colour the figure, never the whole card. */
 export function StatCard({
   label,
   value,
@@ -19,21 +20,23 @@ export function StatCard({
   icon?: ReactNode;
 }) {
   const accent = { default: "text-ink", warning: "text-warning-700", danger: "text-danger-700", success: "text-success-700" }[tone];
+  const rule = { default: "bg-gold-500", warning: "bg-warning-600", danger: "bg-danger-600", success: "bg-success-600" }[tone];
   const body = (
-    <div className={cn("card group relative h-full p-4 transition-colors", href && "hover:border-teal-600/40")}>
+    <div className={cn("card group relative h-full overflow-hidden p-4 pl-5 transition-[border-color,box-shadow,transform] duration-200", href && "hover:-translate-y-0.5 hover:border-brand-600/30 hover:shadow-pop")}>
+      <span className={cn("absolute inset-y-4 left-0 w-[3px] rounded-r", rule)} aria-hidden />
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
+        <p className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-[0.1em] text-muted">
           {icon}
           {label}
         </p>
-        {href && <ArrowUpRight className="size-3.5 text-faint transition-colors group-hover:text-teal-600" aria-hidden />}
+        {href && <ArrowUpRight className="size-3.5 text-faint transition-[color,transform] group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-gold-600" aria-hidden />}
       </div>
-      <p className={cn("mt-2 text-[1.375rem] font-semibold leading-7 tracking-tight tabular", accent)}>{value}</p>
-      {sub && <p className="mt-1 text-xs text-muted">{sub}</p>}
+      <p className={cn("mt-2 text-[1.5rem] font-bold leading-8 tracking-tight tabular", accent)}>{value}</p>
+      {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
     </div>
   );
   return href ? (
-    <Link href={href} className="block h-full">
+    <Link href={href} className="block h-full rounded-lg">
       {body}
     </Link>
   ) : (

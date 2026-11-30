@@ -50,7 +50,7 @@ export default async function TransferPage({ params }: { params: Promise<{ id: s
         <Card>
           <CardHeader title="Requested products" />
           <DataTable rows={lines} rowKey={(l) => l.id} columns={[
-            { key: "p", header: "Product", cell: (l) => <Link href={`/inventory/products/${l.product_id}`} className="font-medium hover:text-teal-700">{l.products.name}</Link> },
+            { key: "p", header: "Product", cell: (l) => <Link href={`/inventory/products/${l.product_id}`} className="font-medium hover:text-brand-700">{l.products.name}</Link> },
             { key: "q", header: "Quantity", align: "right", cell: (l) => `${formatNumber(l.qty_requested)} ${l.products.base_unit}` },
           ]} />
         </Card>
@@ -61,7 +61,7 @@ export default async function TransferPage({ params }: { params: Promise<{ id: s
           <CardHeader title="Dispatched batches" />
           <DataTable rows={items} rowKey={(i) => i.id} columns={[
             { key: "p", header: "Product", cell: (i) => productOf.get(i.transfer_line_id)?.name },
-            { key: "b", header: "Batch", cell: (i) => <Link href={`/inventory/batches/${i.source_batch_id}`} className="font-mono text-teal-700 hover:underline">{i.batches.batch_number}</Link> },
+            { key: "b", header: "Batch", cell: (i) => <Link href={`/inventory/batches/${i.source_batch_id}`} className="font-mono text-brand-700 hover:underline">{i.batches.batch_number}</Link> },
             { key: "e", header: "Expiry", cell: (i) => fmtDate(i.batches.expiry_date) },
             { key: "d", header: "Dispatched", align: "right", cell: (i) => formatNumber(i.qty_dispatched) },
             { key: "r", header: "Received", align: "right", cell: (i) => (i.qty_received == null ? "—" : <span className={i.qty_received < i.qty_dispatched ? "font-semibold text-danger-700" : ""}>{formatNumber(i.qty_received)}</span>) },

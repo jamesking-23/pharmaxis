@@ -45,7 +45,7 @@ export function PrescriptionForm({ orgId, branches, defaultBranch, today, initia
         <CardBody className="grid gap-4 sm:grid-cols-3">
           <Field label="Patient" required className="sm:col-span-2">
             {customer ? (
-              <div className="flex items-center justify-between rounded-md border border-line-strong px-3 py-2 text-sm"><span className="font-medium">{customer.full_name}</span><button className="text-xs text-teal-700" onClick={() => setCustomer(null)}>Change</button></div>
+              <div className="flex items-center justify-between rounded-md border border-line-strong px-3 py-2 text-sm"><span className="font-medium">{customer.full_name}</span><button className="text-xs text-brand-700" onClick={() => setCustomer(null)}>Change</button></div>
             ) : (
               <div className="relative">
                 <Input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Search existing customer by name or phone…" />
@@ -70,7 +70,7 @@ export function PrescriptionForm({ orgId, branches, defaultBranch, today, initia
             <div key={it.key} className="grid gap-3 p-4 md:grid-cols-6">
               <Field label="As written on prescription" className="md:col-span-2"><Input value={it.prescribed_text} onChange={(e) => upd(it.key, { prescribed_text: e.target.value })} placeholder="e.g. Amoxil 500mg caps" /></Field>
               <Field label="Product" className="md:col-span-2">
-                {it.product_id ? <div className="flex items-center justify-between rounded-md border border-line-strong px-3 py-2 text-sm"><span className="truncate">{it.product_name}</span><button className="text-xs text-teal-700" onClick={() => upd(it.key, { product_id: null, product_name: null })}>Change</button></div>
+                {it.product_id ? <div className="flex items-center justify-between rounded-md border border-line-strong px-3 py-2 text-sm"><span className="truncate">{it.product_name}</span><button className="text-xs text-brand-700" onClick={() => upd(it.key, { product_id: null, product_name: null })}>Change</button></div>
                   : <ProductPicker orgId={orgId} placeholder="Link to product…" onPick={(p) => upd(it.key, { product_id: p.id, product_name: p.name, prescribed_text: it.prescribed_text || p.name, strength: it.strength || p.strength || "" })} />}
               </Field>
               <Field label="Quantity" required><Input type="number" min={1} value={it.qty_prescribed} onChange={(e) => upd(it.key, { qty_prescribed: Math.max(1, Math.floor(Number(e.target.value))) })} /></Field>

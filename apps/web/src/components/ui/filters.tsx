@@ -68,7 +68,7 @@ export function DateRangeFilter({ from, to }: { from: string; to: string }) {
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center gap-1 rounded-md border border-line-strong bg-white px-1">
+      <div className="flex items-center gap-0.5 rounded-md border border-line-strong bg-white p-0.5">
         {[
           ["Today", 1],
           ["7d", 7],
@@ -76,7 +76,7 @@ export function DateRangeFilter({ from, to }: { from: string; to: string }) {
           ["MTD", "month"],
           ["YTD", "year"],
         ].map(([label, d]) => (
-          <button key={label as string} type="button" onClick={() => preset(d as number)} className="rounded px-2 py-1 text-xs font-medium text-ink-2 hover:bg-cloud">
+          <button key={label as string} type="button" onClick={() => preset(d as number)} className="rounded px-2 py-1 text-xs font-semibold text-ink-2 transition-colors hover:bg-brand-50 hover:text-brand-700">
             {label}
           </button>
         ))}
@@ -89,5 +89,5 @@ export function DateRangeFilter({ from, to }: { from: string; to: string }) {
 }
 
 export function FilterBar({ children }: { children: ReactNode }) {
-  return <div className="no-print flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">{children}</div>;
+  return <div className="no-print flex flex-wrap items-center gap-2 border-b border-line bg-paper/60 px-4 py-3">{children}</div>;
 }

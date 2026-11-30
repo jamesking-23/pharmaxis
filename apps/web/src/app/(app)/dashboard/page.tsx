@@ -69,6 +69,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader
+        eyebrow={greeting(ctx.org.timezone, ctx.user.fullName)}
         title="Dashboard"
         description={`${scope} · ${ctx.org.name}`}
         actions={
@@ -190,14 +191,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </Card>
         ) : (
           <Card>
-            <CardHeader title="Recent sales" actions={<Link href="/sales" className="text-xs font-medium text-teal-700 hover:underline">View all</Link>} />
+            <CardHeader title="Recent sales" actions={<Link href="/sales" className="text-xs font-medium text-brand-700 hover:underline">View all</Link>} />
             <RecentSales rows={s.recent_sales} currency={cur} tz={ctx.org.timezone} />
           </Card>
         )}
       </div>
       {s.branches.length > 1 && (
         <Card className="mt-4">
-          <CardHeader title="Recent sales" actions={<Link href="/sales" className="text-xs font-medium text-teal-700 hover:underline">View all</Link>} />
+          <CardHeader title="Recent sales" actions={<Link href="/sales" className="text-xs font-medium text-brand-700 hover:underline">View all</Link>} />
           <RecentSales rows={s.recent_sales} currency={cur} tz={ctx.org.timezone} />
         </Card>
       )}
@@ -207,15 +208,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
 function AlertTile({ icon, label, value, href, tone, sub }: { icon: React.ReactNode; label: string; value: number; href: string; tone: "danger" | "warning" | "info"; sub?: string }) {
   const active = value > 0;
-  const color = !active ? "text-faint" : tone === "danger" ? "text-danger-600" : tone === "warning" ? "text-warning-700" : "text-info-600";
+  const chip = !active
+    ? "bg-success-50 text-success-600 ring-success-600/15"
+    : tone === "danger"
+      ? "bg-danger-50 text-danger-600 ring-danger-600/20"
+      : tone === "warning"
+        ? "bg-warning-50 text-warning-700 ring-warning-600/25"
+        : "bg-info-50 text-info-600 ring-info-600/20";
   return (
-    <Link href={href} className="card flex items-center gap-3 p-3 transition-colors hover:border-teal-600/40">
-      <span className={color}>{icon}</span>
+    <Link href={href} className="card group flex items-center gap-3 p-3.5 transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-brand-600/30 hover:shadow-pop">
+      <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ${chip}`}>{icon}</span>
       <span className="min-w-0">
-        <span className="block text-xs text-muted">{label}</span>
+        <span className="block truncate text-xs font-semibold text-muted">{label}</span>
         <span className="flex items-baseline gap-2">
-          <span className={`text-lg font-semibold tabular ${active ? "text-ink" : "text-faint"}`}>{value}</span>
-          {sub && <span className="truncate text-2xs text-muted">{sub}</span>}
+          <span className={`text-lg font-bold tabular ${active ? "text-ink" : "text-faint"}`}>{value}</span>
+          {active ? sub && <span className="truncate text-2xs text-muted">{sub}</span> : <span className="text-2xs font-semibold text-success-700">All clear</span>}
         </span>
       </span>
     </Link>
@@ -245,4 +252,11 @@ function RecentSales({ rows, currency, tz }: { rows: Summary["recent_sales"]; cu
       ))}
     </ul>
   );
+}
+
+function greeting(tz: string, name: string) {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: tz }).format(new Date()));
+  const part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const first = name?.trim().split(/\s+/)[0];
+  return first ? `${part}, ${first}` : part;
 }

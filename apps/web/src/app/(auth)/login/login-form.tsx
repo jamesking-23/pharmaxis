@@ -19,7 +19,7 @@ export function LoginForm({ next }: { next?: string }) {
             label={
               <span className="flex justify-between">
                 Password
-                <Link href="/forgot-password" className="font-normal text-teal-700 hover:underline">
+                <Link href="/forgot-password" className="font-normal text-brand-700 hover:underline">
                   Forgot password?
                 </Link>
               </span>

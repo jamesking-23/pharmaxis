@@ -106,6 +106,13 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 - Blank optional numbers coerced to 0/NaN in forms (schema fix + tests).
 - Online POS blocked sales on stale local stock (now server-authoritative online).
 
+## Public website (`apps/site`) — in production
+Concept 08 (Emerald & Gold) with the owner's changes (tilting product card beside inventory copy, barcode lookup section). Static build on its own Vercel project `pharmaxis-site` (public), production address https://pharmaxis-site-navy.vercel.app. Sign In goes to the contact section until `APP_URL` in `apps/design-lab/src/content.ts` is set to the app's production address. Custom domain not bought yet.
+
+## Emerald & Gold design system across the web app
+The chosen concept now drives `apps/web`: tokens, self-hosted fonts (Manrope, Cormorant Garamond, JetBrains Mono), every shared component, the shell, sign-in/sign-up, onboarding, dashboard, POS and all module screens (they share the components). POS made responsive (tablet two-pane, phone single-pane with sticky cart bar). Reference: **docs/DESIGN-SYSTEM.md**. Verified: typecheck, lint, 18 unit, 66 DB and 16 E2E tests; screenshot review at 1440, 820 and 390 px.
+- Open item: official favicon/PWA/Android icons still use the original teal tile; recolouring them is an owner decision.
+
 ## Website design laboratory (`apps/design-lab`)
 Internal tool, not the public site. A single React page (esbuild → `dist/index.html`) holding 52 working homepage concepts, each with nav, hero, features, solutions/about, demo, pricing (no prices), FAQ, contact and footer, plus a floating WhatsApp menu. Previews run at desktop/laptop/tablet/mobile sizes via CSS container queries. Gallery: search, category filter, sort, favourites, shortlist, compare 2–4, choose a preferred direction, per-concept notes. Choices are saved to localStorage and to the artifact database doc `lab/state`.
 - Copy comes only from `src/content.ts` (official description). WhatsApp numbers and the prefilled message live only in `CONTACTS` / `WHATSAPP_MESSAGE` there.

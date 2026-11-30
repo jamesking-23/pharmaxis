@@ -43,7 +43,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <StatCard label="Refunds in period" value={formatMoney(d.refunds, cur)} href={`/sales?status=refunded&from=${from}&to=${to}`} />
       </div>
       <Card className="mt-5">
-        <CardHeader title="Profit and loss" description="Revenue and expense accounts for the period" actions={<Link href={`/reports/profit?from=${from}&to=${to}`} className="text-xs font-medium text-teal-700 hover:underline">Full report</Link>} />
+        <CardHeader title="Profit and loss" description="Revenue and expense accounts for the period" actions={<Link href={`/reports/profit?from=${from}&to=${to}`} className="text-xs font-medium text-brand-700 hover:underline">Full report</Link>} />
         <CardBody>
           <table className="w-full text-sm">
             <tbody>

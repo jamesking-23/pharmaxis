@@ -3,14 +3,14 @@
 ## Principles
 Trust, precision, control. Dense but calm enterprise layouts; small radii (4–8 px), hairline borders, near-zero shadow; semantic colour reserved for state; every number tabular; every KPI links to its records.
 
-## Tokens (`apps/web/src/app/globals.css`)
-Midnight Navy `#142C43` (structure, sidebar) · Pharmacy Teal `#087F83` (primary action, focus) · Soft Teal `#EAF3F4` · Cloud White `#F6F8FA` (canvas) · Success `#16845B` · Warning `#D99A30` · Danger `#C44545` · Slate `#64748B` (secondary text). Typeface: Inter (self-hosted, works offline).
+## Tokens and visual language
+Superseded by the Emerald & Gold system: see **docs/DESIGN-SYSTEM.md** (tokens in `apps/web/src/app/globals.css`). Typefaces: Manrope (text and figures), Cormorant Garamond (titles), JetBrains Mono (codes) — all self-hosted so the offline POS renders correctly.
 
 ## Components (`apps/web/src/components/ui`)
 Button/LinkButton (primary, secondary, ghost, danger, subtle; sizes; loading), Field/Input/Select/Textarea/Checkbox with errors, Badge/StatusBadge, Card/DescriptionList, PageHeader with breadcrumbs, DataTable + Pagination, LinkTabs, StatCard, Modal and Drawer (native `<dialog>`, focus-trapped), Toasts, ConfirmAction (with mandatory reasons for sensitive actions), filters (search, select, date range with presets), Empty/Error/Notice/AccessDenied states, skeletons, single-series charts (one hue, tooltips) and ranked bars.
 
 ## Shell
-Collapsible navy sidebar (permission-aware, section sub-navigation), branch selector (incl. "All branches" for org-wide users), organisation switcher, global search (Ctrl K), online indicator, alerts menu, account menu. Mobile: drawer navigation.
+Collapsible emerald sidebar (permission-aware, section sub-navigation), branch selector (incl. "All branches" for org-wide users), organisation switcher, global search (Ctrl K), online indicator, alerts menu, account menu. Mobile: drawer navigation.
 
 ## Module patterns
 - **Dashboard:** KPI row → alert tiles → trends → rankings → recent activity.

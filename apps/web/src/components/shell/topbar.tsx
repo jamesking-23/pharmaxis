@@ -46,7 +46,7 @@ function Dropdown({ trigger, children, align = "right" }: { trigger: (open: bool
         {trigger(open)}
       </button>
       {open && (
-        <div role="menu" className={cn("absolute z-50 mt-1.5 min-w-56 rounded-lg border border-line bg-white py-1 shadow-pop", align === "right" ? "right-0" : "left-0")}>
+        <div role="menu" className={cn("absolute z-50 mt-2 min-w-56 animate-pop-in rounded-xl border border-line bg-white py-1 shadow-pop", align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left")}>
           {children(() => setOpen(false))}
         </div>
       )}
@@ -72,12 +72,12 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
   const totalAlerts = alerts.reduce((s, a) => s + a.count, 0);
 
   return (
-    <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur">
+    <header className="no-print sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-paper/90 px-4 backdrop-blur-md sm:px-6">
       <button className="rounded p-1.5 text-ink-2 hover:bg-cloud lg:hidden" onClick={() => setMobileNav(true)} aria-label="Open navigation">
         <Menu className="size-5" />
       </button>
       <Link href="/dashboard" className="lg:hidden">
-        <Logo className="size-7" />
+        <Logo className="size-7" variant="emerald" />
       </Link>
 
       {/* Pharmacy switcher: always visible so users can create or join another pharmacy. */}
@@ -85,7 +85,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
         align="left"
         trigger={() => (
           <span className="flex max-w-[11rem] items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-ink hover:bg-cloud sm:max-w-[16rem]" title="Switch pharmacy">
-            <Store className="size-4 shrink-0 text-teal-700" aria-hidden />
+            <Store className="size-4 shrink-0 text-brand-700" aria-hidden />
             <span className="truncate">{orgs.find((o) => o.id === orgId)?.name}</span>
             <ChevronDown className="size-3.5 shrink-0 text-muted" />
           </span>
@@ -93,13 +93,13 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
       >
         {(close) => (
           <div className="w-72 py-1">
-            <p className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Your pharmacies</p>
+            <p className="eyebrow px-3 pb-1 pt-2">Your pharmacies</p>
             {orgs.map((o) => (
               <button
                 key={o.id}
                 role="menuitemradio"
                 aria-checked={o.id === orgId}
-                className={cn("flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-cloud", o.id === orgId && "font-semibold text-teal-700")}
+                className={cn("flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-cloud", o.id === orgId && "font-semibold text-brand-700")}
                 onClick={() => {
                   close();
                   if (o.id !== orgId) start(() => selectOrganisation(o.id));
@@ -107,7 +107,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
               >
                 <span className="min-w-0 flex-1 truncate">{o.name}</span>
                 <span className="text-xs font-normal text-muted">{o.isOwner ? "Owner" : "Member"}</span>
-                {o.id === orgId ? <Check className="size-4 text-teal-700" aria-hidden /> : <span className="size-4" />}
+                {o.id === orgId ? <Check className="size-4 text-brand-700" aria-hidden /> : <span className="size-4" />}
               </button>
             ))}
             <div className="my-1 border-t border-line" />
@@ -124,23 +124,23 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
       <Dropdown
         align="left"
         trigger={() => (
-          <span className={cn("flex items-center gap-1.5 rounded-md border border-line-strong px-2.5 py-1.5 text-sm hover:bg-cloud", pending && "opacity-60")}>
-            <Building2 className="size-4 text-teal-600" aria-hidden />
-            <span className="max-w-40 truncate font-medium">{branch ? branch.name : "All branches"}</span>
+          <span className={cn("flex items-center gap-1.5 rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-sm transition-colors hover:border-brand-600/40", pending && "opacity-60")}>
+            <Building2 className="size-4 text-brand-600" aria-hidden />
+            <span className="hidden max-w-40 truncate font-medium sm:inline">{branch ? branch.name : "All branches"}</span>
             <ChevronDown className="size-3.5 text-muted" />
           </span>
         )}
       >
         {(close) => (
           <>
-            <p className="px-3 pb-1 pt-1.5 text-2xs font-semibold uppercase tracking-wide text-muted">Branch</p>
+            <p className="eyebrow px-3 pb-1 pt-2">Branch</p>
             {allowAllBranches && branches.length > 1 && (
-              <button role="menuitem" className={cn("block w-full px-3 py-2 text-left text-sm hover:bg-cloud", !branchId && "font-semibold text-teal-700")} onClick={() => { close(); start(() => selectBranch(null)); }}>
+              <button role="menuitem" className={cn("block w-full px-3 py-2 text-left text-sm hover:bg-cloud", !branchId && "font-semibold text-brand-700")} onClick={() => { close(); start(() => selectBranch(null)); }}>
                 All branches <span className="text-xs font-normal text-muted">(organisation view)</span>
               </button>
             )}
             {branches.map((b) => (
-              <button key={b.id} role="menuitem" className={cn("flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-cloud", b.id === branchId && "font-semibold text-teal-700")} onClick={() => { close(); start(() => selectBranch(b.id)); }}>
+              <button key={b.id} role="menuitem" className={cn("flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-cloud", b.id === branchId && "font-semibold text-brand-700")} onClick={() => { close(); start(() => selectBranch(b.id)); }}>
                 {b.name}
                 <span className="text-2xs text-muted">{b.code}</span>
               </button>
@@ -169,7 +169,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
         >
           {(close) => (
             <div className="w-72">
-              <p className="border-b border-line px-3 py-2 text-xs font-semibold text-ink">Operational alerts</p>
+              <p className="eyebrow border-b border-line px-3 py-2.5">Operational alerts</p>
               {alerts.filter((a) => a.count > 0).length === 0 ? (
                 <p className="px-3 py-6 text-center text-sm text-muted">No alerts. Everything is in order.</p>
               ) : (
@@ -216,17 +216,17 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
 
       {mobileNav && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal>
-          <div className="absolute inset-0 bg-navy-950/40" onClick={() => setMobileNav(false)} />
-          <nav className="absolute inset-y-0 left-0 w-72 overflow-y-auto bg-navy-900 p-3 text-white">
+          <div className="absolute inset-0 bg-forest-950/40" onClick={() => setMobileNav(false)} />
+          <nav className="absolute inset-y-0 left-0 w-72 animate-fade-up overflow-y-auto bg-forest-900 p-3 text-ivory">
             <div className="mb-3 flex items-center justify-between px-1">
-              <span className="flex items-center gap-2 font-semibold"><Logo className="size-7" /> PharmAxis</span>
+              <span className="display flex items-center gap-2 text-xl"><Logo className="size-7" /> PharmAxis</span>
               <button onClick={() => setMobileNav(false)} aria-label="Close navigation" className="p-1"><X className="size-5" /></button>
             </div>
             {nav.map((n) => (
               <div key={n.href} className="mb-1">
-                <Link href={n.children?.[0]?.href ?? n.href} onClick={() => setMobileNav(false)} className="block rounded px-2 py-2 text-sm font-medium hover:bg-white/10">{n.label}</Link>
+                <Link href={n.children?.[0]?.href ?? n.href} onClick={() => setMobileNav(false)} className="block rounded px-2 py-2 text-sm font-semibold hover:bg-white/[0.07]">{n.label}</Link>
                 {n.children && n.children.length > 1 && n.children.map((c) => (
-                  <Link key={c.href} href={c.href} onClick={() => setMobileNav(false)} className="block rounded py-1.5 pl-5 text-sm text-white/60 hover:text-white">{c.label}</Link>
+                  <Link key={c.href} href={c.href} onClick={() => setMobileNav(false)} className="block rounded py-1.5 pl-5 text-sm text-ivory/60 hover:text-gold-300">{c.label}</Link>
                 ))}
               </div>
             ))}
@@ -275,12 +275,12 @@ function GlobalSearch({ orgId }: { orgId: string }) {
         onChange={(e) => setQ(e.target.value)}
         onFocus={() => results.length && setOpen(true)}
         placeholder="Search products, customers, receipts…"
-        className="input h-9 bg-cloud pl-8 pr-12"
+        className="input h-9 border-line bg-white/70 pl-8 pr-12"
         aria-label="Global search"
       />
       <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-line bg-white px-1.5 text-2xs text-muted">Ctrl K</kbd>
       {open && q.trim().length >= 2 && (
-        <div className="absolute z-50 mt-1.5 w-full rounded-lg border border-line bg-white py-1 shadow-pop">
+        <div className="absolute z-50 mt-2 w-full animate-pop-in rounded-xl border border-line bg-white py-1 shadow-pop">
           {results.length === 0 ? (
             <p className="px-3 py-4 text-center text-sm text-muted">No matches</p>
           ) : (

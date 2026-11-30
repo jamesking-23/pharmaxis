@@ -29,8 +29,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             className={cn(
-              "pointer-events-auto flex items-start gap-2.5 rounded-lg border bg-white p-3 shadow-pop",
-              t.tone === "error" ? "border-danger-600/30" : t.tone === "success" ? "border-success-600/30" : "border-line",
+              "pointer-events-auto flex animate-pop-in items-start gap-2.5 rounded-lg border border-l-[3px] bg-white p-3 shadow-pop",
+              t.tone === "error" ? "border-danger-600/30 border-l-danger-600" : t.tone === "success" ? "border-success-600/30 border-l-success-600" : "border-line border-l-gold-500",
             )}
           >
             {t.tone === "success" ? (
@@ -41,7 +41,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <Info className="mt-0.5 size-4 shrink-0 text-info-600" aria-hidden />
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-ink">{t.title}</p>
+              <p className="text-sm font-semibold text-ink">{t.title}</p>
               {t.description && <p className="mt-0.5 text-xs text-muted">{t.description}</p>}
             </div>
             <button className="text-faint hover:text-ink" onClick={() => setItems((xs) => xs.filter((x) => x.id !== t.id))} aria-label="Dismiss">

@@ -45,9 +45,9 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       <Card className="mb-4">
         <CardBody>
           <DescriptionList columns={4} items={[
-            { label: "Supplier", value: <Link href={`/purchasing/suppliers/${g.supplier_id}`} className="text-teal-700 hover:underline">{(g.suppliers as unknown as { name: string }).name}</Link> },
+            { label: "Supplier", value: <Link href={`/purchasing/suppliers/${g.supplier_id}`} className="text-brand-700 hover:underline">{(g.suppliers as unknown as { name: string }).name}</Link> },
             { label: "Branch", value: (g.branches as unknown as { name: string }).name },
-            { label: "Purchase order", value: g.po_id ? <Link href={`/purchasing/orders/${g.po_id}`} className="text-teal-700 hover:underline">{(g.purchase_orders as unknown as { po_number: string }).po_number}</Link> : "Direct" },
+            { label: "Purchase order", value: g.po_id ? <Link href={`/purchasing/orders/${g.po_id}`} className="text-brand-700 hover:underline">{(g.purchase_orders as unknown as { po_number: string }).po_number}</Link> : "Direct" },
             { label: "Supplier invoice", value: [g.supplier_invoice_number, g.supplier_invoice_date && fmtDate(g.supplier_invoice_date)].filter(Boolean).join(" · ") || "—" },
             { label: "Received", value: fmtDate(g.received_date) },
             { label: "Recorded by", value: n(g.creator) },
@@ -60,8 +60,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
       <Card>
         <CardHeader title="Lines" />
         <DataTable rows={lines} rowKey={(l) => l.id} columns={[
-          { key: "p", header: "Product", cell: (l) => <Link href={`/inventory/products/${l.product_id}`} className="font-medium hover:text-teal-700">{l.products.name}</Link> },
-          { key: "b", header: "Batch", cell: (l) => (l.batch_id ? <Link href={`/inventory/batches/${l.batch_id}`} className="font-mono text-teal-700 hover:underline">{l.batch_number}</Link> : <span className="font-mono">{l.batch_number}</span>) },
+          { key: "p", header: "Product", cell: (l) => <Link href={`/inventory/products/${l.product_id}`} className="font-medium hover:text-brand-700">{l.products.name}</Link> },
+          { key: "b", header: "Batch", cell: (l) => (l.batch_id ? <Link href={`/inventory/batches/${l.batch_id}`} className="font-mono text-brand-700 hover:underline">{l.batch_number}</Link> : <span className="font-mono">{l.batch_number}</span>) },
           { key: "e", header: "Expiry", cell: (l) => fmtDate(l.expiry_date) },
           { key: "q", header: "Qty (+free)", align: "right", cell: (l) => `${formatNumber(l.qty_received)}${l.qty_free ? ` +${l.qty_free}` : ""} ${l.products.base_unit}` },
           { key: "c", header: "Unit cost", align: "right", cell: (l) => formatMoney(l.unit_cost, cur) },

@@ -60,15 +60,15 @@ export function PaymentModal({ total, currency, methods, cashAllowed, sessionMis
       }>
       <div className="grid gap-5 md:grid-cols-[1fr_1.2fr]">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">Amount due</p>
-          <p className="mt-1 text-3xl font-semibold tabular">{money(total)}</p>
+          <p className="eyebrow">Amount due</p>
+          <p className="mt-1 text-[2.25rem] font-extrabold leading-10 tracking-tight tabular">{money(total)}</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
             {methods.map((m) => {
               const Icon = ICON[m.kind] ?? CreditCard;
               const disabled = m.kind === "cash" && !cashAllowed;
               return (
-                <button key={m.id} onClick={() => add(m)} disabled={disabled} className={cn("flex items-center gap-2 rounded-md border px-3 py-2.5 text-left text-sm font-medium transition-colors", disabled ? "cursor-not-allowed border-line opacity-40" : "border-line-strong hover:border-teal-600 hover:bg-teal-50")}>
-                  <Icon className="size-4 text-teal-700" /> {m.name}
+                <button key={m.id} onClick={() => add(m)} disabled={disabled} className={cn("flex items-center gap-2 rounded-md border px-3 py-2.5 text-left text-sm font-medium transition-colors", disabled ? "cursor-not-allowed border-line opacity-40" : "border-line-strong hover:border-brand-600 hover:bg-brand-50")}>
+                  <Icon className="size-4 text-brand-700" /> {m.name}
                 </button>
               );
             })}
@@ -94,7 +94,7 @@ export function PaymentModal({ total, currency, methods, cashAllowed, sessionMis
               </div>
               {l.method.kind === "cash" && i === cashIdx && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {quick.map((q) => <button key={q} onClick={() => upd(i, { tendered: q })} className="rounded border border-line-strong px-2 py-1 text-xs font-medium hover:border-teal-600">{money(q)}</button>)}
+                  {quick.map((q) => <button key={q} onClick={() => upd(i, { tendered: q })} className="rounded border border-line-strong px-2 py-1 text-xs font-medium hover:border-brand-600">{money(q)}</button>)}
                 </div>
               )}
             </div>
@@ -126,7 +126,7 @@ export function ReceiptModal({ receipt, onClose }: { receipt: LocalReceipt; onCl
       <div className="mb-4 flex items-center gap-3">
         {receipt.origin === "offline" ? <Clock className="size-8 text-warning-600" /> : <CheckCircle2 className="size-8 text-success-600" />}
         <div>
-          <p className="text-lg font-semibold">{formatMoney(r.total, r.currency)}</p>
+          <p className="text-2xl font-extrabold tracking-tight tabular">{formatMoney(r.total, r.currency)}</p>
           <p className="text-sm text-muted">{r.change > 0 ? <>Change due: <span className="font-semibold text-ink">{formatMoney(r.change, r.currency)}</span></> : "No change due"}</p>
         </div>
       </div>
@@ -258,7 +258,7 @@ export function RxPicker({ product, customer, canView, onClose, onPick }: {
                   <span className="block text-sm font-medium">{r.prescriptions.customers.full_name} · {r.prescriptions.prescription_number}</span>
                   <span className="block text-xs text-muted">{r.prescriptions.prescriber_name} · {r.prescriptions.prescription_date} · {r.dosage_instructions}</span>
                 </span>
-                <Badge tone="teal">{r.qty_prescribed - r.qty_dispensed} remaining</Badge>
+                <Badge tone="brand">{r.qty_prescribed - r.qty_dispensed} remaining</Badge>
               </button>
             </li>
           ))}
@@ -370,7 +370,7 @@ export function SyncDrawer({ engine, perms, branch, onClose }: { engine: ReturnT
 function Stat({ label, value, tone, sub }: { label: string; value: string; tone?: "ok" | "warn" | "bad"; sub?: string }) {
   return (
     <div className="rounded-md border border-line p-2.5">
-      <p className="text-2xs uppercase tracking-wide text-muted">{label}</p>
+      <p className="text-2xs font-bold uppercase tracking-[0.1em] text-muted">{label}</p>
       <p className={cn("mt-0.5 font-semibold", tone === "warn" && "text-warning-700", tone === "bad" && "text-danger-700", tone === "ok" && "text-success-700")}>{value}</p>
       {sub && <p className="text-2xs text-muted">{sub}</p>}
     </div>
@@ -403,8 +403,8 @@ export function SessionControls({ online, session, canManage, branchId, deviceId
   };
   return (
     <>
-      <button disabled={!online} onClick={() => { setResult(null); setMode(session ? "close" : "open"); }} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium disabled:opacity-50", session ? "hover:bg-white/10" : "bg-teal-600 hover:bg-teal-700")} title={online ? undefined : "Cash sessions are opened and closed online"}>
-        <Banknote className="size-3.5" /> {session ? session.session_number : "Open cash session"}
+      <button disabled={!online} onClick={() => { setResult(null); setMode(session ? "close" : "open"); }} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium disabled:opacity-50", session ? "hover:bg-white/10" : "bg-brand-600 hover:bg-brand-700")} title={online ? undefined : "Cash sessions are opened and closed online"}>
+        <Banknote className="size-3.5" /> <span className="hidden sm:inline">{session ? session.session_number : "Open cash session"}</span>
       </button>
       <Modal open={!!mode} onClose={() => setMode(null)} title={mode === "open" ? "Open cash session" : `Close ${session?.session_number ?? "session"}`} size="sm"
         footer={result ? <Button onClick={() => setMode(null)}>Done</Button> : <><Button variant="secondary" onClick={() => setMode(null)}>Cancel</Button><Button loading={busy} onClick={submit}>{mode === "open" ? "Open session" : "Close session"}</Button></>}>

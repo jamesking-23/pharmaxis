@@ -50,7 +50,7 @@ export function DataTable<T>({
                 {columns.map((c, i) => (
                   <td key={c.key} className={cn(c.align === "right" && "text-right tabular", c.align === "center" && "text-center", c.className)}>
                     {href && i === 0 ? (
-                      <Link href={href} className="font-medium text-ink hover:text-teal-700">
+                      <Link href={href} className="font-semibold text-ink underline-offset-4 hover:text-brand-700 hover:underline decoration-gold-500/60">
                         {c.cell(r)}
                       </Link>
                     ) : (
@@ -79,7 +79,7 @@ export function Pagination({ page, pageSize, total, baseHref, params }: { page: 
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   return (
-    <div className="flex items-center justify-between border-t border-line px-4 py-2.5 text-xs text-muted">
+    <div className="flex items-center justify-between border-t border-line bg-paper px-4 py-2.5 text-xs text-muted">
       <span className="tabular">
         {from}–{to} of {total}
       </span>

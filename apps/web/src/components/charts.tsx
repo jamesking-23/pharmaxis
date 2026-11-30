@@ -2,9 +2,9 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatMoney } from "@pharmaxis/core";
 
-const TEAL = "#087F83";
-const GRID = "#E3E8EE";
-const AXIS = "#64748B";
+const BAR = "#1B6650"; // brand-600
+const GRID = "#EDE7DA";
+const AXIS = "#66736C";
 
 function compact(n: number) {
   return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
@@ -16,7 +16,7 @@ function TooltipBox({ active, payload, label, currency, valueLabel }: { active?:
     <div className="rounded-md border border-line bg-white px-2.5 py-1.5 text-xs shadow-pop">
       <p className="font-medium text-ink">{label}</p>
       <p className="mt-0.5 flex items-center gap-1.5 text-ink-2">
-        <span className="size-2 rounded-sm" style={{ background: TEAL }} />
+        <span className="size-2 rounded-sm" style={{ background: BAR }} />
         {valueLabel}: <span className="font-semibold tabular text-ink">{formatMoney(payload[0]!.value, currency)}</span>
       </p>
     </div>
@@ -33,8 +33,8 @@ export function TimeBarChart({ data, dataKey, currency, valueLabel, height = 220
           <CartesianGrid vertical={false} stroke={GRID} />
           <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: GRID }} tick={{ fill: AXIS, fontSize: 11 }} interval="preserveStartEnd" minTickGap={16} />
           <YAxis tickLine={false} axisLine={false} tick={{ fill: AXIS, fontSize: 11 }} tickFormatter={compact} width={44} />
-          <Tooltip cursor={{ fill: "rgb(8 127 131 / 0.06)" }} content={<TooltipBox currency={currency} valueLabel={valueLabel} />} />
-          <Bar dataKey={dataKey} fill={TEAL} radius={[4, 4, 0, 0]} maxBarSize={28} />
+          <Tooltip cursor={{ fill: "rgb(201 168 92 / 0.12)" }} content={<TooltipBox currency={currency} valueLabel={valueLabel} />} />
+          <Bar dataKey={dataKey} fill={BAR} radius={[4, 4, 0, 0]} maxBarSize={28} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -56,7 +56,7 @@ export function RankedBars({ rows, currency }: { rows: { label: string; value: n
             </span>
           </div>
           <div className="h-2 rounded bg-cloud">
-            <div className="h-2 rounded" style={{ width: `${Math.max(2, (r.value / max) * 100)}%`, background: TEAL }} />
+            <div className="h-2 rounded" style={{ width: `${Math.max(2, (r.value / max) * 100)}%`, background: BAR }} />
           </div>
         </li>
       ))}

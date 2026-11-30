@@ -70,8 +70,8 @@ export function ImportPanel({ kind, branches, defaultBranch }: { kind: "products
               </Select>
             </Field>
           )}
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-line-strong bg-cloud/50 px-6 py-8 text-center hover:border-teal-600">
-            <FileUp className="mb-2 size-6 text-teal-600" />
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-line-strong bg-cloud/50 px-6 py-8 text-center hover:border-brand-600">
+            <FileUp className="mb-2 size-6 text-brand-600" />
             <span className="text-sm font-medium">{fileName || "Choose a CSV file"}</span>
             <span className="mt-1 text-xs text-muted">Save your spreadsheet as “CSV UTF-8”. Max 5,000 rows.</span>
             <input

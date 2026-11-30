@@ -1,21 +1,22 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
-export type Tone = "neutral" | "teal" | "success" | "warning" | "danger" | "info" | "navy";
+export type Tone = "neutral" | "brand" | "gold" | "success" | "warning" | "danger" | "info" | "forest";
 
 const tones: Record<Tone, string> = {
   neutral: "bg-cloud text-ink-2 ring-line-strong",
-  teal: "bg-teal-50 text-teal-700 ring-teal-100",
+  brand: "bg-brand-50 text-brand-700 ring-brand-200",
+  gold: "bg-gold-50 text-gold-800 ring-gold-300",
   success: "bg-success-50 text-success-700 ring-success-600/20",
   warning: "bg-warning-50 text-warning-700 ring-warning-600/25",
   danger: "bg-danger-50 text-danger-700 ring-danger-600/20",
   info: "bg-info-50 text-info-600 ring-info-600/20",
-  navy: "bg-navy-900 text-white ring-navy-900",
+  forest: "bg-forest-900 text-ivory ring-forest-900",
 };
 
 export function Badge({ tone = "neutral", children, className, dot }: { tone?: Tone; children: ReactNode; className?: string; dot?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-medium ring-1 ring-inset whitespace-nowrap", tones[tone], className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-semibold ring-1 ring-inset whitespace-nowrap", tones[tone], className)}>
       {dot && <span className="size-1.5 rounded-full bg-current" aria-hidden />}
       {children}
     </span>
@@ -30,7 +31,7 @@ const STATUS_TONES: Record<string, Tone> = {
   approved: "success",
   received: "success",
   paid: "success",
-  verified: "teal",
+  verified: "brand",
   dispensed: "success",
   applied: "success",
   resolved: "success",

@@ -36,7 +36,7 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
       { key: "b", header: "Batch", cell: (r) => <span className="font-mono text-xs">{r.batch_numbers}</span> },
       { key: "rx", header: "Prescription", cell: (r) => { const p = r.prescriptions as unknown as { prescription_number: string; prescriber_name: string; prescriber_registration_no: string | null }; return <span>{p.prescription_number}<span className="block text-xs text-muted">{p.prescriber_name}{p.prescriber_registration_no ? ` · ${p.prescriber_registration_no}` : ""}</span></span>; } },
       { key: "by", header: "Dispensed by", cell: (r) => (r.dispenser as unknown as { full_name: string } | null)?.full_name },
-      { key: "s", header: "Sale", cell: (r) => <Link className="text-teal-700 hover:underline" href={`/sales/${r.sale_id}`}>{(r.sales as unknown as { sale_number: string }).sale_number}</Link> },
+      { key: "s", header: "Sale", cell: (r) => <Link className="text-brand-700 hover:underline" href={`/sales/${r.sale_id}`}>{(r.sales as unknown as { sale_number: string }).sale_number}</Link> },
     ]} />;
   } else if (reg === "prescriptions") {
     const { data } = await supabase.from("prescriptions").select("id, prescription_number, prescription_date, prescriber_name, prescriber_registration_no, prescriber_facility, status, created_at, customers(full_name), verifier:verified_by(full_name)").eq("org_id", ctx.org.id).in("branch_id", scope).gte("created_at", start).lt("created_at", end).order("created_at");

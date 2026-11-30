@@ -54,7 +54,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
             { label: "Date", value: fmtDateTime(s.sold_at, ctx.org.timezone) },
             { label: "Branch", value: (s.branches as unknown as { name: string }).name },
             { label: "Cashier", value: n(s.cashier) },
-            { label: "Customer", value: customer ? <Link href={`/customers/${customer.id}`} className="text-teal-700 hover:underline">{customer.full_name}</Link> : "Walk-in" },
+            { label: "Customer", value: customer ? <Link href={`/customers/${customer.id}`} className="text-brand-700 hover:underline">{customer.full_name}</Link> : "Walk-in" },
             { label: "Cash session", value: (s.cash_sessions as unknown as { session_number: string } | null)?.session_number },
             { label: "Device", value: s.devices ? `${(s.devices as unknown as { name: string; code: string }).name} (${(s.devices as unknown as { code: string }).code})` : "Web" },
             { label: "Synced", value: s.synced_at ? fmtDateTime(s.synced_at, ctx.org.timezone) : s.origin === "online" ? "Online sale" : "—" },
@@ -65,7 +65,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
       <Card className="mb-4">
         <CardHeader title="Items" />
         <DataTable rows={items} rowKey={(i) => i.id} columns={[
-          { key: "p", header: "Product", cell: (i) => <span><Link href={`/inventory/products/${i.product_id}`} className="font-medium hover:text-teal-700">{i.product_name}</Link>{i.prescription_item_id && <Badge tone="teal" className="ml-2">Rx dispensed</Badge>}{canCost && <span className="block text-xs text-muted">{allocs.filter((a) => a.sale_item_id === i.id).map((a) => `${a.batch_number ?? "unmatched"} ×${a.qty}`).join(", ")}</span>}</span> },
+          { key: "p", header: "Product", cell: (i) => <span><Link href={`/inventory/products/${i.product_id}`} className="font-medium hover:text-brand-700">{i.product_name}</Link>{i.prescription_item_id && <Badge tone="brand" className="ml-2">Rx dispensed</Badge>}{canCost && <span className="block text-xs text-muted">{allocs.filter((a) => a.sale_item_id === i.id).map((a) => `${a.batch_number ?? "unmatched"} ×${a.qty}`).join(", ")}</span>}</span> },
           { key: "q", header: "Qty", align: "right", cell: (i) => `${formatNumber(i.quantity)} ${i.unit_name}` },
           { key: "pr", header: "Price", align: "right", cell: (i) => <span>{formatMoney(i.unit_price, cur)}{i.price_overridden && <span className="block text-xs text-warning-700">list {formatMoney(i.list_unit_price, cur)}</span>}</span> },
           { key: "d", header: "Discount", align: "right", cell: (i) => (Number(i.discount_amount) ? formatMoney(i.discount_amount, cur) : "—") },

@@ -57,7 +57,7 @@ export function Textarea({ className, invalid, ...rest }: TextareaHTMLAttributes
 export function Checkbox({ label, hint, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: ReactNode }) {
   return (
     <label className="flex items-start gap-2.5 text-sm text-ink cursor-pointer">
-      <input type="checkbox" className="mt-0.5 size-4 rounded border-line-strong accent-teal-600" {...rest} />
+      <input type="checkbox" className="mt-0.5 size-4 rounded border-line-strong accent-brand-700" {...rest} />
       <span>
         {label}
         {hint && <span className="block text-xs text-muted">{hint}</span>}

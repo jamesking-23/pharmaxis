@@ -47,7 +47,7 @@ export default async function PoPage({ params }: { params: Promise<{ id: string 
       <Card className="mb-4">
         <CardBody>
           <DescriptionList columns={4} items={[
-            { label: "Supplier", value: <Link href={`/purchasing/suppliers/${po.supplier_id}`} className="text-teal-700 hover:underline">{sup.name}</Link> },
+            { label: "Supplier", value: <Link href={`/purchasing/suppliers/${po.supplier_id}`} className="text-brand-700 hover:underline">{sup.name}</Link> },
             { label: "Deliver to", value: (po.branches as unknown as { name: string }).name },
             { label: "Order date", value: fmtDate(po.order_date) },
             { label: "Expected", value: fmtDate(po.expected_date) },

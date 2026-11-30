@@ -40,7 +40,7 @@ export function PasswordInput({
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-teal-700 hover:text-teal-800 focus-visible:outline-none focus-visible:underline"
+          className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-brand-700 hover:text-brand-800 focus-visible:outline-none focus-visible:underline"
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
         >

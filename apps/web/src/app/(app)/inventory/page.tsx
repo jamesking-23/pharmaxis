@@ -94,7 +94,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title="Stock overview"
         description={`${scope} · Sellable quantity excludes expired, quarantined, recalled and damaged batches.`}
-        meta={canCost ? <Badge tone="teal">Stock value at cost: {formatMoney(totalValue, ctx.org.currency_code)}</Badge> : null}
+        meta={canCost ? <Badge tone="brand">Stock value at cost: {formatMoney(totalValue, ctx.org.currency_code)}</Badge> : null}
         actions={
           <>
             <LinkButton href={`/inventory/export?${new URLSearchParams({ view: sp.view ?? "" })}`} icon={<Download className="size-4" />} prefetch={false}>

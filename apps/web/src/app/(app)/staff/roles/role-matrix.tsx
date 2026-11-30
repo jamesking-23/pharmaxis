@@ -32,9 +32,9 @@ export function RoleMatrix({ roles, permissions, canEdit }: { roles: Role[]; per
       <Card className="h-fit">
         <ul className="py-1">
           {roles.map((r) => (
-            <li key={r.id}><button onClick={() => choose(r.id)} className={cn("flex w-full items-center justify-between px-4 py-2 text-left text-sm", selected === r.id ? "bg-teal-50 font-medium text-teal-700" : "hover:bg-cloud")}>{r.name}{r.is_system && <Lock className="size-3.5 text-muted" />}<span className="text-xs text-muted">{r.permissions.length}</span></button></li>
+            <li key={r.id}><button onClick={() => choose(r.id)} className={cn("flex w-full items-center justify-between px-4 py-2 text-left text-sm", selected === r.id ? "bg-brand-50 font-medium text-brand-700" : "hover:bg-cloud")}>{r.name}{r.is_system && <Lock className="size-3.5 text-muted" />}<span className="text-xs text-muted">{r.permissions.length}</span></button></li>
           ))}
-          {canEdit && <li className="border-t border-line"><button onClick={() => choose("new")} className={cn("flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-teal-700", selected === "new" && "bg-teal-50 font-medium")}><Plus className="size-4" /> New custom role</button></li>}
+          {canEdit && <li className="border-t border-line"><button onClick={() => choose("new")} className={cn("flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-brand-700", selected === "new" && "bg-brand-50 font-medium")}><Plus className="size-4" /> New custom role</button></li>}
         </ul>
       </Card>
       <Card>
@@ -53,7 +53,7 @@ export function RoleMatrix({ roles, permissions, canEdit }: { roles: Role[]; per
               <div className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
                 {permissions.filter((p) => p.module === m).map((p) => (
                   <label key={p.code} className={cn("flex items-start gap-2 text-sm", locked ? "cursor-default" : "cursor-pointer")}>
-                    <input type="checkbox" className="mt-0.5 size-4 accent-teal-600" checked={role?.is_system ? true : draft.perms.has(p.code)} disabled={locked} onChange={() => toggle(p.code)} />
+                    <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={role?.is_system ? true : draft.perms.has(p.code)} disabled={locked} onChange={() => toggle(p.code)} />
                     <span>{p.label}<span className="block font-mono text-2xs text-faint">{p.code}</span></span>
                   </label>
                 ))}

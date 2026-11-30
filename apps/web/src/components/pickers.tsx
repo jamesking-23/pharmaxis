@@ -84,7 +84,7 @@ export function ProductPicker({ orgId, onPick, placeholder = "Search product or 
           ) : (
             results.map((p, i) => (
               <li key={p.id} role="option" aria-selected={i === active}>
-                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)} className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left ${i === active ? "bg-teal-50" : "hover:bg-cloud"}`}>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(p)} className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left ${i === active ? "bg-brand-50" : "hover:bg-cloud"}`}>
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{p.name}</span>
                     <span className="block truncate text-xs text-muted">{[p.sku, p.generic_name, p.strength].filter(Boolean).join(" · ")}</span>

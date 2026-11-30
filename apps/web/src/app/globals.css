@@ -1,58 +1,97 @@
 @import "tailwindcss";
 
 /*
- * PharmAxis design tokens.
- * Restrained enterprise palette: navy for structure, teal for action,
- * semantic colours reserved for state. Small radii, hairline borders,
- * almost no shadow. See docs/UI-UX-BLUEPRINT.md.
+ * PharmAxis design system: "Emerald & Gold".
+ * The website's concept 08, translated into operational software (see docs/DESIGN-SYSTEM.md):
+ * - Structure in deep emerald (sidebar, auth panels), work on warm ivory with white panels.
+ * - Emerald for actions, gold sparingly for emphasis and selection. State colours stay distinct.
+ * - Manrope for all working text and figures, Cormorant Garamond only for titles and brand moments,
+ *   JetBrains Mono for codes (SKU, batch, receipt numbers).
+ * - Calm motion: 120–240 ms, eased out; nothing decorative on information-dense screens.
  */
 @theme {
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  --color-navy-950: #0b1a29;
-  --color-navy-900: #142c43;
-  --color-navy-800: #1d3a56;
-  --color-navy-700: #2a4a6a;
-  --color-navy-600: #3d5e80;
+  /* Brand emerald: actions, links, selected states */
+  --color-brand-950: #06201a;
+  --color-brand-900: #0b2e24;
+  --color-brand-800: #0f3d30;
+  --color-brand-700: #14533f;
+  --color-brand-600: #1b6650;
+  --color-brand-500: #2a8466;
+  --color-brand-400: #4fa386;
+  --color-brand-200: #bcd9cc;
+  --color-brand-100: #dbebe3;
+  --color-brand-50: #eef6f1;
 
-  --color-teal-800: #05595c;
-  --color-teal-700: #066b6e;
-  --color-teal-600: #087f83;
-  --color-teal-500: #1a9599;
-  --color-teal-100: #d5ebec;
-  --color-teal-50: #eaf3f4;
+  /* Forest: the dark structural surfaces (sidebar, auth side, POS header) */
+  --color-forest-950: #04150f;
+  --color-forest-900: #0b2e24;
+  --color-forest-800: #12402f;
+  --color-forest-700: #1a5240;
+  --color-forest-600: #2a6552;
 
-  --color-cloud: #f6f8fa;
-  --color-line: #e3e8ee;
-  --color-line-strong: #cfd7e0;
+  /* Gold: emphasis, active markers, highlights. Never for body text on white. */
+  --color-gold-800: #6e5422;
+  --color-gold-700: #8a6a2c;
+  --color-gold-600: #a8843f;
+  --color-gold-500: #c9a85c;
+  --color-gold-300: #e8cf8f;
+  --color-gold-100: #f5ebd1;
+  --color-gold-50: #fbf6e9;
 
-  --color-ink: #142c43;
-  --color-ink-2: #3a4b5e;
-  --color-muted: #64748b;
-  --color-faint: #94a3b8;
+  /* Neutrals, warm and slightly green-biased */
+  --color-cloud: #f6f3ec;
+  --color-paper: #fffdf8;
+  --color-line: #e8e2d4;
+  --color-line-strong: #d4cbb7;
+  --color-ink: #13231d;
+  --color-ink-2: #3a4943;
+  --color-muted: #66736c;
+  --color-faint: #98a39d;
+  --color-ivory: #f3e7c9;
 
-  --color-success-700: #116a49;
-  --color-success-600: #16845b;
-  --color-success-50: #e8f4ee;
-  --color-warning-700: #a8731c;
-  --color-warning-600: #d99a30;
-  --color-warning-50: #fbf3e4;
-  --color-danger-700: #a03636;
-  --color-danger-600: #c44545;
-  --color-danger-50: #f9ebeb;
-  --color-info-600: #2f6fb0;
-  --color-info-50: #eaf1f9;
+  /* State */
+  --color-success-700: #1d6b3e;
+  --color-success-600: #24844c;
+  --color-success-50: #e9f5ec;
+  --color-warning-700: #95600f;
+  --color-warning-600: #c4841f;
+  --color-warning-50: #fbf2e1;
+  --color-danger-700: #9e3326;
+  --color-danger-600: #be4333;
+  --color-danger-50: #f9ebe8;
+  --color-info-600: #2c6690;
+  --color-info-50: #e9f1f7;
 
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
 
-  --shadow-xs: 0 1px 2px rgb(20 44 67 / 0.05);
-  --shadow-pop: 0 8px 24px -6px rgb(20 44 67 / 0.18), 0 2px 6px rgb(20 44 67 / 0.08);
+  --shadow-xs: 0 1px 2px rgb(11 46 36 / 0.06);
+  --shadow-card: 0 1px 2px rgb(11 46 36 / 0.04), 0 4px 16px -8px rgb(11 46 36 / 0.1);
+  --shadow-pop: 0 18px 40px -12px rgb(11 46 36 / 0.28), 0 4px 10px rgb(11 46 36 / 0.08);
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-up: fade-up 240ms var(--ease-out-soft) both;
+  --animate-pop-in: pop-in 180ms var(--ease-out-soft) both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  }
+  @keyframes shimmer {
+    to { background-position: -200% 0; }
+  }
 }
 
 @layer base {
@@ -60,7 +99,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    font-feature-settings: "cv11", "ss01";
   }
   body {
     background: var(--color-cloud);
@@ -69,49 +107,89 @@
     font-size: 0.875rem;
     line-height: 1.375rem;
   }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
   :focus-visible {
-    outline: 2px solid var(--color-teal-600);
+    outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--color-teal-100);
+    background: var(--color-gold-100);
   }
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+    }
+  }
 }
 
 @layer components {
+  /* Typography roles */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    font-variant-numeric: lining-nums; /* codes such as JE-000006 must not read as letters */
+  }
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-gold-700);
+  }
+  .code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    letter-spacing: 0.01em;
+  }
+
+  /* Surfaces */
   .card {
     background: #fff;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
   }
+  .page-enter {
+    animation: var(--animate-fade-up);
+  }
+
+  /* Forms */
   .label {
     display: block;
     font-size: 0.75rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--color-ink-2);
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.3rem;
   }
   .input {
     width: 100%;
-    height: 2.25rem;
+    height: 2.375rem;
     padding: 0 0.75rem;
     background: #fff;
     border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-md);
     color: var(--color-ink);
     font-size: 0.875rem;
-    transition: border-color 120ms, box-shadow 120ms;
+    transition: border-color 140ms, box-shadow 140ms, background-color 140ms;
+  }
+  .input:hover:not(:disabled):not(:focus) {
+    border-color: #c3b89f;
   }
   .input::placeholder {
     color: var(--color-faint);
   }
   .input:focus {
     outline: none;
-    border-color: var(--color-teal-600);
-    box-shadow: 0 0 0 3px rgb(8 127 131 / 0.15);
+    border-color: var(--color-brand-600);
+    box-shadow: 0 0 0 3px rgb(27 102 80 / 0.16);
   }
   .input:disabled {
     background: var(--color-cloud);
@@ -120,19 +198,27 @@
   .input[aria-invalid="true"] {
     border-color: var(--color-danger-600);
   }
+  .input[aria-invalid="true"]:focus {
+    box-shadow: 0 0 0 3px rgb(190 67 51 / 0.15);
+  }
   textarea.input {
     height: auto;
     min-height: 4.5rem;
-    padding: 0.5rem 0.75rem;
-    line-height: 1.25rem;
+    padding: 0.55rem 0.75rem;
+    line-height: 1.3rem;
   }
   select.input {
     padding-right: 2rem;
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2366736c' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.65rem center;
   }
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: var(--color-brand-700);
+  }
+
+  /* Tables */
   .table-base {
     width: 100%;
     border-collapse: separate;
@@ -142,28 +228,46 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    background: #f9fafb;
+    background: var(--color-paper);
     text-align: left;
     font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-muted);
-    padding: 0.5rem 0.75rem;
+    padding: 0.6rem 0.875rem;
     border-bottom: 1px solid var(--color-line);
     white-space: nowrap;
   }
   .table-base td {
-    padding: 0.625rem 0.75rem;
-    border-bottom: 1px solid var(--color-line);
+    padding: 0.7rem 0.875rem;
+    border-bottom: 1px solid #f0ebe0;
     vertical-align: middle;
+  }
+  .table-base td.text-right,
+  .table-base td .font-mono,
+  .table-base td .code {
+    white-space: nowrap; /* batch numbers, SKUs and receipt numbers never break */
   }
   .table-base tbody tr:last-child td {
     border-bottom: none;
   }
+  .table-base tbody tr {
+    transition: background-color 120ms;
+  }
+  .table-base tbody tr:hover td {
+    background: #fcfaf5;
+  }
   .table-base tbody tr.row-link:hover td {
-    background: #fafbfc;
+    background: var(--color-brand-50);
     cursor: pointer;
+  }
+
+  /* Loading placeholder */
+  .skeleton {
+    border-radius: var(--radius-sm);
+    background: linear-gradient(90deg, #efe9dc 0%, #f8f4ec 50%, #efe9dc 100%) 0 0 / 200% 100%;
+    animation: var(--animate-shimmer);
   }
 }
 
@@ -176,5 +280,6 @@
   }
   .card {
     border: none;
+    box-shadow: none;
   }
 }

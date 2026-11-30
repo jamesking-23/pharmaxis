@@ -16,15 +16,15 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   if (ctx.orgs.length > 0 && creatingAnother === "1") {
     return (
       <Shell others={ctx.orgs.filter((o) => o.id !== ctx.org.id)}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">New pharmacy</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Create another pharmacy</h1>
+        <p className="eyebrow">New pharmacy</p>
+        <h1 className="display mt-1 text-[2.25rem] leading-tight text-ink">Create another pharmacy</h1>
         <p className="mt-1.5 text-sm text-muted">
           It gets its own staff, branches, stock, sales and settings — completely separate from {ctx.orgs.map((o) => o.name).join(", ")}. You stay
           signed in with the same account and can switch between pharmacies from the top bar.
         </p>
         <CreateOrganisationForm />
         <p className="mt-4 text-center text-sm">
-          <Link href="/dashboard" className="text-teal-700 hover:underline">Cancel and go back to {ctx.org.name}</Link>
+          <Link href="/dashboard" className="text-brand-700 hover:underline">Cancel and go back to {ctx.org.name}</Link>
         </p>
       </Shell>
     );
@@ -33,8 +33,8 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   if (ctx.orgs.length === 0) {
     return (
       <Shell>
-        <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Step 1 of 2</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Tell us about your pharmacy</h1>
+        <p className="eyebrow">Step 1 of 2</p>
+        <h1 className="display mt-1 text-[2.25rem] leading-tight text-ink">Tell us about your pharmacy</h1>
         <p className="mt-1.5 text-sm text-muted">This creates your organisation and its first branch. You can add more branches later.</p>
         <CreateOrganisationForm />
       </Shell>
@@ -59,8 +59,8 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   ];
   return (
     <Shell wide others={ctx.orgs.filter((o) => o.id !== ctx.org.id)}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Step 2 of 2</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Get {ctx.org.name} ready</h1>
+      <p className="eyebrow">Step 2 of 2</p>
+      <h1 className="display mt-1 text-[2.25rem] leading-tight text-ink">Get {ctx.org.name} ready</h1>
       <p className="mt-1.5 text-sm text-muted">Complete these at your own pace. You can finish now and come back to any step from Settings.</p>
       <ol className="mt-6 divide-y divide-line rounded-lg border border-line bg-white">
         {steps.map((s, i) => (
@@ -71,7 +71,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
               <p className="mt-0.5 text-sm text-muted">{s.body}</p>
             </div>
             {s.href && (
-              <Link href={s.href} className="flex shrink-0 items-center gap-1 text-sm font-medium text-teal-700 hover:underline">
+              <Link href={s.href} className="flex shrink-0 items-center gap-1 text-sm font-medium text-brand-700 hover:underline">
                 {s.done ? "Review" : "Start"} <ArrowRight className="size-3.5" />
               </Link>
             )}

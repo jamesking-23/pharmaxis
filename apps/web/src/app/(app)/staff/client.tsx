@@ -61,7 +61,7 @@ export function MemberActions({ userId, name, active, current, roles, branches, 
   const toast = useToast();
   const router = useRouter();
   return (
-    <span className="flex justify-end gap-1">
+    <span className="ml-auto flex max-w-[16rem] flex-wrap justify-end gap-1">
       <Button size="sm" variant="ghost" onClick={() => { setValue(current); setOpen(true); }}>Roles</Button>
       <Button size="sm" variant="ghost" onClick={() => setPhotoOpen(true)}>Photo</Button>
       <Modal open={photoOpen} onClose={() => setPhotoOpen(false)} title={`Photo for ${name}`} size="sm" footer={<Button variant="secondary" onClick={() => setPhotoOpen(false)}>Done</Button>}>

@@ -8,7 +8,7 @@ import { updatePassword } from "../actions";
 export default function ResetPasswordPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Choose a new password</h1>
+      <h1 className="display text-[2.25rem] leading-tight text-ink">Choose a new password</h1>
       <p className="mt-1.5 text-sm text-muted">Other signed-in sessions will be signed out.</p>
       <ActionForm action={updatePassword} className="mt-6 space-y-4">
         {(s, pending) => (

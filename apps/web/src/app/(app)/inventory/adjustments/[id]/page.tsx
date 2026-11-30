@@ -53,8 +53,8 @@ export default async function AdjustmentPage({ params }: { params: Promise<{ id:
           rows={lines}
           rowKey={(l) => l.id}
           columns={[
-            { key: "product", header: "Product", cell: (l) => <Link href={`/inventory/products/${l.batches.product_id}`} className="font-medium hover:text-teal-700">{l.batches.products.name}</Link> },
-            { key: "batch", header: "Batch", cell: (l) => <Link href={`/inventory/batches/${l.batch_id}`} className="font-mono text-teal-700 hover:underline">{l.batches.batch_number}</Link> },
+            { key: "product", header: "Product", cell: (l) => <Link href={`/inventory/products/${l.batches.product_id}`} className="font-medium hover:text-brand-700">{l.batches.products.name}</Link> },
+            { key: "batch", header: "Batch", cell: (l) => <Link href={`/inventory/batches/${l.batch_id}`} className="font-mono text-brand-700 hover:underline">{l.batches.batch_number}</Link> },
             { key: "expiry", header: "Expiry", cell: (l) => fmtDate(l.batches.expiry_date) },
             { key: "reason", header: "Reason", cell: (l) => l.adjustment_reasons.label },
             { key: "note", header: "Note", cell: (l) => <span className="text-xs text-muted">{l.note}</span> },

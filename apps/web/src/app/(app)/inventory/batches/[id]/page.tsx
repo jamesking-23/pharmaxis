@@ -62,17 +62,17 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
             <DescriptionList
               columns={3}
               items={[
-                { label: "Product", value: <Link className="text-teal-700 hover:underline" href={`/inventory/products/${b.product_id}`}>{product.name}</Link> },
+                { label: "Product", value: <Link className="text-brand-700 hover:underline" href={`/inventory/products/${b.product_id}`}>{product.name}</Link> },
                 { label: "Expiry date", value: <span className={expired ? "font-semibold text-danger-700" : ""}>{b.expiry_date ? fmtDate(b.expiry_date) : "No expiry"}</span> },
                 { label: "Manufacture date", value: fmtDate(b.manufacture_date) },
                 { label: "Supplier", value: (b.suppliers as unknown as { name: string } | null)?.name },
-                { label: "Source", value: sourceHref ? <Link className="text-teal-700 hover:underline" href={sourceHref}>{humanize(b.source_type)}</Link> : humanize(b.source_type) },
+                { label: "Source", value: sourceHref ? <Link className="text-brand-700 hover:underline" href={sourceHref}>{humanize(b.source_type)}</Link> : humanize(b.source_type) },
                 { label: "Received", value: fmtDateTime(b.received_at, ctx.org.timezone) },
                 { label: "Quantity received", value: `${formatNumber(b.qty_received)} ${product.base_unit}` },
                 { label: "Quantity on hand", value: <span className="font-semibold">{formatNumber(b.qty_on_hand)} {product.base_unit}</span> },
                 { label: "Status reason", value: b.status_reason },
                 ...(cost ? [{ label: "Unit cost", value: formatMoney(cost.unit_cost, ctx.org.currency_code) }, { label: "Stock value", value: formatMoney(cost.stock_value, ctx.org.currency_code) }] : []),
-                ...(b.parent_batch_id ? [{ label: "Derived from", value: <Link className="text-teal-700 hover:underline" href={`/inventory/batches/${b.parent_batch_id}`}>Original batch</Link> }] : []),
+                ...(b.parent_batch_id ? [{ label: "Derived from", value: <Link className="text-brand-700 hover:underline" href={`/inventory/batches/${b.parent_batch_id}`}>Original batch</Link> }] : []),
               ]}
             />
           </CardBody>
@@ -99,7 +99,7 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
             { key: "when", header: "When", cell: (m) => fmtDateTime(m.occurred_at, ctx.org.timezone) },
             { key: "type", header: "Movement", cell: (m) => humanize(m.movement_type) },
             { key: "by", header: "By", cell: (m) => (m.profiles as unknown as { full_name: string } | null)?.full_name ?? "—" },
-            { key: "ref", header: "Reference", cell: (m) => { const h = refHref(m.reference_type, m.reference_id); return h ? <Link href={h} className="text-teal-700 hover:underline">{m.reason ?? humanize(m.reference_type)}</Link> : <span className="text-muted">{m.reason ?? humanize(m.reference_type)}</span>; } },
+            { key: "ref", header: "Reference", cell: (m) => { const h = refHref(m.reference_type, m.reference_id); return h ? <Link href={h} className="text-brand-700 hover:underline">{m.reason ?? humanize(m.reference_type)}</Link> : <span className="text-muted">{m.reason ?? humanize(m.reference_type)}</span>; } },
             { key: "qty", header: "Change", align: "right", cell: (m) => <span className={m.qty_change > 0 ? "font-semibold text-success-700" : "font-semibold text-danger-700"}>{m.qty_change > 0 ? "+" : ""}{m.qty_change}</span> },
             { key: "bal", header: "Balance", align: "right", cell: (m) => formatNumber(m.balance_after) },
           ]}

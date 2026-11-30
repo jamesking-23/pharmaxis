@@ -5,8 +5,8 @@ import { cn } from "./cn";
 export function EmptyState({ title, description, action, icon, className }: { title: string; description?: ReactNode; action?: ReactNode; icon?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
-      <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-teal-50 text-teal-700">{icon ?? <Inbox className="size-5" aria-hidden />}</div>
-      <h3 className="text-sm font-semibold text-ink">{title}</h3>
+      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-gold-50 text-gold-700 ring-1 ring-gold-300/70 ring-offset-4 ring-offset-white">{icon ?? <Inbox className="size-5" aria-hidden />}</div>
+      <h3 className="display text-xl text-ink">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -34,7 +34,7 @@ export function Notice({ tone = "info", title, children, icon }: { tone?: "info"
     success: "border-success-600/25 bg-success-50 text-success-700",
   }[tone];
   return (
-    <div className={cn("flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm", styles)}>
+    <div className={cn("flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm", styles)}>
       {icon ?? <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}
       <div className="min-w-0">
         {title && <p className="font-semibold">{title}</p>}
@@ -55,7 +55,7 @@ export function AccessDenied({ permission }: { permission?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded bg-line/70", className)} aria-hidden />;
+  return <div className={cn("skeleton", className)} aria-hidden />;
 }
 
 export function PageSkeleton() {

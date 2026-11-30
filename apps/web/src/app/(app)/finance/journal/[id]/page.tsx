@@ -29,7 +29,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<{ i
     <>
       <PageHeader title={`Journal entry ${e.entry_number}`} breadcrumbs={[{ label: "Journal", href: "/finance/journal" }, { label: e.entry_number }]} />
       <Card className="mb-4"><CardBody><DescriptionList columns={4} items={[
-        { label: "Date", value: fmtDate(e.entry_date) }, { label: "Source", value: href ? <Link href={href} className="text-teal-700 hover:underline">{humanize(e.source_type)}</Link> : humanize(e.source_type) },
+        { label: "Date", value: fmtDate(e.entry_date) }, { label: "Source", value: href ? <Link href={href} className="text-brand-700 hover:underline">{humanize(e.source_type)}</Link> : humanize(e.source_type) },
         { label: "Branch", value: (e.branches as unknown as { name: string } | null)?.name ?? "Organisation" }, { label: "Posted", value: `${(e.poster as unknown as { full_name: string } | null)?.full_name ?? "System"} · ${fmtDateTime(e.created_at, ctx.org.timezone)}` },
         { label: "Memo", value: e.memo },
       ]} /></CardBody></Card>

@@ -7,17 +7,17 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "subt
 export type ButtonSize = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-1.5 font-medium whitespace-nowrap rounded-md transition-colors disabled:opacity-50 disabled:pointer-events-none select-none";
+  "inline-flex items-center justify-center gap-1.5 font-semibold whitespace-nowrap rounded-md transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out active:translate-y-px disabled:opacity-50 disabled:pointer-events-none select-none";
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-teal-600 text-white hover:bg-teal-700 active:bg-teal-800 shadow-xs",
-  secondary: "bg-white text-ink border border-line-strong hover:bg-cloud active:bg-line shadow-xs",
-  ghost: "text-ink-2 hover:bg-navy-900/5 hover:text-ink",
+  primary: "bg-brand-700 text-paper hover:bg-brand-800 active:bg-brand-900 shadow-xs hover:shadow-[0_6px_16px_-8px_rgb(11_46_36/0.6)]",
+  secondary: "bg-white text-ink border border-line-strong hover:border-brand-600/50 hover:bg-paper active:bg-cloud shadow-xs",
+  ghost: "text-ink-2 hover:bg-forest-900/[0.06] hover:text-ink",
   danger: "bg-danger-600 text-white hover:bg-danger-700 shadow-xs",
-  subtle: "bg-teal-50 text-teal-700 hover:bg-teal-100",
+  subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100",
 };
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-7 px-2.5 text-xs",
-  md: "h-9 px-3.5 text-sm",
+  sm: "h-8 px-3 text-xs",
+  md: "h-9.5 px-4 text-sm",
   lg: "h-11 px-5 text-[0.9375rem]",
 };
 

@@ -97,6 +97,8 @@ export function PosApp({ context }: { context: PosContext }) {
   const [settings, setSettings] = useState<Settings>({});
   const [session, setSession] = useState<{ id: string; session_number: string } | null>(null);
   const [modal, setModal] = useState<null | "pay" | "customer" | "held" | "sync" | "receipt" | "scan">(null);
+  // Phones show one pane at a time (products or cart); tablets and desktops show both side by side.
+  const [pane, setPane] = useState<"products" | "cart">("products");
   const [rxFor, setRxFor] = useState<LocalProduct | null>(null);
   const [lastReceipt, setLastReceipt] = useState<LocalReceipt | null>(null);
   const [completing, setCompleting] = useState(false);
@@ -412,27 +414,27 @@ export function PosApp({ context }: { context: PosContext }) {
 
   return (
     <div className="flex h-dvh flex-col bg-cloud">
-      <header className="flex h-14 shrink-0 items-center gap-3 bg-navy-900 px-4 text-white">
-        <Link href="/dashboard" className="flex items-center gap-2 rounded px-1.5 py-1 text-white/80 hover:bg-white/10 hover:text-white" title="Back to PharmAxis">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-gold-500/25 bg-forest-900 bg-[radial-gradient(60%_140%_at_0%_0%,#145040,transparent_70%)] px-4 text-ivory">
+        <Link href="/dashboard" className="flex items-center gap-2 rounded px-1.5 py-1 text-ivory/80 transition-colors hover:bg-white/10 hover:text-ivory" title="Back to PharmAxis">
           <ArrowLeft className="size-4" />
           <Logo className="size-6" />
         </Link>
         <div className="min-w-0 leading-tight">
-          <p className="truncate text-sm font-semibold">{branch.name}</p>
-          <p className="truncate text-2xs text-white/60">{user.name}{engine.device ? ` · ${engine.device.name} (${engine.device.code})` : " · terminal not registered"}</p>
+          <p className="display truncate text-lg leading-5">{branch.name}</p>
+          <p className="truncate text-2xs text-ivory/60">{user.name}{engine.device ? ` · ${engine.device.name} (${engine.device.code})` : " · terminal not registered"}</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
           <SessionControls online={engine.online} session={session} canManage={perms.manageSession} branchId={branch.id} deviceId={engine.device?.id ?? null} currency={cur} onChange={loadSession} />
-          <button onClick={() => setModal("sync")} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium", engine.online ? "bg-white/10 hover:bg-white/15" : "bg-warning-600 text-navy-950")} title="Synchronisation status">
+          <button onClick={() => setModal("sync")} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium", engine.online ? "bg-white/10 hover:bg-white/15" : "bg-warning-600 text-forest-950")} title="Synchronisation status">
             {engine.syncing ? <RefreshCw className="size-3.5 animate-spin" /> : engine.online ? <Wifi className="size-3.5" /> : <CloudOff className="size-3.5" />}
             {engine.online ? "Online" : "Offline"}
-            {engine.pending > 0 && <span className="rounded bg-warning-600 px-1.5 text-navy-950">{engine.pending} pending</span>}
+            {engine.pending > 0 && <span className="rounded bg-warning-600 px-1.5 text-forest-950">{engine.pending} pending</span>}
             {engine.rejected > 0 && <span className="rounded bg-danger-600 px-1.5 text-white">{engine.rejected} failed</span>}
           </button>
           <button onClick={() => setModal("held")} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-white/10" title="Held sales (F8 to hold)">
-            <Archive className="size-3.5" /> Held
+            <Archive className="size-3.5" /> <span className="hidden sm:inline">Held</span>
           </button>
-          {perms.viewSales && <Link href="/sales" className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-white/10"><Receipt className="size-3.5" /> Sales</Link>}
+          {perms.viewSales && <Link href="/sales" className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-white/10"><Receipt className="size-3.5" /> <span className="hidden sm:inline">Sales</span></Link>}
         </div>
       </header>
 
@@ -447,7 +449,7 @@ export function PosApp({ context }: { context: PosContext }) {
 
       <div className="flex min-h-0 flex-1">
         {/* Products */}
-        <section className="flex min-w-0 flex-1 flex-col p-4">
+        <section className={cn("min-w-0 flex-1 flex-col p-3 sm:p-4 md:flex", pane === "cart" ? "hidden" : "flex")}>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-faint" />
             <input
@@ -472,11 +474,11 @@ export function PosApp({ context }: { context: PosContext }) {
               }}
               disabled={!engine.snapshotAt}
               placeholder={engine.snapshotAt ? "Scan barcode or search medicine name, generic or code…  (F2)" : "Downloading product data to this terminal…"}
-              className="h-12 w-full rounded-lg border border-line-strong bg-white pl-11 pr-28 text-base shadow-xs focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-600/15"
+              className="h-13 w-full rounded-xl border border-line-strong bg-white pl-11 pr-28 text-base shadow-card transition-[border-color,box-shadow] placeholder:text-faint focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15"
               aria-label="Search products or scan a barcode"
             />
             {"BarcodeDetector" in (typeof window !== "undefined" ? window : {}) && (
-              <button onClick={() => setModal("scan")} className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-teal-700 hover:bg-teal-50">
+              <button onClick={() => setModal("scan")} className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-50">
                 <Camera className="size-4" /> Camera
               </button>
             )}
@@ -486,7 +488,7 @@ export function PosApp({ context }: { context: PosContext }) {
           ) : !engine.snapshotAt ? (
             <div className="mt-10 text-center text-sm text-muted">Product data has not been downloaded to this terminal yet. Connect to the internet once to start selling.</div>
           ) : (
-            <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-lg border border-line bg-white">
+            <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-line bg-white shadow-card">
               {results.length === 0 ? (
                 <p className="p-8 text-center text-sm text-muted">No products match “{query}”.</p>
               ) : (
@@ -497,23 +499,23 @@ export function PosApp({ context }: { context: PosContext }) {
                     const rx = p.prescription_class === "prescription_only" || p.prescription_class === "controlled";
                     const pu = units.get(p.id) ?? [];
                     return (
-                      <li key={p.id} className={cn("flex items-center gap-3 px-4 py-2.5", i === activeIdx && query ? "bg-teal-50" : "hover:bg-cloud/70")}>
+                      <li key={p.id} className={cn("flex items-center gap-3 border-l-[3px] px-4 py-2.5 transition-colors", i === activeIdx && query ? "border-gold-500 bg-brand-50" : "border-transparent hover:bg-paper")}>
                         <button className="min-w-0 flex-1 text-left" onClick={() => addProduct(p)}>
                           <span className="flex items-center gap-2">
-                            <span className="truncate text-sm font-medium text-ink">{p.name}</span>
+                            <span className="line-clamp-2 text-sm font-semibold text-ink lg:truncate">{p.name}</span>
                             {rx && <Badge tone={p.prescription_class === "controlled" ? "danger" : "warning"}>Rx</Badge>}
                           </span>
                           <span className="block truncate text-xs text-muted">{[p.generic_name, p.strength, p.sku].filter(Boolean).join(" · ")}</span>
                         </button>
-                        <span className="w-28 text-right">
+                        <span className="w-20 text-right sm:w-28">
                           <span className={cn("block text-sm font-semibold tabular", qty === 0 ? "text-danger-700" : "text-ink")}>{qty} <span className="text-xs font-normal text-muted">{p.base_unit}</span></span>
                           {restricted > 0 && <span className="block text-2xs text-warning-700">{restricted} blocked</span>}
                         </span>
-                        <span className="w-28 text-right text-sm font-semibold tabular">{money(p.selling_price)}</span>
+                        <span className="w-24 text-right text-sm font-semibold tabular sm:w-28">{money(p.selling_price)}</span>
                         {pu.length > 0 && (
                           <span className="flex gap-1">
                             {pu.map((u) => (
-                              <button key={u.id} onClick={() => addProduct(p, u.id)} className="rounded border border-line-strong px-2 py-1 text-2xs font-medium text-ink-2 hover:border-teal-600 hover:text-teal-700" title={`${u.name} of ${u.factor} — ${money(u.selling_price)}`}>
+                              <button key={u.id} onClick={() => addProduct(p, u.id)} className="rounded-md border border-line-strong px-2 py-1 text-2xs font-semibold text-ink-2 transition-colors hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700" title={`${u.name} of ${u.factor} — ${money(u.selling_price)}`}>
                                 +{u.name}
                               </button>
                             ))}
@@ -526,15 +528,26 @@ export function PosApp({ context }: { context: PosContext }) {
               )}
             </div>
           )}
-          <p className="mt-2 text-2xs text-muted">F2 search · F4 customer · F8 hold · F9 pay · Expired, recalled and quarantined batches are never offered.</p>
+          <p className="mt-2 hidden text-2xs text-muted md:block">F2 search · F4 customer · F8 hold · F9 pay · Expired, recalled and quarantined batches are never offered.</p>
+          {/* Phone: sticky summary that opens the cart */}
+          <button type="button" onClick={() => setPane("cart")} className="mt-3 flex h-14 shrink-0 items-center justify-between rounded-xl bg-forest-900 px-4 text-ivory shadow-pop md:hidden" aria-label="View cart">
+            <span className="text-left leading-tight">
+              <span className="block text-2xs font-bold uppercase tracking-[0.14em] text-gold-300">Cart · {cart.lines.length} item{cart.lines.length === 1 ? "" : "s"}</span>
+              <span className="block text-lg font-extrabold tabular">{totals ? money(totals.total) : money(0)}</span>
+            </span>
+            <span className="rounded-lg bg-gold-500 px-3 py-2 text-sm font-extrabold text-forest-950">View cart</span>
+          </button>
         </section>
 
         {/* Cart */}
-        <aside className="flex w-[440px] shrink-0 flex-col border-l border-line bg-white">
+        <aside className={cn("w-full shrink-0 flex-col bg-white md:flex md:w-[360px] md:border-l md:border-line md:shadow-[-12px_0_32px_-24px_rgb(11_46_36/0.35)] lg:w-[440px]", pane === "products" ? "hidden" : "flex")}>
+          <button type="button" onClick={() => setPane("products")} className="flex items-center gap-2 border-b border-line px-4 py-2.5 text-sm font-semibold text-brand-700 md:hidden">
+            <ArrowLeft className="size-4" /> Back to products
+          </button>
           <button onClick={() => setModal("customer")} className="flex items-center gap-2 border-b border-line px-4 py-3 text-left hover:bg-cloud">
             <User className="size-4 text-muted" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{cart.customer?.name ?? "Walk-in customer"}</span>
+              <span className="block truncate text-sm font-bold">{cart.customer?.name ?? "Walk-in customer"}</span>
               <span className="block text-xs text-muted">{cart.customer ? cart.customer.phone ?? "Customer selected" : "Select customer (F4)"}</span>
             </span>
             {cart.customer && <span onClick={(e) => { e.stopPropagation(); setCart((c) => ({ ...c, customer: null, lines: c.lines.filter((l) => !l.prescription_item_id) })); }} className="text-xs text-muted hover:text-danger-700">Clear</span>}
@@ -554,20 +567,20 @@ export function PosApp({ context }: { context: PosContext }) {
               </ul>
             )}
           </div>
-          <div className="border-t border-line bg-cloud/50 p-4">
+          <div className="border-t border-line bg-paper p-4">
             {totals && (
               <dl className="space-y-1 text-sm">
                 <div className="flex justify-between text-muted"><dt>Subtotal</dt><dd className="tabular">{money(totals.subtotal)}</dd></div>
                 {totals.discountTotal > 0 && <div className="flex justify-between text-muted"><dt>Discount</dt><dd className="tabular">−{money(totals.discountTotal)}</dd></div>}
                 {totals.taxTotal > 0 && <div className="flex justify-between text-muted"><dt>Tax (included)</dt><dd className="tabular">{money(totals.taxTotal)}</dd></div>}
-                <div className="flex justify-between pt-1 text-xl font-semibold"><dt>Total</dt><dd className="tabular">{money(totals.total)}</dd></div>
+                <div className="flex items-baseline justify-between border-t border-line pt-2"><dt className="eyebrow">Total</dt><dd className="text-[1.75rem] font-extrabold leading-8 tracking-tight tabular">{money(totals.total)}</dd></div>
               </dl>
             )}
             {cashRequired && <p className="mt-2 flex items-center gap-1.5 text-xs text-warning-700"><ShieldAlert className="size-3.5" /> Open a cash session to accept cash.</p>}
             <div className="mt-3 grid grid-cols-[auto_auto_1fr] gap-2">
-              <Button variant="secondary" size="lg" icon={<PauseCircle className="size-4" />} onClick={holdCart} disabled={!cart.lines.length} title="Hold (F8)">Hold</Button>
-              <Button variant="ghost" size="lg" icon={<Trash2 className="size-4" />} onClick={() => cart.lines.length && confirm("Clear this sale?") && setCart(() => emptyCart())} disabled={!cart.lines.length}>Clear</Button>
-              <Button size="lg" onClick={() => setModal("pay")} disabled={!cart.lines.length || !totals} className="text-base">Pay {totals ? money(totals.total) : ""}</Button>
+              <Button variant="secondary" size="lg" icon={<PauseCircle className="size-4" />} onClick={holdCart} disabled={!cart.lines.length} title="Hold (F8)"><span className="md:sr-only lg:not-sr-only">Hold</span></Button>
+              <Button variant="ghost" size="lg" icon={<Trash2 className="size-4" />} onClick={() => cart.lines.length && confirm("Clear this sale?") && setCart(() => emptyCart())} disabled={!cart.lines.length} title="Clear sale"><span className="md:sr-only lg:not-sr-only">Clear</span></Button>
+              <Button size="lg" onClick={() => setModal("pay")} disabled={!cart.lines.length || !totals} className="h-12 bg-gold-500 text-base font-extrabold text-forest-950 shadow-[0_8px_20px_-10px_rgb(168_132_63/0.9)] hover:bg-gold-600 hover:text-forest-950 active:bg-gold-700">Pay {totals ? money(totals.total) : ""}</Button>
             </div>
           </div>
         </aside>
@@ -618,16 +631,16 @@ function CartRow({ line, totals, currency, perms, maxDiscountPct, onChange, onRe
   const money = (n: number) => formatMoney(n, currency);
   const discPct = totals?.gross ? (line.discount_amount / totals.gross) * 100 : 0;
   return (
-    <li className="px-4 py-3">
+    <li className="animate-fade-up px-4 py-3">
       <div className="flex items-start gap-2">
         <button className="min-w-0 flex-1 text-left" onClick={() => setEdit((e) => !e)}>
-          <span className="block truncate text-sm font-medium">{line.name}</span>
+          <span className="block truncate text-sm font-semibold">{line.name}</span>
           <span className="block text-xs text-muted">
             {money(line.unit_price)} / {line.unit_name}
             {line.unit_price !== line.list_price && <span className="ml-1 text-warning-700">(list {money(line.list_price)})</span>}
-            {line.discount_amount > 0 && <span className="ml-1 text-teal-700">−{money(line.discount_amount)}</span>}
+            {line.discount_amount > 0 && <span className="ml-1 text-brand-700">−{money(line.discount_amount)}</span>}
           </span>
-          {line.prescription_label && <span className="mt-0.5 block text-2xs text-teal-700">Rx: {line.prescription_label}</span>}
+          {line.prescription_label && <span className="mt-0.5 block text-2xs text-brand-700">Rx: {line.prescription_label}</span>}
         </button>
         <span className="text-sm font-semibold tabular">{totals ? money(totals.lineTotal) : "—"}</span>
       </div>
@@ -660,7 +673,7 @@ function CartRow({ line, totals, currency, perms, maxDiscountPct, onChange, onRe
 
 function ScanIcon() {
   return (
-    <svg viewBox="0 0 48 48" className="size-12 text-teal-600" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+    <svg viewBox="0 0 48 48" className="size-12 text-brand-600" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
       <path d="M6 14V8a2 2 0 0 1 2-2h6M34 6h6a2 2 0 0 1 2 2v6M42 34v6a2 2 0 0 1-2 2h-6M14 42H8a2 2 0 0 1-2-2v-6" strokeLinecap="round" />
       <path d="M14 16v16M19 16v16M24 16v16M30 16v16M34 16v16" strokeLinecap="round" opacity=".6" />
     </svg>

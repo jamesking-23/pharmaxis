@@ -181,7 +181,7 @@ async function MovementsTab({ productId, branches, tz, branchName }: { productId
         columns={[
           { key: "when", header: "When", cell: (m) => fmtDateTime(m.occurred_at, tz) },
           { key: "type", header: "Movement", cell: (m) => MOVEMENT_LABEL[m.movement_type] ?? m.movement_type },
-          { key: "batch", header: "Batch", cell: (m) => <a href={`/inventory/batches/${m.batch_id}`} className="font-mono text-teal-700 hover:underline">{(m.batches as { batch_number: string } | null)?.batch_number}</a> },
+          { key: "batch", header: "Batch", cell: (m) => <a href={`/inventory/batches/${m.batch_id}`} className="font-mono text-brand-700 hover:underline">{(m.batches as { batch_number: string } | null)?.batch_number}</a> },
           { key: "branch", header: "Branch", cell: (m) => branchName.get(m.branch_id) },
           { key: "reason", header: "Reference", cell: (m) => <span className="text-xs text-muted">{m.reason ?? humanize(m.reference_type)}</span> },
           { key: "qty", header: "Change", align: "right", cell: (m) => <span className={m.qty_change > 0 ? "font-semibold text-success-700" : "font-semibold text-danger-700"}>{m.qty_change > 0 ? "+" : ""}{formatNumber(m.qty_change)}</span> },

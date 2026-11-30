@@ -9,7 +9,7 @@ import { Notice } from "@/components/ui/states";
 import { RequirementButton } from "./client";
 
 export const metadata = { title: "Regulatory requirements" };
-const TONE = { confirmed_legal: "success", business_policy: "info", recommended_practice: "teal", awaiting_verification: "warning" } as const;
+const TONE = { confirmed_legal: "success", business_policy: "info", recommended_practice: "brand", awaiting_verification: "warning" } as const;
 
 export default async function RequirementsPage() {
   const ctx = await requirePermission("compliance.view");

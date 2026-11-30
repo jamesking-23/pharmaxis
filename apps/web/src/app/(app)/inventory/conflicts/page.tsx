@@ -47,7 +47,7 @@ export default async function ConflictsPage({ searchParams }: { searchParams: Pr
           empty={<EmptyState title={status === "open" ? "No open conflicts" : "Nothing here"} description={status === "open" ? "All offline sales synchronised cleanly." : undefined} />}
           columns={[
             { key: "kind", header: "Issue", cell: (r) => <span><span className="font-medium">{humanize(r.kind)}</span><span className="block max-w-md text-xs text-muted">{EXPLAIN[r.kind] ?? ""}</span></span> },
-            { key: "sale", header: "Sale", cell: (r) => (r.sale_id ? <Link href={`/sales/${r.sale_id}`} className="text-teal-700 hover:underline">{(r.sales as unknown as { sale_number: string } | null)?.sale_number}</Link> : "—") },
+            { key: "sale", header: "Sale", cell: (r) => (r.sale_id ? <Link href={`/sales/${r.sale_id}`} className="text-brand-700 hover:underline">{(r.sales as unknown as { sale_number: string } | null)?.sale_number}</Link> : "—") },
             { key: "detail", header: "Detail", cell: (r) => { const d = r.details as Record<string, unknown>; return <span className="text-xs text-ink-2">{[d.product ?? d.message, d.unallocated_qty ? `${d.unallocated_qty} units unmatched` : null].filter(Boolean).join(" · ")}</span>; } },
             { key: "device", header: "Device", cell: (r) => (r.devices as unknown as { name: string; code: string } | null)?.name ?? "—" },
             { key: "when", header: "Recorded", cell: (r) => fmtDateTime(r.created_at, ctx.org.timezone) },

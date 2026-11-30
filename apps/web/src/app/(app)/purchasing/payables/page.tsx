@@ -38,7 +38,7 @@ export default async function PayablesPage() {
       </div>
       <Card>
         <DataTable rows={rows} rowKey={(r) => r.id} empty={<EmptyState title="No outstanding payables" />} columns={[
-          { key: "s", header: "Supplier", cell: (r) => <Link href={`/purchasing/suppliers/${r.supplier_id}`} className="font-medium hover:text-teal-700">{(r.suppliers as unknown as { name: string }).name}</Link> },
+          { key: "s", header: "Supplier", cell: (r) => <Link href={`/purchasing/suppliers/${r.supplier_id}`} className="font-medium hover:text-brand-700">{(r.suppliers as unknown as { name: string }).name}</Link> },
           { key: "i", header: "Invoice", cell: (r) => r.invoice_number ?? (r.goods_receipts as unknown as { grn_number: string } | null)?.grn_number },
           { key: "d", header: "Invoice date", cell: (r) => fmtDate(r.invoice_date) },
           { key: "due", header: "Due", cell: (r) => <span className={r.age > 0 ? "font-medium text-danger-700" : ""}>{fmtDate(r.due_date)}{r.age > 0 ? ` (${r.age}d overdue)` : ""}</span> },

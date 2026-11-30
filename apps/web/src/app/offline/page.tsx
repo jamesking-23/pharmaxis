@@ -10,11 +10,11 @@ export default function OfflinePage() {
         <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-warning-50 text-warning-700">
           <WifiOff className="size-6" />
         </div>
-        <h1 className="text-lg font-semibold">You&apos;re offline</h1>
+        <h1 className="display text-2xl">You&apos;re offline</h1>
         <p className="mt-2 text-sm text-muted">
           This page needs a connection. The Point of Sale keeps working offline on registered devices and syncs automatically when the connection returns.
         </p>
-        <Link href="/pos" className="mt-5 inline-flex h-9 items-center rounded-md bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700">
+        <Link href="/pos" className="mt-5 inline-flex h-9 items-center rounded-md bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">
           Open Point of Sale
         </Link>
       </div>

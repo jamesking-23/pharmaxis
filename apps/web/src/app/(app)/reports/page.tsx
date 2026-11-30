@@ -20,7 +20,7 @@ export default async function ReportsPage() {
           const Icon = ICONS[c];
           return (
             <Card key={c}>
-              <CardHeader title={<span className="flex items-center gap-2"><Icon className="size-4 text-teal-600" />{c}</span>} />
+              <CardHeader title={<span className="flex items-center gap-2"><Icon className="size-4 text-brand-600" />{c}</span>} />
               <ul className="divide-y divide-line">
                 {visible.filter((r) => r.category === c).map((r) => (
                   <li key={r.slug}><Link href={`/reports/${r.slug}`} className="block px-4 py-3 hover:bg-cloud/70"><span className="text-sm font-medium text-ink">{r.title}</span><span className="block text-xs text-muted">{r.description}</span></Link></li>
@@ -32,7 +32,7 @@ export default async function ReportsPage() {
         })}
         {ctx.canAnywhere("compliance.view") && (
           <Card>
-            <CardHeader title={<span className="flex items-center gap-2"><ShieldCheck className="size-4 text-teal-600" />Compliance registers</span>} />
+            <CardHeader title={<span className="flex items-center gap-2"><ShieldCheck className="size-4 text-brand-600" />Compliance registers</span>} />
             <ul className="divide-y divide-line">
               {[["prescriptions", "Prescription register"], ["dispensing", "Dispensing register"], ["disposals", "Disposal register"], ["controlled", "Restricted medicines dispensing"]].map(([k, t]) => (
                 <li key={k}><Link href={`/compliance?register=${k}`} className="block px-4 py-3 text-sm font-medium hover:bg-cloud/70">{t}</Link></li>
