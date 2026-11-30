@@ -4,6 +4,7 @@ import { A, FloatingWhatsApp, Icon, Mark, Section } from "../kit";
 import { Anchors, ContactSection, CtaPair, FAQSection, FeatureGrid, Heading, PricingSection, SiteFooter, SiteNav, SolutionsSection } from "../parts";
 import { Reveal, useMotion, usePointer, useScrollProgress } from "../runtime";
 import { DashboardDemo, ExpiryTimeline, Marquee, POSDemo } from "../engines/demos";
+import { ScanScene } from "../engines/canvas";
 import type { ConceptMeta } from "./types";
 import "./flag-b.css";
 
@@ -136,8 +137,8 @@ function EmeraldGold() {
           <CtaPair primary={CTAS.primary} secondary={CTAS.demo} />
         </div>
       </section>
-      <section className="c08-quote">
-        <div className="wrap"><Reveal as="p">“{BRAND.value}”</Reveal></div>
+      <section className="c08-quote c08-holo" aria-label="Sample product record">
+        <div className="wrap"><HoloCard mark={{ bg: "#0b2e24", fg: "#f3e7c9", accent: "#c9a85c" }} /></div>
       </section>
       <Section id="features" className="c08-feat">
         <div className="wrap">
@@ -150,6 +151,12 @@ function EmeraldGold() {
               </Reveal>
             ))}
           </ol>
+        </div>
+      </Section>
+      <Section className="c08-scan">
+        <div className="wrap c08-scan-in">
+          <Heading eyebrow="Barcode lookup" title="Scan a product. See its record." sub="Scan a barcode to bring up the product with its batch, expiry date and stock on hand." />
+          <div className="c08-scan-card"><p className="c08-scan-h">Barcode lookup</p><ScanScene /></div>
         </div>
       </Section>
       <Section id="demo" className="c08-demo">
@@ -222,7 +229,7 @@ function SwissGrid() {
 }
 
 /* 10 — Holo ----------------------------------------------------------------------------- */
-function HoloCard() {
+function HoloCard({ mark = { bg: "#1b1640", fg: "#fff", accent: "#c4b5fd" } }: { mark?: { bg: string; fg: string; accent: string } }) {
   const [ref, pt] = usePointer<HTMLDivElement>();
   const p = DEMO_PRODUCTS[0]!;
   return (
@@ -230,7 +237,7 @@ function HoloCard() {
       <div className="c10-card" style={{ transform: `rotateY(${pt.x * 16}deg) rotateX(${-pt.y * 12}deg)`, "--hx": `${50 + pt.x * 40}%`, "--hy": `${50 + pt.y * 40}%` } as React.CSSProperties}>
         <div className="c10-foil" />
         <div className="c10-card-in">
-          <div className="c10-card-top"><Mark size={30} bg="#1b1640" fg="#fff" accent="#c4b5fd" /><span>Product record</span></div>
+          <div className="c10-card-top"><Mark size={30} {...mark} /><span>Product record</span></div>
           <div className="c10-pill" aria-hidden="true"><i /></div>
           <h3>{p.name}</h3>
           <dl>
