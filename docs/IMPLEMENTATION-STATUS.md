@@ -107,11 +107,14 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 - Online POS blocked sales on stale local stock (now server-authoritative online).
 
 ## Public website (`apps/site`) — in production
-Concept 08 (Emerald & Gold) with the owner's changes (tilting product card beside inventory copy, barcode lookup section). Static build on its own Vercel project `pharmaxis-site` (public), production address https://pharmaxis-site-navy.vercel.app. Sign In goes to the contact section until `APP_URL` in `apps/design-lab/src/content.ts` is set to the app's production address. Custom domain not bought yet.
+Concept 08 (Emerald & Gold) with the owner's changes (tilting product card beside inventory copy, barcode lookup section). Static build on its own Vercel project `pharmaxis-site` (public), production address https://pharmaxis-site-navy.vercel.app. Sign In links to the app's sign-in page (`APP_URL` in `apps/design-lab/src/content.ts`). Custom domain not bought yet.
 
 ## Emerald & Gold design system across the web app
 The chosen concept now drives `apps/web`: tokens, self-hosted fonts (Manrope, Cormorant Garamond, JetBrains Mono), every shared component, the shell, sign-in/sign-up, onboarding, dashboard, POS and all module screens (they share the components). POS made responsive (tablet two-pane, phone single-pane with sticky cart bar). Reference: **docs/DESIGN-SYSTEM.md**. Verified: typecheck, lint, 18 unit, 66 DB and 16 E2E tests; screenshot review at 1440, 820 and 390 px.
-- Open item: official favicon/PWA/Android icons still use the original teal tile; recolouring them is an owner decision.
+- Official icons (favicon, PWA, Apple, Android adaptive + splash, website) recoloured to the gold tile with the emerald mark (`scripts/generate-icons.mjs`). The Android app picks them up in its next release build.
+
+## Web app — in production
+Released to production on Vercel project `pharmaxis` at https://pharmaxis-one.vercel.app (Supabase project `gcytiqxbvaotppacjtil`). Deployment protection: previews and per-deployment URLs require Vercel login; the production address is public. Owner action: in Supabase → Authentication → URL Configuration set Site URL to the production address and add `https://pharmaxis-one.vercel.app/**` to Redirect URLs, so confirmation and password-reset emails link to the live app.
 
 ## Website design laboratory (`apps/design-lab`)
 Internal tool, not the public site. A single React page (esbuild → `dist/index.html`) holding 52 working homepage concepts, each with nav, hero, features, solutions/about, demo, pricing (no prices), FAQ, contact and footer, plus a floating WhatsApp menu. Previews run at desktop/laptop/tablet/mobile sizes via CSS container queries. Gallery: search, category filter, sort, favourites, shortlist, compare 2–4, choose a preferred direction, per-concept notes. Choices are saved to localStorage and to the artifact database doc `lab/state`.

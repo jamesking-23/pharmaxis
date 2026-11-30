@@ -77,10 +77,10 @@ export const FAQ = [
 ];
 
 // ---- Sign In destination ----------------------------------------------------------------
-// The PharmAxis app's public address. Leave empty until the app is released to production:
-// Sign In then takes visitors to the contact section instead of a link that would not work.
-export const APP_URL = "";
-export const SIGN_IN_HREF = APP_URL || "#signin";
+// The PharmAxis app's public address (production). Change it when a custom domain is connected.
+// If emptied, Sign In falls back to the contact section.
+export const APP_URL = "https://pharmaxis-one.vercel.app";
+export const SIGN_IN_HREF = APP_URL ? `${APP_URL}/login` : "#signin";
 
 // ---- Developer contacts (edit here only) -------------------------------------------------
 export const WHATSAPP_MESSAGE = "Hello, I would like to know more about PharmAxis and its pharmacy management features.";
