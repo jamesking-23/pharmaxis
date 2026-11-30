@@ -90,7 +90,14 @@
 .c08-quote { padding-block: clamp(50px, 7cqw, 90px); border-block: 1px solid var(--line); }
 .c08-quote p { font: italic 400 clamp(1.5em, 3cqw, 2.4em)/1.3 var(--display); text-align: center; max-width: 30ch; margin: 0 auto; color: var(--accent-2); }
 /* 3D tilting product record (from concept 10), set in emerald and gold */
-.c08-holo { padding-block: clamp(40px, 6cqw, 80px); }
+.c08-holo { padding-block: clamp(50px, 7cqw, 90px); border-block: 1px solid var(--line); }
+.c08-holo-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5cqw, 70px); align-items: center; }
+.c08-holo-copy { min-width: 0; display: grid; gap: 8px; }
+.c08 .c08-holo .hd { text-align: left; justify-items: start; margin: 0 0 12px; }
+.c08-holo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; max-width: 460px; }
+.c08-holo-list li { display: flex; gap: 14px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--line); font-size: 0.95em; }
+.c08-holo-list span { font: italic 500 1.2em var(--display); color: var(--accent); min-width: 2ch; }
+@container site (max-width: 760px) { .c08-holo-in { grid-template-columns: 1fr; } }
 .c08-holo .c10-stage { padding: 10px; }
 .c08-holo .c10-card { box-shadow: 0 0 0 1px rgba(201, 168, 92, 0.5), 0 40px 80px -30px rgba(0, 0, 0, 0.7); }
 .c08-holo .c10-card-in { color: #0b2e24; font-family: var(--body); }

@@ -137,8 +137,16 @@ function EmeraldGold() {
           <CtaPair primary={CTAS.primary} secondary={CTAS.demo} />
         </div>
       </section>
-      <section className="c08-quote c08-holo" aria-label="Sample product record">
-        <div className="wrap"><HoloCard mark={{ bg: "#0b2e24", fg: "#f3e7c9", accent: "#c9a85c" }} /></div>
+      <section className="c08-holo">
+        <div className="wrap c08-holo-in">
+          <div className="c08-holo-copy">
+            <Heading eyebrow="Advanced inventory" title="Every product, on record." sub={FEATURES[1]!.body} />
+            <ul className="c08-holo-list">
+              {["Batch numbers", "Expiry dates", "Stock on hand", "Selling price"].map((t, i) => <li key={t}><span>{ROMAN[i]}</span>{t}</li>)}
+            </ul>
+          </div>
+          <HoloCard mark={{ bg: "#0b2e24", fg: "#f3e7c9", accent: "#c9a85c" }} />
+        </div>
       </section>
       <Section id="features" className="c08-feat">
         <div className="wrap">
