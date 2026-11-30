@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-const SITE_URL = (process.env.SITE_URL || "https://pharmaxis-site.vercel.app").replace(/\/$/, "");
+const SITE_URL = (process.env.SITE_URL || "https://pharmaxis-site-navy.vercel.app").replace(/\/$/, "");
 
 // Read the shared marketing copy and contacts (single source of truth) for the static HTML parts.
 const contentMod = await build({ entryPoints: ["../design-lab/src/content.ts"], bundle: true, format: "esm", write: false, platform: "neutral" });
