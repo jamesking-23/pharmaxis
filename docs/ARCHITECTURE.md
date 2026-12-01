@@ -4,7 +4,7 @@
 ```
  Browser / PWA (Next.js 16)          Android (Expo SDK 58)
    │  Server Components + Actions      │  supabase-js (user JWT)
-   │  POS: IndexedDB + Service Worker  │  SQLite read cache
+   │  POS: IndexedDB + Service Worker  │  SQLite cache + POS outbox
    ▼                                   ▼
  Supabase: Postgres 17 (RLS, SECURITY DEFINER RPCs, triggers), Auth, Data API, Storage
 ```
@@ -30,7 +30,7 @@ Shared TypeScript in `packages/core`: permissions, money, cart arithmetic (mirro
 - `public/sw.js`: network-first navigations with cached `/pos` fallback, cache-first hashed assets, never caches API calls.
 
 ## Android app
-Expo Router tabs (Home, Inventory, Scan, Alerts, More). Session tokens in Android Keystore via `expo-secure-store` (chunked). Read-only SQLite cache with "offline — cached at" banners. No offline writes (approvals require a connection).
+Expo Router tabs (Home, POS, Inventory, Orders, More). Session tokens in Android Keystore via `expo-secure-store` (chunked). SQLite caches authorized snapshots and persists POS transactions, terminal metadata and sequence state. Registered terminals submit offline sales through the same `sync_push` protocol and allocation rules as web POS. Approval and purchasing operations require a connection; RLS and RPC permission checks remain authoritative.
 
 ## Rendering model decision
 Next 16 enables Cache Components by default. PharmAxis is per-user operational data, so it runs without them (documented in `next.config.ts`) to avoid Suspense wrapping every session read. Revisit for marketing pages only.

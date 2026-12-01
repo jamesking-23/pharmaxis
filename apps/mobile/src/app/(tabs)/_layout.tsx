@@ -59,6 +59,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="pos" options={{ title: "POS", tabBarIcon: icon("＋") }} />
       <Tabs.Screen name="inventory" options={{ title: "Inventory", tabBarIcon: icon("▤") }} />
       <Tabs.Screen name="orders" options={{ title: "Orders", tabBarIcon: icon("▣") }} />
+      <Tabs.Screen name="sales" options={{ href: null }} />
       <Tabs.Screen name="more" options={{ title: "More", tabBarIcon: icon("≡") }} />
       <Tabs.Screen name="scan" options={{ href: null }} />
       <Tabs.Screen name="alerts" options={{ href: null }} />

@@ -30,7 +30,20 @@ export async function cacheGet<T>(key: string): Promise<{ value: T; fetchedAt: s
 
 export async function cacheClear() {
   const d = await db();
-  await d.runAsync("DELETE FROM cache");
+  // Pending POS writes belong to a terminal transaction, not the current UI session.
+  // Preserve them across sign-out so a later authorised user can finish synchronisation.
+  await d.runAsync("DELETE FROM cache WHERE key NOT LIKE 'pos-outbox:%' AND key NOT LIKE 'pos-sequence:%' AND key NOT LIKE 'pos-device:%'");
+}
+
+export async function cacheDelete(key: string) {
+  const d = await db();
+  await d.runAsync("DELETE FROM cache WHERE key = ?", key);
+}
+
+export async function cacheList<T>(prefix: string): Promise<{ key: string; value: T; fetchedAt: string }[]> {
+  const d = await db();
+  const rows = await d.getAllAsync<{ key: string; value: string; fetched_at: string }>("SELECT key, value, fetched_at FROM cache WHERE key LIKE ? ORDER BY fetched_at DESC", `${prefix.replace(/[\\%_]/g, "\\$&")}%`);
+  return rows.map((row) => ({ key: row.key, value: JSON.parse(row.value) as T, fetchedAt: row.fetched_at }));
 }
 
 /** Fetch with cache fallback: returns live data when possible, otherwise the last cached copy. */

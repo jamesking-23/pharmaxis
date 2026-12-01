@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
+import { router } from "expo-router";
 import { parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
@@ -81,6 +82,7 @@ export default function More() {
           </View>
         ))}
       </Card>
+      {canAnywhere("sales.view") ? <Card><Text style={s.title}>Sales</Text><Text style={s.small}>Transactions, receipts and permitted refund workflows.</Text><View style={{ marginTop: 10 }}><Button title="Sales history" onPress={() => router.push("/(tabs)/sales")} /></View></Card> : null}
       <Card>
         <Text style={s.title}>Pharmacy</Text>
         <Text style={s.small}>Each pharmacy's staff, stock and sales are kept separate. Create new pharmacies on the web app.</Text>

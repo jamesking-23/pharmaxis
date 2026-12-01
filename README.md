@@ -7,7 +7,7 @@ PharmAxis brings sales, batch inventory, purchasing, dispensing, finance, regula
 | Platform | Status |
 | --- | --- |
 | Web app (Next.js, installable PWA) with offline-first POS | Implemented, tested |
-| Android companion (Expo / React Native) | Implemented (foundation), JS bundle verified; device build not yet produced |
+| Android companion (Expo / React Native) | Core operational workflows implemented; physical-device validation pending |
 | Windows desktop (Tauri) | Deferred by decision — see `docs/ROADMAP.md` |
 
 ## Repository layout

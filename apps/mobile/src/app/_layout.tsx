@@ -17,6 +17,7 @@ export default function RootLayout() {
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="product/[id]" options={{ title: "Product" }} />
           <Stack.Screen name="purchase/[id]" options={{ title: "Purchase order" }} />
+          <Stack.Screen name="sale/[id]" options={{ title: "Sale details" }} />
         </Stack>
         <UpdatePrompt />
         </UpdateProvider>

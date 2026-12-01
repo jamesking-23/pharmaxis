@@ -2916,7 +2916,7 @@ isOneToOne: false
 { Args: { "p_branch": string,"p_id": string | null,"p_invoice_date": string | null,"p_invoice_number": string | null,"p_lines": Json,"p_notes": string | null,"p_po": string | null,"p_received_date": string,"p_supplier": string }; Returns: string
                            },
 "save_purchase_order":
-{ Args: { "p_branch": string,"p_expected_date": string,"p_id": string,"p_lines": Json,"p_notes": string,"p_supplier": string }; Returns: string
+{ Args: { "p_branch": string,"p_expected_date": string | null,"p_id": string | null,"p_lines": Json,"p_notes": string | null,"p_supplier": string }; Returns: string
                            },
 "set_batch_status":
 { Args: { "p_batch": string,"p_reason": string,"p_status": Database["public"]['Enums']["batch_status"] }; Returns: undefined
