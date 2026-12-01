@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
@@ -56,18 +56,17 @@ export default function Inventory() {
     return true;
   }), [rows, filter]);
   return (
-    <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 86 }}>
-      <Text style={[s.title, { marginBottom: 12 }]}>Inventory</Text>
+    <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 102 }}>
+      <Text style={[s.title, { fontSize: 20, marginBottom: 10 }]}>Inventory</Text>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <TextInput style={[s.input, { flex: 1 }]} placeholder="Search product, generic or SKU" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search inventory" returnKeyType="search" />
-        <Pressable accessibilityRole="button" accessibilityLabel="Scan a barcode" onPress={() => router.push("/(tabs)/scan")} style={{ width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.cardSolid, borderColor: colors.line, borderWidth: 1 }}><Text style={{ color: colors.accent, fontSize: 20 }}>⌁</Text></Pressable>
+        <TextInput style={[s.input, { flex: 1, minWidth: 0, height: 42, borderRadius: 24, paddingHorizontal: 14 }]} placeholder="Search products" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search inventory" returnKeyType="search" />
       </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 12 }}>
-        {FILTERS.map((f) => <Pressable key={f} onPress={() => setFilter(f)} accessibilityRole="button" accessibilityState={{ selected: filter === f }} style={{ paddingHorizontal: 12, minHeight: 44, justifyContent: "center", borderRadius: 22, backgroundColor: filter === f ? colors.accent : colors.cardSolid, borderColor: filter === f ? colors.accent : colors.line, borderWidth: 1 }}><Text style={{ color: filter === f ? colors.onAccent : colors.muted, fontWeight: "700", fontSize: 11 }}>{f}</Text></Pressable>)}
-      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 10 }}>
+        {FILTERS.map((f) => <Pressable key={f} onPress={() => setFilter(f)} accessibilityRole="button" accessibilityState={{ selected: filter === f }} style={{ paddingHorizontal: 13, minHeight: 32, justifyContent: "center", borderRadius: 18, backgroundColor: filter === f ? colors.accent : "transparent", borderColor: filter === f ? colors.accent : colors.line, borderWidth: 1 }}><Text style={{ color: filter === f ? colors.onAccent : colors.fg, fontWeight: "700", fontSize: 11 }}>{f === "Low stock" ? "Low" : f}</Text></Pressable>)}
+      </ScrollView>
       {meta && !meta.live ? <Banner text={`Offline · cached ${new Date(meta.fetchedAt).toLocaleString("en-GB")}. Quantities may be out of date.`} /> : null}
       {error ? <Banner text={error} tone="danger" /> : null}
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}><Text style={s.muted}>{visible.length} products · {branch?.name ?? "All branches"}</Text>{loading ? <ActivityIndicator size="small" color={colors.accent} /> : null}</View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}><Text style={[s.small, { marginTop: 0 }]}>{branch?.name ?? "All branches"}</Text>{loading ? <ActivityIndicator size="small" color={colors.accent} /> : null}</View>
       <FlatList
         data={visible}
         keyExtractor={(r) => `${r.product_id}:${r.branch_id}`}
@@ -80,13 +79,12 @@ export default function Inventory() {
           const expired = item.expired;
           const expiring = item.expiring;
           const tone = expired ? "danger" : low ? "warning" : "success";
-          return <Pressable accessibilityRole="button" accessibilityLabel={`${item.name}, ${item.qty_sellable} ${item.base_unit} sellable`} onPress={() => router.push(`/product/${item.product_id}`)}><Card style={{ paddingVertical: 12 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <View style={{ flex: 1 }}><Text style={{ fontWeight: "700", color: colors.fg, fontSize: 14 }}>{item.name}</Text><Text style={s.small}>{[item.sku, item.generic_name].filter(Boolean).join(" · ")}</Text></View>
-              <View style={{ alignItems: "flex-end", gap: 5 }}><Text style={{ fontWeight: "800", color: item.qty_sellable === 0 ? colors.danger : colors.fg, fontVariant: ["tabular-nums"] }}>{item.qty_sellable} {item.base_unit}</Text><Pill tone={expired ? "danger" : expiring || low ? "warning" : "success"}>{expired ? "Expired stock" : expiring ? "Expiring" : low ? "Low stock" : "Available"}</Pill></View>
+          return <Pressable accessibilityRole="button" accessibilityLabel={`${item.name}, ${item.qty_sellable} ${item.base_unit} sellable`} onPress={() => router.push(`/product/${item.product_id}`)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ fontWeight: "700", color: colors.fg, fontSize: 13 }}>{item.name}</Text><Text numberOfLines={1} style={[s.small, { marginTop: 1, fontSize: 10 }]}>{item.qty_sellable} sellable · {branchName.get(item.branch_id) ?? "Branch"}{item.next_expiry ? ` · exp ${item.next_expiry}` : ""}</Text></View>
+              <Pill tone={expired ? "danger" : expiring ? "warning" : low ? "warning" : "success"}>{expired ? "Expired" : expiring ? "Expiring" : low ? "Low stock" : "In stock"}</Pill>
             </View>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 10 }}><Text style={s.small}>{branchName.get(item.branch_id) ?? "Branch"} · {item.qty_restricted ? `${item.qty_restricted} restricted` : "Sellable stock"}</Text><Text style={s.small}>{item.next_expiry ? `Next expiry ${item.next_expiry}` : "No expiry recorded"}  ›</Text></View>
-          </Card></Pressable>;
+          </Pressable>;
         }}
       />
     </View>

@@ -16,25 +16,21 @@ export default function More() {
   const [busy, setBusy] = useState<string | null>(null);
   const [me, setMe] = useState<{ name: string; photo: string | null } | null>(null);
   const moduleLinks = [
-    { title: "Customers", detail: "Accounts, balances and patient records", path: "/customers", permission: "customers.view" as const, icon: "◉" },
-    { title: "Prescriptions", detail: "Review, verify and dispense prescriptions", path: "/prescriptions", permission: "patients.view" as const, icon: "Rx" },
-    { title: "Suppliers", detail: "Supplier accounts and purchasing history", path: "/suppliers", permission: "purchasing.view" as const, icon: "⇄" },
-    { title: "Finance", detail: "Journal, expenses and receivables", path: "/finance", permission: "finance.view" as const, icon: "¤" },
-    { title: "Reports", detail: "Operational and financial reports", path: "/reports", permission: "reports.view" as const, icon: "▥" },
-    { title: "Compliance", detail: "Registers, inspections and requirements", path: "/compliance", permission: "compliance.view" as const, icon: "✓" },
-    { title: "Branches", detail: "Locations, licence details and hours", path: "/branches", permission: "branches.manage" as const, icon: "⌖" },
-    { title: "Staff", detail: "Membership and invitations", path: "/staff", permission: "staff.view" as const, icon: "♙" },
-    { title: "Roles", detail: "Role definitions and permissions", path: "/roles", permission: "roles.manage" as const, icon: "⌘" },
-    { title: "Settings", detail: "Business rules, payments and daily reports", path: "/settings", permission: "settings.manage" as const, icon: "⚙" },
-    { title: "Devices", detail: "Registered terminals and sync allocation", path: "/devices", permission: "devices.manage" as const, icon: "▣" },
-  ].filter((item) => {
-    if (item.title === "Reports") return canAnywhere("reports.view") || canAnywhere("finance.view") || canAnywhere("inventory.view") || canAnywhere("inventory.view_costs");
-    if (item.title === "Branches") return canAnywhere("branches.manage") || branches.some((b) => can("dashboard.view", b.id));
-    if (item.title === "Staff") return canAnywhere("staff.view");
-    if (item.title === "Roles") return canAnywhere("roles.manage");
-    if (item.title === "Compliance") return canAnywhere("compliance.view") || canAnywhere("audit.view");
-    return branch ? can(item.permission, branch.id) : branches.some((b) => can(item.permission, b.id));
-  });
+    { title: "Customers & Rx", detail: "Customers and prescriptions", path: canAnywhere("customers.view") ? "/customers" : "/prescriptions", icon: "♙", visible: canAnywhere("customers.view") || canAnywhere("patients.view") },
+    { title: "Suppliers", detail: "Supplier accounts", path: "/suppliers", icon: "⇄", visible: canAnywhere("purchasing.view") },
+    { title: "Finance", detail: "Journal and receivables", path: "/finance", icon: "$", visible: canAnywhere("finance.view") },
+    { title: "Reports", detail: "Business reports", path: "/reports", icon: "▥", visible: canAnywhere("reports.view") || canAnywhere("finance.view") || canAnywhere("inventory.view") || canAnywhere("inventory.view_costs") },
+    { title: "Compliance", detail: "Registers and inspections", path: "/compliance", icon: "⬡", visible: canAnywhere("compliance.view") || canAnywhere("audit.view") },
+    { title: "Branches", detail: "Locations and licences", path: "/branches", icon: "⌂", visible: canAnywhere("branches.manage") || branches.some((b) => can("dashboard.view", b.id)) },
+    { title: "Staff & roles", detail: "Staff and permissions", path: canAnywhere("staff.view") ? "/staff" : "/roles", icon: "♙", visible: canAnywhere("staff.view") || canAnywhere("roles.manage") },
+    { title: "Alerts", detail: "Expiry and low stock", path: "/(tabs)/alerts", icon: "♧", visible: branches.some((b) => can("inventory.view", b.id)) },
+    { title: "Settings", detail: "Business rules and devices", path: canAnywhere("settings.manage") ? "/settings" : "/devices", icon: "⚙", visible: canAnywhere("settings.manage") || canAnywhere("devices.manage") },
+  ].filter((item) => item.visible);
+  const additionalModules = [
+    { title: "Prescriptions", path: "/prescriptions", visible: canAnywhere("customers.view") && canAnywhere("patients.view") },
+    { title: "Roles", path: "/roles", visible: canAnywhere("staff.view") && canAnywhere("roles.manage") },
+    { title: "Devices", path: "/devices", visible: canAnywhere("settings.manage") && canAnywhere("devices.manage") },
+  ].filter((item) => item.visible);
   useEffect(() => {
     const uid = session?.user.id;
     if (!uid) return;
@@ -70,7 +66,16 @@ export default function More() {
     await load();
   };
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 112, gap: 12 }}>
+      <Text style={[s.title, { fontSize: 20 }]}>More</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {moduleLinks.map((item) => <Pressable key={item.title} accessibilityRole="button" accessibilityLabel={`${item.title}: ${item.detail}`} onPress={() => router.push(item.path as never)} style={{ width: "31%", minHeight: 70, borderRadius: 16, backgroundColor: colors.cardSolid, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, paddingVertical: 8, gap: 4 }}>
+          <Text style={{ color: colors.accent, fontSize: 17, fontWeight: "700" }}>{item.icon}</Text>
+          <Text numberOfLines={2} style={{ color: colors.fg, fontSize: 9, lineHeight: 12, fontWeight: "700", textAlign: "center" }}>{item.title}</Text>
+        </Pressable>)}
+      </View>
+      <Text style={[s.small, { marginTop: 0 }]}>Customers, suppliers, finance, branches, permissions and more, one tap from here.</Text>
+      {additionalModules.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{additionalModules.map((item) => <Pressable key={item.title} accessibilityRole="button" onPress={() => router.push(item.path as never)} style={{ minHeight: 32, justifyContent: "center", paddingHorizontal: 11, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.cardSolid }}><Text style={{ color: colors.accent, fontSize: 10, fontWeight: "700" }}>{item.title}</Text></Pressable>)}</View> : null}
       {me ? (
         <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           {me.photo ? (
@@ -86,7 +91,6 @@ export default function More() {
           </View>
         </Card>
       ) : null}
-      <Card><Text style={s.title}>Pharmacy operations</Text><Text style={s.small}>Your role controls which modules and records are available.</Text>{moduleLinks.length === 0 ? <Empty text="No secondary modules are assigned to your role."/> : moduleLinks.map((item) => <Pressable key={item.path} accessibilityRole="button" onPress={() => router.push(item.path as never)} style={s.row}><View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: "rgba(78,227,164,0.12)", alignItems: "center", justifyContent: "center", marginRight: 11 }}><Text style={{ color: colors.accent, fontSize: 15, fontWeight: "800" }}>{item.icon}</Text></View><View style={{ flex: 1 }}><Text style={{ color: colors.fg, fontWeight: "700" }}>{item.title}</Text><Text style={s.small}>{item.detail}</Text></View><Text style={{ color: colors.accent, fontSize: 19 }}>›</Text></Pressable>)}</Card>
       <Card>
         <Text style={s.title}>Approvals</Text>
         <Text style={s.small}>Approvals require a connection and are checked on the server.</Text>
