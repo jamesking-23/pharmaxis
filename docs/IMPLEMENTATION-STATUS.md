@@ -70,7 +70,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 | --- | --- | --- |
 | Windows desktop build | ⬜ by decision | Deferred per updated strategy; PWA covers offline POS. See ROADMAP. |
 | Offline POS & sync tested | ✅ | DB 10-hour multi-device outage test; E2E offline + restart + sync with real service worker |
-| Android app builds and workflows tested | 🟡 | Typecheck + Android Hermes JS bundle (`expo export`) succeed; 2 unit tests; `expo prebuild` + release-signing plugin configured. APK and AAB built by the `Android release` GitHub Actions workflow and published as release `android-v0.1.0-build1` (debug-signed until upload-key secrets are added). No device/emulator tests yet |
+| Android app builds and workflows tested | 🟡 | Aurora operational and secondary screens implemented. Mobile typecheck, 15 tests and Android Hermes bundle export pass; physical-device/emulator and multi-size QA still pending. See Account 2 and Account 3 Android implementation notes. |
 
 ### Quality
 | Criterion | Status |
@@ -97,7 +97,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 | Compliance | ✅ | Legal requirements intentionally unverified |
 | Staff & branches | ✅ | |
 | Settings & devices | ✅ | Receipt logo not supported |
-| Android | 🟡 | Foundation screens; approvals; read-only cache |
+| Android | 🟡 | Aurora native operations and secondary modules; physical-device validation pending — see `ANDROID-OPERATIONS-IMPLEMENTATION.md` and `ANDROID-ACCOUNT-3-IMPLEMENTATION.md` |
 
 ## Bugs found and fixed during testing (examples)
 - Mobile navigation drawer hidden behind page content: it was rendered inside the sticky `backdrop-blur` topbar, which is a stacking context (z-30) and the containing block for `fixed` children, so the drawer was 64px tall. The existing `Sidebar` (`components/shell/sidebar.tsx`) now renders as the desktop rail at `lg+` and, below `lg`, as a fixed full-height drawer portalled to `<body>` at `z-[70]` with backdrop, Escape/outside-click/route-change/resize close, scroll lock, focus trap and safe-area padding. The topbar hamburger opens it via `openNavDrawer()`. `viewportFit: cover` set in the root layout.

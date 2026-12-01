@@ -18,6 +18,21 @@ export default function RootLayout() {
           <Stack.Screen name="product/[id]" options={{ title: "Product" }} />
           <Stack.Screen name="purchase/[id]" options={{ title: "Purchase order" }} />
           <Stack.Screen name="sale/[id]" options={{ title: "Sale details" }} />
+          <Stack.Screen name="customers" options={{ title: "Customers" }} />
+          <Stack.Screen name="customer/[id]" options={{ title: "Customer" }} />
+          <Stack.Screen name="prescriptions" options={{ title: "Prescriptions" }} />
+          <Stack.Screen name="prescription/[id]" options={{ title: "Prescription" }} />
+          <Stack.Screen name="suppliers" options={{ title: "Suppliers" }} />
+          <Stack.Screen name="supplier/[id]" options={{ title: "Supplier" }} />
+          <Stack.Screen name="finance" options={{ title: "Finance" }} />
+          <Stack.Screen name="reports" options={{ title: "Reports" }} />
+          <Stack.Screen name="receivables" options={{ title: "Receivables" }} />
+          <Stack.Screen name="compliance" options={{ title: "Compliance" }} />
+          <Stack.Screen name="branches" options={{ title: "Branches" }} />
+          <Stack.Screen name="staff" options={{ title: "Staff" }} />
+          <Stack.Screen name="roles" options={{ title: "Roles" }} />
+          <Stack.Screen name="settings" options={{ title: "Settings" }} />
+          <Stack.Screen name="devices" options={{ title: "Devices" }} />
         </Stack>
         <UpdatePrompt />
         </UpdateProvider>

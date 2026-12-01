@@ -15,6 +15,26 @@ export default function More() {
   const [pending, setPending] = useState<Pending[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [me, setMe] = useState<{ name: string; photo: string | null } | null>(null);
+  const moduleLinks = [
+    { title: "Customers", detail: "Accounts, balances and patient records", path: "/customers", permission: "customers.view" as const, icon: "◉" },
+    { title: "Prescriptions", detail: "Review, verify and dispense prescriptions", path: "/prescriptions", permission: "patients.view" as const, icon: "Rx" },
+    { title: "Suppliers", detail: "Supplier accounts and purchasing history", path: "/suppliers", permission: "purchasing.view" as const, icon: "⇄" },
+    { title: "Finance", detail: "Journal, expenses and receivables", path: "/finance", permission: "finance.view" as const, icon: "¤" },
+    { title: "Reports", detail: "Operational and financial reports", path: "/reports", permission: "reports.view" as const, icon: "▥" },
+    { title: "Compliance", detail: "Registers, inspections and requirements", path: "/compliance", permission: "compliance.view" as const, icon: "✓" },
+    { title: "Branches", detail: "Locations, licence details and hours", path: "/branches", permission: "branches.manage" as const, icon: "⌖" },
+    { title: "Staff", detail: "Membership and invitations", path: "/staff", permission: "staff.view" as const, icon: "♙" },
+    { title: "Roles", detail: "Role definitions and permissions", path: "/roles", permission: "roles.manage" as const, icon: "⌘" },
+    { title: "Settings", detail: "Business rules, payments and daily reports", path: "/settings", permission: "settings.manage" as const, icon: "⚙" },
+    { title: "Devices", detail: "Registered terminals and sync allocation", path: "/devices", permission: "devices.manage" as const, icon: "▣" },
+  ].filter((item) => {
+    if (item.title === "Reports") return canAnywhere("reports.view") || canAnywhere("finance.view") || canAnywhere("inventory.view") || canAnywhere("inventory.view_costs");
+    if (item.title === "Branches") return canAnywhere("branches.manage") || branches.some((b) => can("dashboard.view", b.id));
+    if (item.title === "Staff") return canAnywhere("staff.view");
+    if (item.title === "Roles") return canAnywhere("roles.manage");
+    if (item.title === "Compliance") return canAnywhere("compliance.view") || canAnywhere("audit.view");
+    return branch ? can(item.permission, branch.id) : branches.some((b) => can(item.permission, b.id));
+  });
   useEffect(() => {
     const uid = session?.user.id;
     if (!uid) return;
@@ -61,11 +81,12 @@ export default function More() {
             </View>
           )}
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "700", color: colors.ink }}>{me.name}</Text>
+            <Text style={{ fontWeight: "700", color: colors.fg }}>{me.name}</Text>
             <Text style={s.small}>{org?.name}</Text>
           </View>
         </Card>
       ) : null}
+      <Card><Text style={s.title}>Pharmacy operations</Text><Text style={s.small}>Your role controls which modules and records are available.</Text>{moduleLinks.length === 0 ? <Empty text="No secondary modules are assigned to your role."/> : moduleLinks.map((item) => <Pressable key={item.path} accessibilityRole="button" onPress={() => router.push(item.path as never)} style={s.row}><View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: "rgba(78,227,164,0.12)", alignItems: "center", justifyContent: "center", marginRight: 11 }}><Text style={{ color: colors.accent, fontSize: 15, fontWeight: "800" }}>{item.icon}</Text></View><View style={{ flex: 1 }}><Text style={{ color: colors.fg, fontWeight: "700" }}>{item.title}</Text><Text style={s.small}>{item.detail}</Text></View><Text style={{ color: colors.accent, fontSize: 19 }}>›</Text></Pressable>)}</Card>
       <Card>
         <Text style={s.title}>Approvals</Text>
         <Text style={s.small}>Approvals require a connection and are checked on the server.</Text>
@@ -88,7 +109,7 @@ export default function More() {
         <Text style={s.small}>Each pharmacy's staff, stock and sales are kept separate. Create new pharmacies on the web app.</Text>
         {orgs.map((o) => (
           <Pressable key={o.id} onPress={() => o.id !== org?.id && setOrg(o)} style={s.row} accessibilityRole="radio" accessibilityState={{ checked: o.id === org?.id }}>
-            <Text style={{ flex: 1, color: o.id === org?.id ? colors.teal : colors.ink, fontWeight: o.id === org?.id ? "600" : "400" }}>{o.name}</Text>
+            <Text style={{ flex: 1, color: o.id === org?.id ? colors.accent : colors.fg, fontWeight: o.id === org?.id ? "600" : "400" }}>{o.name}</Text>
             {o.id === org?.id ? <Text style={{ color: colors.teal, fontWeight: "700" }}>✓</Text> : null}
           </Pressable>
         ))}
@@ -96,10 +117,10 @@ export default function More() {
       <Card>
         <Text style={s.title}>Branch</Text>
         {can("dashboard.view") && branches.length > 1 ? (
-          <Pressable onPress={() => setBranch(null)} style={s.row}><Text style={{ color: branch ? colors.ink : colors.teal, fontWeight: branch ? "400" : "600" }}>All branches</Text></Pressable>
+          <Pressable onPress={() => setBranch(null)} style={s.row}><Text style={{ color: branch ? colors.fg : colors.accent, fontWeight: branch ? "400" : "600" }}>All branches</Text></Pressable>
         ) : null}
         {branches.map((b) => (
-          <Pressable key={b.id} onPress={() => setBranch(b)} style={s.row}><Text style={{ color: branch?.id === b.id ? colors.teal : colors.ink, fontWeight: branch?.id === b.id ? "600" : "400" }}>{b.name}</Text><Text style={s.small}>{b.code}</Text></Pressable>
+          <Pressable key={b.id} onPress={() => setBranch(b)} style={s.row}><Text style={{ color: branch?.id === b.id ? colors.accent : colors.fg, fontWeight: branch?.id === b.id ? "600" : "400" }}>{b.name}</Text><Text style={s.small}>{b.code}</Text></Pressable>
         ))}
       </Card>
       <UpdatesCard />
