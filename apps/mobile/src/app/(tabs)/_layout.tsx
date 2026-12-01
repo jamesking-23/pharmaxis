@@ -25,7 +25,7 @@ function Header({ title }: { title: string }) {
           if (branches.length === 1) return;
           const current = branch ? branches.findIndex((b) => b.id === branch.id) : -1;
           setBranch(branches[(current + 1) % branches.length] ?? null);
-        }} style={{ minHeight: 42, maxWidth: "58%", borderRadius: radius.pill, paddingHorizontal: 12, justifyContent: "center", backgroundColor: colors.cardSolid, borderWidth: 1, borderColor: colors.line }}>
+        }} style={{ minHeight: 44, maxWidth: "58%", borderRadius: radius.pill, paddingHorizontal: 12, justifyContent: "center", backgroundColor: colors.cardSolid, borderWidth: 1, borderColor: colors.line }}>
           <Text numberOfLines={1} style={{ color: colors.fg, fontSize: 12, fontWeight: "700" }}>{branchLabel} {branches.length > 1 ? "⌄" : ""}</Text>
         </Pressable>
         <View style={{ flex: 1, alignItems: "center" }}><Pill tone={online ? "success" : "warning"}>{online ? "● Online" : "● Offline"}</Pill></View>
@@ -56,10 +56,12 @@ export default function TabsLayout() {
       tabBarLabelStyle: { fontSize: 10, fontWeight: "700" },
     })}>
       <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("⌂") }} />
+      <Tabs.Screen name="pos" options={{ title: "POS", tabBarIcon: icon("＋") }} />
       <Tabs.Screen name="inventory" options={{ title: "Inventory", tabBarIcon: icon("▤") }} />
-      <Tabs.Screen name="scan" options={{ title: "Scan", tabBarIcon: icon("⌁") }} />
-      <Tabs.Screen name="alerts" options={{ title: "Alerts", tabBarIcon: icon("!") }} />
+      <Tabs.Screen name="orders" options={{ title: "Orders", tabBarIcon: icon("▣") }} />
       <Tabs.Screen name="more" options={{ title: "More", tabBarIcon: icon("≡") }} />
+      <Tabs.Screen name="scan" options={{ href: null }} />
+      <Tabs.Screen name="alerts" options={{ href: null }} />
     </Tabs>
   );
 }

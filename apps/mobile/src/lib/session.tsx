@@ -15,7 +15,7 @@ interface Ctx {
   branches: Branch[];
   branch: Branch | null;
   grants: PermissionGrant[];
-  can: (p: Permission) => boolean;
+  can: (p: Permission, branchId?: string | null) => boolean;
   canAnywhere: (p: Permission) => boolean;
   setBranch: (b: Branch | null) => void;
   setOrg: (o: Org) => void;
@@ -93,7 +93,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(
     () => ({
       ready, session, orgs, org, branches, branch, grants,
-      can: (p) => hasPermission(grants, p, branch?.id ?? null),
+      can: (p, branchId = branch?.id ?? null) => hasPermission(grants, p, branchId),
       canAnywhere: (p) => hasPermissionAnywhere(grants, p),
       setBranch: setBranchState,
       setOrg: (o) => {

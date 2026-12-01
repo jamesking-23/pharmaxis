@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Keyboard, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import * as Haptics from "expo-haptics";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { ScanGuard } from "@/lib/scan-guard";
@@ -22,18 +22,19 @@ type Status =
   | { kind: "not-found"; code: string }
   | { kind: "error"; code: string; message: string };
 
-async function findProduct(orgId: string, code: string): Promise<{ id: string } | null> {
-  const byBarcode = await supabase.from("product_barcodes").select("product_id").eq("org_id", orgId).eq("barcode", code).maybeSingle();
+async function findProduct(orgId: string, code: string): Promise<{ id: string; unitId: string | null } | null> {
+  const byBarcode = await supabase.from("product_barcodes").select("product_id, unit_id").eq("org_id", orgId).eq("barcode", code).maybeSingle();
   if (byBarcode.error) throw byBarcode.error;
-  if (byBarcode.data) return { id: byBarcode.data.product_id };
+  if (byBarcode.data) return { id: byBarcode.data.product_id, unitId: byBarcode.data.unit_id };
   // Manual entry may be a SKU rather than a barcode.
   const bySku = await supabase.from("products").select("id").eq("org_id", orgId).ilike("sku", code).maybeSingle();
   if (bySku.error) throw bySku.error;
-  return bySku.data ? { id: bySku.data.id } : null;
+  return bySku.data ? { id: bySku.data.id, unitId: null } : null;
 }
 
 export default function Scan() {
   const { org } = useSession();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [focused, setFocused] = useState(false);
   const [ready, setReady] = useState(false);
@@ -100,7 +101,8 @@ export default function Scan() {
         const product = await findProduct(org.id, code);
         if (product) {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          router.push(`/product/${product.id}`);
+          if (mode === "pos") router.replace({ pathname: "/(tabs)/pos", params: { barcode: code, unitId: product.unitId ?? "" } });
+          else router.push(`/product/${product.id}`);
         } else {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
           setStatus({ kind: "not-found", code });
@@ -110,7 +112,7 @@ export default function Scan() {
         setStatus({ kind: "error", code, message: "Couldn't look this up — check your internet connection and try again." });
       }
     },
-    [org, guard],
+    [org, guard, mode],
   );
 
   const onBarcode = useCallback(
@@ -145,7 +147,7 @@ export default function Scan() {
   if (!permission.granted) {
     const blocked = !permission.canAskAgain;
     return (
-      <View style={{ flex: 1, padding: 24, justifyContent: "center", gap: 12, backgroundColor: colors.cloud }}>
+      <View style={{ flex: 1, padding: 24, justifyContent: "center", gap: 12, backgroundColor: colors.bg }}>
         <Text style={s.title}>Camera access needed</Text>
         <Text style={s.muted}>
           PharmAxis uses the camera only to read product barcodes. Nothing is recorded or uploaded.
@@ -270,7 +272,7 @@ function Corner({ color, style }: { color: string; style: object }) {
 
 function ControlButton({ label, active, onPress, accessibilityLabel }: { label: string; active?: boolean; onPress: () => void; accessibilityLabel: string }) {
   return (
-    <Pressable onPress={onPress} style={[styles.control, active && { backgroundColor: "#fff" }]} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected: !!active }} hitSlop={6}>
+    <Pressable onPress={onPress} style={[styles.control, active && { backgroundColor: colors.accent }]} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected: !!active }} hitSlop={6}>
       <Text style={[styles.controlText, active && { color: colors.navy }]}>{label}</Text>
     </Pressable>
   );
@@ -280,7 +282,7 @@ function ManualEntry({ open, value, onChange, onClose, onSubmit }: { open: boole
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }} onPress={onClose} accessibilityLabel="Close" />
-      <View style={{ backgroundColor: colors.white, padding: 20, gap: 12, borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+      <View style={{ backgroundColor: colors.cardSolid, padding: 20, gap: 12, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderColor: colors.line }}>
         <Text style={s.title}>Enter code</Text>
         <TextInput
           style={[s.input, { fontFamily: "monospace", fontSize: 18 }]}
@@ -307,15 +309,15 @@ const styles = StyleSheet.create({
   instruction: { color: "#fff", fontSize: 16, fontWeight: "600", textAlign: "center" },
   hint: { color: "rgba(255,255,255,0.75)", fontSize: 13, marginTop: 6, textAlign: "center" },
   topBar: { position: "absolute", top: 16, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  control: { backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" },
+  control: { backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 22, minHeight: 44, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" },
   controlText: { color: "#fff", fontWeight: "600" },
   zoomGroup: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 20, paddingHorizontal: 6, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" },
   zoomBtn: { paddingHorizontal: 10, paddingVertical: 6 },
   zoomText: { color: "#fff", fontSize: 22, fontWeight: "600" },
-  sheet: { position: "absolute", left: 12, right: 12, bottom: 16, backgroundColor: colors.white, borderRadius: 14, padding: 16, gap: 10 },
-  sheetTitle: { fontSize: 16, fontWeight: "700", color: colors.navy },
+  sheet: { position: "absolute", left: 12, right: 12, bottom: 16, backgroundColor: colors.cardSolid, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 10 },
+  sheetTitle: { fontSize: 16, fontWeight: "700", color: colors.fg },
   sheetBody: { fontSize: 14, color: colors.muted, lineHeight: 20 },
   row: { flexDirection: "row", gap: 10 },
   manualLink: { paddingVertical: 4, alignItems: "center" },
-  manualText: { color: colors.teal, fontWeight: "600", fontSize: 15 },
+  manualText: { color: colors.accent, fontWeight: "600", fontSize: 15 },
 });

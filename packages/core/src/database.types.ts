@@ -2913,7 +2913,7 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: undefined
                            },
 "save_goods_receipt":
-{ Args: { "p_branch": string,"p_id": string,"p_invoice_date": string,"p_invoice_number": string,"p_lines": Json,"p_notes": string,"p_po": string,"p_received_date": string,"p_supplier": string }; Returns: string
+{ Args: { "p_branch": string,"p_id": string | null,"p_invoice_date": string | null,"p_invoice_number": string | null,"p_lines": Json,"p_notes": string | null,"p_po": string | null,"p_received_date": string,"p_supplier": string }; Returns: string
                            },
 "save_purchase_order":
 { Args: { "p_branch": string,"p_expected_date": string,"p_id": string,"p_lines": Json,"p_notes": string,"p_supplier": string }; Returns: string
