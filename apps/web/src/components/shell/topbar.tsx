@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Bell, Building2, Check, ChevronDown, LogOut, Menu, Plus, Search, Settings2, Store, User, Wifi, WifiOff } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { getBrowserSupabase } from "@/lib/supabase/client";
-import { selectBranch, selectOrganisation, signOut } from "@/app/(app)/shell-actions";
+import { getOperationalAlerts, selectBranch, selectOrganisation, signOut } from "@/app/(app)/shell-actions";
 import { openNavDrawer, useNavDrawerOpen } from "./sidebar";
 import { Logo } from "./logo";
 import { Avatar } from "@/components/ui/avatar";
@@ -24,7 +24,6 @@ interface Props {
   branches: { id: string; name: string; code: string }[];
   branchId: string | null;
   allowAllBranches: boolean;
-  alerts: Alert[];
 }
 
 function useClickOutside(ref: React.RefObject<HTMLElement | null>, onOutside: () => void) {
@@ -53,10 +52,30 @@ function Dropdown({ trigger, children, align = "right" }: { trigger: (open: bool
   );
 }
 
-export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches, alerts }: Props) {
+export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches }: Props) {
   const [pending, start] = useTransition();
   const [online, setOnline] = useState(true);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [alertsStatus, setAlertsStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [alertsReload, setAlertsReload] = useState(0);
   const drawerOpen = useNavDrawerOpen();
+  useEffect(() => {
+    let current = true;
+    setAlerts([]);
+    setAlertsStatus("loading");
+    void getOperationalAlerts().then((result) => {
+      if (!current) return;
+      if (result.ok) {
+        setAlerts(result.alerts);
+        setAlertsStatus("ready");
+      } else {
+        setAlertsStatus("error");
+      }
+    }).catch(() => {
+      if (current) setAlertsStatus("error");
+    });
+    return () => { current = false; };
+  }, [orgId, branchId, alertsReload]);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
     update();
@@ -160,7 +179,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
         </span>
         <Dropdown
           trigger={() => (
-            <span className="relative rounded-md p-2 text-ink-2 hover:bg-cloud" aria-label={`${totalAlerts} alerts`}>
+              <span className="relative rounded-md p-2 text-ink-2 hover:bg-cloud" aria-label={alertsStatus === "loading" ? "Loading operational alerts" : `${totalAlerts} alerts`}>
               <Bell className="size-[1.125rem]" />
               {totalAlerts > 0 && <span className="absolute right-1 top-1 flex min-w-4 items-center justify-center rounded-full bg-danger-600 px-1 text-[0.625rem] font-semibold leading-4 text-white">{totalAlerts > 99 ? "99+" : totalAlerts}</span>}
             </span>
@@ -169,7 +188,14 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
           {(close) => (
             <div className="w-72 max-w-full">
               <p className="eyebrow border-b border-line px-3 py-2.5">Operational alerts</p>
-              {alerts.filter((a) => a.count > 0).length === 0 ? (
+              {alertsStatus === "loading" ? (
+                <p role="status" className="px-3 py-6 text-center text-sm text-muted">Loading operational alerts…</p>
+              ) : alertsStatus === "error" ? (
+                <div className="px-3 py-5 text-center text-sm text-muted">
+                  <p>Operational alerts could not be loaded.</p>
+                  <button type="button" className="mt-2 font-semibold text-brand-700 hover:underline" onClick={() => setAlertsReload((n) => n + 1)}>Try again</button>
+                </div>
+              ) : alerts.filter((a) => a.count > 0).length === 0 ? (
                 <p className="px-3 py-6 text-center text-sm text-muted">No alerts. Everything is in order.</p>
               ) : (
                 alerts

@@ -62,13 +62,12 @@ export const getContext = cache(async (): Promise<AppContext | null> => {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  let avatarUrl: string | null = null;
-  if (profile?.avatar_path) {
-    const { data: signed } = await supabase.storage.from("avatars").createSignedUrl(profile.avatar_path, 3600);
-    avatarUrl = signed?.signedUrl ?? null;
-  }
-  const user = { id: auth.user.id, email: auth.user.email ?? profile?.email ?? "", fullName: profile?.full_name || auth.user.email || "", avatarUrl };
+  const user = { id: auth.user.id, email: auth.user.email ?? profile?.email ?? "", fullName: profile?.full_name || auth.user.email || "", avatarUrl: null as string | null };
   if (orgs.length === 0) {
+    if (profile?.avatar_path) {
+      const { data: signed } = await supabase.storage.from("avatars").createSignedUrl(profile.avatar_path, 3600);
+      user.avatarUrl = signed?.signedUrl ?? null;
+    }
     return { user, orgs, org: null as unknown as OrgSummary, branches: [], branch: null, workingBranch: null, grants: [], isOwner: false, can: () => false, canAnywhere: () => false };
   }
 
@@ -76,10 +75,16 @@ export const getContext = cache(async (): Promise<AppContext | null> => {
   const wantedOrg = cookieStore.get(ORG_COOKIE)?.value ?? profile?.default_org_id;
   const org = orgs.find((o) => o.id === wantedOrg) ?? orgs[0]!;
 
-  const [{ data: grantRows }, { data: branchRows }] = await Promise.all([
+  const [permissionResult, branchResult, avatarResult] = await Promise.all([
     supabase.rpc("my_permissions", { p_org: org.id }),
     supabase.from("branches").select("id, name, code, status").eq("org_id", org.id).order("name"),
+    profile?.avatar_path
+      ? supabase.storage.from("avatars").createSignedUrl(profile.avatar_path, 3600)
+      : Promise.resolve({ data: null }),
   ]);
+  const grantRows = permissionResult.data;
+  const branchRows = branchResult.data;
+  user.avatarUrl = avatarResult.data?.signedUrl ?? null;
   const grants: PermissionGrant[] = (grantRows ?? []).map((g) => ({ permission_code: g.permission_code, branch_id: g.branch_id }));
   const orgWide = org.is_owner || grants.some((g) => g.branch_id === null);
   const grantedBranches = new Set(grants.map((g) => g.branch_id).filter(Boolean) as string[]);
