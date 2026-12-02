@@ -38,6 +38,10 @@ export default function RootLayout() {
           <Stack.Screen name="settings" options={{ title: "Settings" }} />
           <Stack.Screen name="devices" options={{ title: "Devices" }} />
           <Stack.Screen name="approvals" options={{ title: "Approvals" }} />
+          <Stack.Screen name="scan" options={{ title: "Scan barcode" }} />
+          <Stack.Screen name="orders" options={{ title: "Purchase Orders" }} />
+          <Stack.Screen name="alerts" options={{ title: "Expiry & stock alerts" }} />
+          <Stack.Screen name="sales" options={{ title: "Sales history" }} />
           <Stack.Screen name="stocktakes" options={{ title: "Stocktake" }} />
           <Stack.Screen name="cash" options={{ title: "Cash & Till" }} />
         </Stack>

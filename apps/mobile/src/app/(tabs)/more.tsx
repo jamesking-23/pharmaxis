@@ -19,10 +19,10 @@ export default function Others() {
   const [me, setMe] = useState<{ name: string; photo: string | null } | null>(null);
   const inventoryAnywhere = branches.some((b) => can("inventory.view", b.id));
   const tiles: Tile[] = [
-    { title: "Purchase Orders", icon: "truck", path: "/(tabs)/orders", badge: att.purchaseOrders, visible: canAnywhere("purchasing.view") },
+    { title: "Purchase Orders", icon: "truck", path: "/orders", badge: att.purchaseOrders, visible: canAnywhere("purchasing.view") },
     { title: "Suppliers", icon: "factory", path: "/suppliers", visible: canAnywhere("purchasing.view") || canAnywhere("suppliers.manage") },
     { title: "Stocktake", icon: "clipboard", path: "/stocktakes", visible: inventoryAnywhere || canAnywhere("inventory.stocktake") },
-    { title: "Expiry Alerts", icon: "bell", path: "/(tabs)/alerts", badge: att.alerts, visible: inventoryAnywhere },
+    { title: "Expiry Alerts", icon: "bell", path: "/alerts", badge: att.alerts, visible: inventoryAnywhere },
     { title: "Sales Reports", icon: "chart", path: "/reports", visible: canAnywhere("reports.view") || canAnywhere("finance.view") },
     { title: "Approvals", icon: "checkCircle", path: "/approvals", badge: att.approvals, visible: canAnywhere("inventory.approve_adjustment") || canAnywhere("purchasing.approve_po") },
     { title: "Customers & Rx", icon: "users", path: canAnywhere("customers.view") ? "/customers" : "/prescriptions", visible: canAnywhere("customers.view") || canAnywhere("patients.view") },
@@ -30,7 +30,7 @@ export default function Others() {
     { title: "Settings", icon: "settings", path: canAnywhere("settings.manage") ? "/settings" : "/devices", visible: canAnywhere("settings.manage") || canAnywhere("devices.manage") },
   ];
   const more = [
-    { title: "Sales history", icon: "receipt" as IconName, path: "/(tabs)/sales", visible: canAnywhere("sales.view") },
+    { title: "Sales history", icon: "receipt" as IconName, path: "/sales", visible: canAnywhere("sales.view") },
     { title: "Finance", icon: "cash" as IconName, path: "/finance", visible: canAnywhere("finance.view") },
     { title: "Receivables", icon: "doc" as IconName, path: "/receivables", visible: canAnywhere("finance.view") || canAnywhere("customers.view") },
     { title: "Prescriptions", icon: "pill" as IconName, path: "/prescriptions", visible: canAnywhere("customers.view") && canAnywhere("patients.view") },

@@ -54,7 +54,7 @@ function PillTabBar({ state, navigation }: TabBarProps) {
   const { alerts, approvals } = useAttention();
   const current = state.routes[state.index]?.name;
   // Hidden routes (Purchase Orders, Sales, Scan, Alerts) belong to Others.
-  const active = NAV.some((n) => n.name === current) ? current : current === "scan" ? "pos" : "more";
+  const active = NAV.some((n) => n.name === current) ? current : "index";
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: Math.max(insets.bottom, 10) + 4, alignItems: "center" }}>
       <View accessibilityRole="tablist" style={{ flexDirection: "row", alignItems: "center", gap: 6, padding: 6, borderRadius: radius.pill, backgroundColor: colors.navBg, borderWidth: 1, borderColor: colors.line, elevation: 10, shadowColor: "#0C3F2D", shadowOpacity: 0.16, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>
@@ -124,7 +124,7 @@ function Header({ routeName }: { routeName: string }) {
           <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.fg, fontSize: 20, fontWeight: "600", letterSpacing: -0.2 }}>{title} · {branchLabel}</Text>
           {branches.length > 1 ? <Icon name="down" size={18} color={colors.fg} /> : null}
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={alerts ? `Alerts, ${alerts} need attention` : "Alerts"} onPress={() => router.push("/(tabs)/alerts")} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={alerts ? `Alerts, ${alerts} need attention` : "Alerts"} onPress={() => router.push("/alerts")} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" }}>
           <Icon name="bell" color={colors.onAccentSoft} size={21} />
           {alerts > 0 ? <View style={{ position: "absolute", right: -2, bottom: -2, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.bg, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontSize: 10, fontWeight: "800" }}>{alerts > 99 ? "99+" : alerts}</Text></View> : null}
         </Pressable>
@@ -154,10 +154,6 @@ export default function TabsLayout() {
         <Tabs.Screen name="pos" options={{ title: "Sell" }} />
         <Tabs.Screen name="inventory" options={{ title: "Inventory" }} />
         <Tabs.Screen name="more" options={{ title: "Others" }} />
-        <Tabs.Screen name="orders" options={{ title: "Purchase Orders", href: null }} />
-        <Tabs.Screen name="sales" options={{ title: "Sales", href: null }} />
-        <Tabs.Screen name="scan" options={{ title: "Scan", href: null }} />
-        <Tabs.Screen name="alerts" options={{ title: "Expiry Alerts", href: null }} />
       </Tabs>
     </AttentionProvider>
   );

@@ -111,7 +111,7 @@ export default function NewProduct() {
             <Label>Barcode</Label>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <TextInput style={[s.input, { flex: 1, fontFamily: "monospace" }]} value={barcode} onChangeText={setBarcode} placeholder="Scan or type" placeholderTextColor={colors.muted} keyboardType="number-pad" accessibilityLabel="Barcode" />
-              <Pressable accessibilityRole="button" accessibilityLabel="Scan barcode" onPress={() => router.push("/(tabs)/scan?mode=capture")} style={{ width: 52, height: 52, borderRadius: radius.sm, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Scan barcode" onPress={() => router.push("/scan?mode=capture")} style={{ width: 52, height: 52, borderRadius: radius.sm, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}>
                 <Icon name="scan" color={colors.onAccentSoft} size={24} />
               </Pressable>
             </View>

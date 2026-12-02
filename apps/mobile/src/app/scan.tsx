@@ -107,7 +107,7 @@ export default function Scan() {
         const product = await findProduct(org.id, code);
         if (product) {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          if (mode === "pos") router.replace({ pathname: "/(tabs)/pos", params: { barcode: code, unitId: product.unitId ?? "" } });
+          if (mode === "pos") router.navigate({ pathname: "/(tabs)/pos", params: { barcode: code, unitId: product.unitId ?? "" } });
           else router.push(`/product/${product.id}`);
         } else {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);

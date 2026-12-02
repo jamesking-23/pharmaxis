@@ -69,11 +69,11 @@ export default function Home() {
   const initials = ((session?.user.user_metadata?.full_name as string | undefined) || session?.user.email || "?").split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
   const canSell = can("sales.create", branch?.id ?? null);
   const chips: { title: string; icon: IconName; onPress: () => void; allowed: boolean }[] = [
-    { title: "Scan", icon: "scan" as IconName, onPress: () => router.push("/(tabs)/scan"), allowed: canSell || can("inventory.view", branch?.id ?? null) },
-    { title: "Receive", icon: "truck" as IconName, onPress: () => router.push("/(tabs)/orders"), allowed: can("purchasing.view", branch?.id ?? null) },
-    { title: "Low stock", icon: "box" as IconName, onPress: () => router.push("/(tabs)/alerts"), allowed: can("inventory.view", branch?.id ?? null) },
+    { title: "Scan", icon: "scan" as IconName, onPress: () => router.push("/scan"), allowed: canSell || can("inventory.view", branch?.id ?? null) },
+    { title: "Receive", icon: "truck" as IconName, onPress: () => router.push("/orders"), allowed: can("purchasing.view", branch?.id ?? null) },
+    { title: "Low stock", icon: "box" as IconName, onPress: () => router.push("/alerts"), allowed: can("inventory.view", branch?.id ?? null) },
     { title: "Reports", icon: "chart" as IconName, onPress: () => router.push("/reports"), allowed: can("reports.view", branch?.id ?? null) || can("finance.view", branch?.id ?? null) },
-    { title: att.alerts ? `Alerts ${att.alerts}` : "Alerts", icon: "bell" as IconName, onPress: () => router.push("/(tabs)/alerts"), allowed: can("inventory.view", branch?.id ?? null) },
+    { title: att.alerts ? `Alerts ${att.alerts}` : "Alerts", icon: "bell" as IconName, onPress: () => router.push("/alerts"), allowed: can("inventory.view", branch?.id ?? null) },
   ].filter((c) => c.allowed);
   const kpis = [
     { label: "Transactions", value: today ? String(today.transactions) : "—", icon: "receipt" as IconName },
@@ -125,7 +125,7 @@ export default function Home() {
 
         <View style={{ gap: 4 }}>
           <Text style={{ color: colors.fg, fontSize: 16, fontWeight: "600", marginBottom: 4 }}>Expiry and stock</Text>
-          {alerts.length ? alerts.map((item) => <Pressable key={item.label} accessibilityRole="button" onPress={() => router.push("/(tabs)/alerts")} style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, marginBottom: 6 }}>
+          {alerts.length ? alerts.map((item) => <Pressable key={item.label} accessibilityRole="button" onPress={() => router.push("/alerts")} style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, marginBottom: 6 }}>
             <Icon name={item.tone === "danger" ? "alert" : "clock"} color={item.tone === "danger" ? colors.danger : colors.warning} size={20} />
             <Text style={{ flex: 1, color: colors.fg, fontSize: 15 }}>{item.label}</Text>
             <Pill tone={item.tone}>{item.count} {item.count === 1 ? "item" : "items"}</Pill>
