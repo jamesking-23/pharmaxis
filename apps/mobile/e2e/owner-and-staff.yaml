@@ -6,8 +6,11 @@ appId: com.pharmaxis.app
     clearState: true
     permissions:
       camera: allow
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 00-launched
 - extendedWaitUntil:
-    visible: "Run smarter. Control better. Grow stronger."
+    visible: "Email & password"
     timeout: 90000
 - takeScreenshot: 01-sign-in
 

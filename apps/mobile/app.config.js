@@ -26,7 +26,8 @@ module.exports = ({ config }) => {
       ...config.extra,
       buildNumber: versionCode,
       signing: process.env.PHARMAXIS_SIGNING || "debug-key",
-      updateFeedUrl: "https://api.github.com/repos/jamesking-23/pharmaxis/releases?per_page=30",
+      // The emulator test build must not offer itself an "update" from the published releases.
+      ...(e2e ? {} : { updateFeedUrl: "https://api.github.com/repos/jamesking-23/pharmaxis/releases?per_page=30" }),
       releasesPageUrl: "https://github.com/jamesking-23/pharmaxis/releases",
     },
   };
