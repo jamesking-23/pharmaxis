@@ -106,7 +106,7 @@ export async function updatePassword(_: ActionState, formData: FormData): Promis
   return { ok: true, message: "Password updated.", redirectTo: "/dashboard" };
 }
 
-/** Staff login: <name>@pharmaxis.com (or just <name>) + 6-digit PIN, verified by the staff-auth function. */
+/** Staff login: <name>@pharmaxis.ug (or just <name>) + 6-digit PIN, verified by the staff-auth function. */
 export async function signInStaff(_: ActionState, formData: FormData): Promise<ActionState> {
   const login = String(formData.get("login") ?? "");
   const pin = String(formData.get("pin") ?? "");

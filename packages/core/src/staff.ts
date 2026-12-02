@@ -3,7 +3,7 @@
  * Mirrors app.staff_email_domain(), app.staff_login_email() and app.assert_valid_pin() in
  * supabase/migrations/20261202000014_staff_system_accounts.sql — the database is the authority.
  */
-export const STAFF_EMAIL_DOMAIN = "pharmaxis.com";
+export const STAFF_EMAIL_DOMAIN = "pharmaxis.ug";
 export const STAFF_PIN_LENGTH = 6;
 
 /** Web: sign out after this long without activity. */
@@ -37,7 +37,7 @@ export function loginNameError(name: string): string | null {
 
 export const staffEmail = (name: string) => `${name}@${STAFF_EMAIL_DOMAIN}`;
 
-/** Accepts "tracy" or "tracy@pharmaxis.com" and returns the full login email (or null). */
+/** Accepts "tracy" or "tracy@pharmaxis.ug" and returns the full login email (or null). */
 export function toStaffEmail(input: string): string | null {
   const v = input.trim().toLowerCase();
   const name = v.includes("@") ? (v.endsWith(`@${STAFF_EMAIL_DOMAIN}`) ? v.slice(0, -STAFF_EMAIL_DOMAIN.length - 1) : null) : v;

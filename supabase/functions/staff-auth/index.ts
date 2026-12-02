@@ -1,4 +1,4 @@
-// Supabase Edge Function: staff system logins (<name>@pharmaxis.com + 6-digit PIN).
+// Supabase Edge Function: staff system logins (<name>@pharmaxis.ug + 6-digit PIN).
 //
 // POST { action: "login", email, pin }
 //   Public (no user JWT). Verifies the PIN in the database (verify_staff_pin: bcrypt, 5-try lockout,
@@ -15,7 +15,15 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+// Legacy anon key where available; otherwise the project's publishable key.
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? (() => {
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}") as Record<string, string>;
+    return keys.default ?? Object.values(keys)[0] ?? "";
+  } catch {
+    return "";
+  }
+})();
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });

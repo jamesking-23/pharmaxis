@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
   BarChart3,
@@ -150,20 +150,31 @@ export function Sidebar({ items, orgName }: { items: VisibleNavItem[]; orgName: 
     } catch {}
     window.dispatchEvent(new Event("px-sidebar"));
   };
+  // When collapsed, the rail expands over the page while hovered, focused or tapped (no layout shift).
+  const [peek, setPeek] = useState(false);
+  const expanded = !collapsed || peek;
   return (
     <>
       {/* Desktop (lg and up): the permanent rail in the normal layout flow. */}
-      <aside className={cn("no-print sticky top-0 hidden h-dvh shrink-0 flex-col transition-[width] duration-200 lg:flex", ASIDE_BG, collapsed ? "w-16" : "w-60")} aria-label="Main navigation">
-        <SidebarContent
-          items={items}
-          orgName={orgName}
-          collapsed={collapsed}
-          footer={
-            <button onClick={toggle} className="flex h-10 shrink-0 items-center justify-center gap-2 border-t border-gold-500/15 text-xs text-ivory/50 transition-colors hover:text-gold-300" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
-              {collapsed ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" /> Collapse</>}
-            </button>
-          }
-        />
+      <aside className={cn("no-print sticky top-0 z-40 hidden h-dvh shrink-0 lg:block transition-[width] duration-200", collapsed ? "w-16" : "w-60")} aria-label="Main navigation"
+        onMouseEnter={() => collapsed && setPeek(true)}
+        onMouseLeave={() => setPeek(false)}
+        onFocus={() => collapsed && setPeek(true)}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPeek(false); }}
+        onPointerDown={() => collapsed && setPeek(true)}
+        data-expanded={expanded ? "true" : "false"}>
+        <div className={cn("absolute inset-y-0 left-0 flex flex-col overflow-hidden transition-[width,box-shadow] duration-200 ease-out", ASIDE_BG, expanded ? "w-60" : "w-16", collapsed && peek && "shadow-2xl shadow-black/40")}>
+          <SidebarContent
+            items={items}
+            orgName={orgName}
+            collapsed={!expanded}
+            footer={
+              <button onClick={() => { setPeek(false); toggle(); }} className="flex h-10 shrink-0 items-center justify-center gap-2 border-t border-gold-500/15 text-xs text-ivory/50 transition-colors hover:text-gold-300" aria-label={collapsed ? "Keep sidebar open" : "Collapse sidebar"}>
+                {collapsed ? (expanded ? <><ChevronsRight className="size-4" /> Keep open</> : <ChevronsRight className="size-4" />) : <><ChevronsLeft className="size-4" /> Collapse</>}
+              </button>
+            }
+          />
+        </div>
       </aside>
       <SidebarDrawer items={items} orgName={orgName} />
     </>

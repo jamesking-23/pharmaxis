@@ -31,7 +31,7 @@ revoke all on public.staff_credentials from anon, authenticated;
 
 -- The fixed domain for system logins. Kept in one place; packages/core/src/staff.ts mirrors it.
 create or replace function app.staff_email_domain()
-returns text language sql immutable set search_path = '' as $$ select 'pharmaxis.com'::text $$;
+returns text language sql immutable set search_path = '' as $$ select 'pharmaxis.ug'::text $$;
 
 create or replace function app.assert_valid_pin(p_pin text)
 returns void language plpgsql immutable set search_path = '' as $$

@@ -74,7 +74,7 @@ export async function makeOwner(userId: string, keepMyOwnership: boolean): Promi
   return r.error ? fail(r.error) : done(keepMyOwnership ? "Co-owner added" : "Ownership transferred. You are now an administrator.", ["/", "/staff"]);
 }
 
-/** Creates <login>@pharmaxis.com with a PIN. Permission checks run in the database as this user. */
+/** Creates <login>@pharmaxis.ug with a PIN. Permission checks run in the database as this user. */
 export async function createStaffLogin(input: { full_name: string; login_name: string; pin: string; role_id: string; branch_id: string | null }): Promise<ActionState & { email?: string }> {
   const ctx = await requireContext();
   if (input.full_name.trim().length < 2) return fail("Enter the staff member's full name.");

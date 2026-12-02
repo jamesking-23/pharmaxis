@@ -89,7 +89,7 @@ export function PaymentModal({ total, currency, methods, cashAllowed, sessionMis
                 {l.method.kind === "cash" ? (
                   <Field label="Cash received"><Input type="number" min={0} step="any" value={l.tendered} onChange={(e) => upd(i, { tendered: Math.max(0, Number(e.target.value)) })} autoFocus /></Field>
                 ) : (
-                  <Field label={l.method.requires_reference ? "Transaction ref. *" : "Reference"}><Input value={l.reference} onChange={(e) => upd(i, { reference: e.target.value })} placeholder={l.method.kind === "mobile_money" ? "e.g. MP2611…" : ""} autoFocus /></Field>
+                  <Field label={`${l.method.kind === "mobile_money" ? "Mobile money transaction ID" : l.method.kind === "card" ? "Card approval code" : "Transaction ID"}${l.method.requires_reference ? " *" : ""}`}><Input value={l.reference} onChange={(e) => upd(i, { reference: e.target.value })} placeholder={l.method.kind === "mobile_money" ? "From the customer's SMS, e.g. 51234567890" : ""} aria-required={l.method.requires_reference} autoFocus /></Field>
                 )}
               </div>
               {l.method.kind === "cash" && i === cashIdx && (

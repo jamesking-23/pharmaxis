@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { collectErrors, db, login, OWNER } from "./helpers";
 
-// Staff system logins: the admin creates <name>@pharmaxis.com with a PIN; the staff member signs in
+// Staff system logins: the admin creates <name>@pharmaxis.ug with a PIN; the staff member signs in
 // with that login and PIN, and the browser remembers the login so later only the PIN is needed.
 test("admin creates a staff login with a PIN; staff sign in with the PIN", async ({ page, context }) => {
   const errors = collectErrors(page);
@@ -18,8 +18,8 @@ test("admin creates a staff login with a PIN; staff sign in with the PIN", async
   await page.getByLabel("PIN", { exact: true }).fill("482915");
   await page.getByLabel("Confirm PIN").fill("482915");
   await page.getByRole("button", { name: "Create login" }).click();
-  await expect(page.getByTestId("created-email")).toHaveText(`${name}@pharmaxis.com`);
-  const [cred] = await db<{ pin_hash: string }>("select pin_hash from public.staff_credentials where login_email = $1", [`${name}@pharmaxis.com`]);
+  await expect(page.getByTestId("created-email")).toHaveText(`${name}@pharmaxis.ug`);
+  const [cred] = await db<{ pin_hash: string }>("select pin_hash from public.staff_credentials where login_email = $1", [`${name}@pharmaxis.ug`]);
   expect(cred!.pin_hash).not.toContain("482915");
 
   await context.clearCookies();
@@ -37,7 +37,7 @@ test("admin creates a staff login with a PIN; staff sign in with the PIN", async
   await context.clearCookies();
   await context.addCookies(keep);
   await page.goto("/login");
-  await expect(page.getByText(`${name}@pharmaxis.com`)).toBeVisible();
+  await expect(page.getByText(`${name}@pharmaxis.ug`)).toBeVisible();
   await page.locator("#pin").fill("482915");
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(/\/dashboard/);

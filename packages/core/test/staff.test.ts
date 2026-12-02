@@ -15,8 +15,8 @@ describe("staff system logins", () => {
     expect(loginNameError("tracy-")).not.toBeNull();
   });
   it("accepts the short name or the full address, but only on the staff domain", () => {
-    expect(toStaffEmail("Tracy")).toBe("tracy@pharmaxis.com");
-    expect(toStaffEmail("tracy@pharmaxis.com")).toBe("tracy@pharmaxis.com");
+    expect(toStaffEmail("Tracy")).toBe("tracy@pharmaxis.ug");
+    expect(toStaffEmail("tracy@pharmaxis.ug")).toBe("tracy@pharmaxis.ug");
     expect(toStaffEmail("tracy@gmail.com")).toBeNull();
   });
   it("rejects short, repeated and sequential PINs", () => {

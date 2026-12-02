@@ -93,7 +93,7 @@ function PinInput({ value, onChange, label, autoFocus }: { value: string; onChan
   return <Input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={value} autoFocus={autoFocus} aria-label={label} className="code tracking-[0.5em]" onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 6))} />;
 }
 
-/** Create a <name>@pharmaxis.com login with a 6-digit PIN. */
+/** Create a <name>@pharmaxis.ug login with a 6-digit PIN. */
 export function CreateLoginButton({ roles, branches }: { roles: Opt[]; branches: Opt[] }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");

@@ -42,8 +42,12 @@ export interface AppContext {
 /** Resolves the signed-in user, active organisation, accessible branches and permissions. */
 export const getContext = cache(async (): Promise<AppContext | null> => {
   const supabase = await getServerSupabase();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return null;
+  // getClaims verifies the session JWT locally when the project uses asymmetric signing keys
+  // (one network round trip fewer than getUser on every page). Data access is still enforced by RLS.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims as { sub?: string; email?: string } | undefined;
+  if (!claims?.sub) return null;
+  const auth = { user: { id: claims.sub, email: claims.email } };
 
   const [{ data: profile }, { data: memberships }] = await Promise.all([
     supabase.from("profiles").select("full_name, email, default_org_id, avatar_path").eq("id", auth.user.id).maybeSingle(),
