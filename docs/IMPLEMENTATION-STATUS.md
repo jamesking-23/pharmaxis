@@ -133,6 +133,19 @@ Internal tool, not the public site. A single React page (esbuild → `dist/index
 ## Staff logins (system email + PIN) — 2026-12-02
 See `docs/STAFF-LOGINS.md`. Web: Add staff, Reset PIN, Login as staff, remembered login, 10-hour idle sign-out. Android: Login as staff with PIN keypad, remembered login, 5-minute idle lock for staff sessions. Tests: 5 DB tests (provisioning guard, lockout, reset, suspended, no client access to hashes), 5 core unit tests, web E2E `staff-login.spec.ts`. **Not yet deployed:** migration 0014 and the `staff-auth` function need owner approval to apply to production.
 
+## Round 3 — end-to-end functionality (2026-12-02/03)
+- **Staff logins live** on `name@pharmaxis.ug` (migration 0014 + `staff-auth` function deployed to production).
+- **Speed:** web functions pinned to Frankfurt (`apps/web/vercel.json`, same region as the database), session read from local JWT claims, instant loading skeleton.
+- **Sidebar:** collapsed rail expands over the page on hover, focus or tap.
+- **Units (box / strip / tablet):** stock counted in the base unit; packs are `product_units` (Strip = 10, Box = 100). New products (web and Android) are created with their pack ladder in one transaction (`create_product`); the POS sells by Box, Strip or unit with availability shown; stock lists show "3 Boxes · 4 Strips · 6 tablets" (`packBreakdown`).
+- **Android:** Add product (pack builder, barcode scan, opening stock in any unit), scanner "Add as new product", every product listed including out of stock (`v_branch_stock`), business report with PDF export, live sale notifications for owners/managers, Reorder low stock → purchase order. Fixed endless reload loops on ~20 screens (unstable branch-scope dependencies).
+- **Reports:** `business_report` — sales, refunds, profit/margin, daily and hourly sales, payments, top products and slow movers, categories, staff (discounts, price overrides, refunds), cash tills and variances, stock value, low/expiring/expired, losses, purchasing and payables, expenses. Web page `/reports/business` with CSV/PDF/print; Android `Business report`.
+- **Purchasing:** `reorder_suggestions` prefills an order with everything at or below reorder level and the most common last supplier (web and Android).
+- **Import:** one "Stock list" sheet (products + packs + stock, loose headers, dates like 30/06/2027, preview with row errors) — `/inventory/import`.
+- **Mobile money:** labelled "Mobile money transaction ID" (required by default).
+- **Android size:** R8 minification + resource shrinking; release APKs are ARM-only (x86 was only for emulators).
+- **Android E2E:** `.github/workflows/android-e2e.yml` builds against a local seeded Supabase and drives the app on an emulator with Maestro (`apps/mobile/e2e/owner-and-staff.yaml`).
+
 ## Required manual actions from the owner
 1. ~~Dedicated Supabase project~~ — done. Set Auth → URL Configuration: Site URL and redirect URLs (`https://<preview-or-prod-host>/auth/callback`, `/auth/confirm`) in the Supabase dashboard.
 2. Vercel: change the production branch (Settings → Environments → Production → Branch Tracking, e.g. `main`) so the dev branch builds as a preview; then redeploy. Production only after review.
