@@ -1,0 +1,343 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, FlatList, Modal, Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
+import * as Print from "expo-print";
+import { router, useLocalSearchParams } from "expo-router";
+import { allocateOffline, businessDate, computeCart, formatMoney, formatOfflineReceiptNumber, parseDbError, validatePayments } from "@pharmaxis/core";
+import { supabase } from "@/lib/supabase";
+import { useSession } from "@/lib/session";
+import { cacheGet, cachePut, fetchCached } from "@/lib/cache";
+import { listQueuedSales, nextReceiptSequence, removeQueuedSale, saveQueuedSale, type QueuedSale } from "@/lib/pos-sync";
+import { Banner, Button, Card, Empty, Pill, s } from "@/components/ui";
+import { colors, spacing } from "@/lib/theme";
+import { getSellableFefoBatches, resolveScannedProduct } from "@/lib/pos-workflow";
+
+type Product = { id: string; sku: string; name: string; generic_name: string | null; strength: string | null; base_unit: string; selling_price: number; prescription_class: string; tax_rate_pct: number | null; tax_inclusive: boolean | null; status: string };
+type Batch = { id: string; product_id: string; batch_number: string; expiry_date: string | null; qty_on_hand: number; status: "available" | "quarantined" | "recalled" | "damaged" | "disposed"; received_at: string | null };
+type Unit = { id: string; product_id: string; name: string; factor: number; selling_price: number; is_default_sale_unit: boolean };
+type Method = { id: string; code: string; name: string; kind: "cash" | "mobile_money" | "bank_transfer" | "card" | "credit" | "other"; requires_reference: boolean };
+type Snapshot = { generated_at: string; products: Product[]; units: Unit[]; batches: Batch[]; barcodes: { barcode: string; product_id: string; unit_id: string | null }[]; payment_methods: Method[]; settings: { min_days_to_expiry_for_sale?: number; max_discount_pct?: number; offline_allocation_pct?: number; enforce_prescription_link?: boolean; allow_credit_sales?: boolean } };
+type Line = { key: string; product: Product; unitId: string | null; unitName: string; factor: number; unitPrice: number; quantity: number; discount: number; prescriptionItemId: string | null; prescriptionLabel: string | null };
+type ReceiptLine = { name: string; quantity: number; unit: string; price: number; discount: number; total: number };
+type Customer = { id: string; full_name: string; phone: string | null; allow_credit: boolean };
+type PaymentDraft = { method: Method; amount: number; tendered: number; reference: string };
+type SaleRequest = QueuedSale;
+type Device = { id: string; code: string; name: string; offline_allocation_pct: number };
+type CashSession = { id: string; session_number: string };
+type Receipt = { number: string; total: number; lines: ReceiptLine[]; method: string; status: string };
+type RecentSale = { id: string; sale_number: string; total: number; sold_at: string };
+
+function uuid() { return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); }); }
+function esc(value: string) { return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]!); }
+
+export default function Pos() {
+  const { org, branch, can, session } = useSession();
+  const { barcode, unitId } = useLocalSearchParams<{ barcode?: string; unitId?: string }>();
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [snapshotLive, setSnapshotLive] = useState(false);
+  const [snapshotFetchedAt, setSnapshotFetchedAt] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [cart, setCart] = useState<Line[]>([]);
+  const [chargeOpen, setChargeOpen] = useState(false);
+  const [methodId, setMethodId] = useState("");
+  const [tendered, setTendered] = useState("");
+  const [reference, setReference] = useState("");
+  const [paymentLines, setPaymentLines] = useState<PaymentDraft[]>([]);
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [customerModal, setCustomerModal] = useState(false);
+  const [customerQuery, setCustomerQuery] = useState("");
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [rxProduct, setRxProduct] = useState<Product | null>(null);
+  const [unitProduct, setUnitProduct] = useState<Product | null>(null);
+  const [rxRows, setRxRows] = useState<{ id: string; qty_prescribed: number; qty_dispensed: number; dosage_instructions: string; prescriptions: { prescription_number: string; prescriber_name: string; prescription_date: string; customers: Customer } }[]>([]);
+  const [discountProduct, setDiscountProduct] = useState<string | null>(null);
+  const [discountDraft, setDiscountDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [retryRequest, setRetryRequest] = useState<SaleRequest | null>(null);
+  const [queued, setQueued] = useState<QueuedSale[]>([]);
+  const [recentSales, setRecentSales] = useState<RecentSale[]>([]);
+  const [device, setDevice] = useState<Device | null>(null);
+  const [cashSession, setCashSession] = useState<CashSession | null>(null);
+  const [sessionModal, setSessionModal] = useState(false);
+  const [sessionAmount, setSessionAmount] = useState("");
+  const [sessionNotes, setSessionNotes] = useState("");
+  const [deviceModal, setDeviceModal] = useState(false);
+  const [deviceName, setDeviceName] = useState("Android counter");
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const previousBranch = useRef(branch?.id ?? null);
+  const currency = org?.currency_code ?? "UGX";
+  const load = useCallback(async () => {
+    if (!branch) { setSnapshot(null); return; }
+    if (!can("sales.create", branch.id)) { setSnapshot(null); setSnapshotLive(false); setError("Your role does not have sales access at this branch."); return; }
+    setLoading(true); setError(null);
+    try {
+      const res = await fetchCached(`pos-snapshot:${org?.id}:${branch.id}`, async () => {
+        const { data, error: e } = await supabase.rpc("get_pos_snapshot", { p_branch: branch.id });
+        if (e) throw e;
+        return data as unknown as Snapshot;
+      });
+      const d = res.value; setSnapshot(d); setSnapshotLive(res.live); setSnapshotFetchedAt(res.fetchedAt);
+      setMethodId((current) => d.payment_methods.some((method) => method.id === current && method.kind !== "credit") ? current : d.payment_methods.find((method) => method.kind !== "credit")?.id || "");
+      if (!res.live) setError(null);
+    } catch (e) { setError(parseDbError(e).message); setSnapshot(null); setSnapshotLive(false); }
+    const [storedDevice, storedSession, sales] = await Promise.all([cacheGet<Device>(`pos-device:${org?.id}:${branch.id}`), cacheGet<CashSession | null>(`pos-session:${org?.id}:${branch.id}:${session?.user.id}`), org ? listQueuedSales(org.id) : Promise.resolve([])]);
+    setDevice(storedDevice?.value ?? null); setCashSession(storedSession?.value ?? null); setQueued(sales);
+    const uncertain = sales.find((sale) => sale.branchId === branch.id && sale.userId === session?.user.id && sale.status === "attempting");
+    setRetryRequest(uncertain ?? null);
+    setLoading(false);
+  }, [branch, org, session?.user.id, can]);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!org || !branch || !can("sales.view", branch.id)) { setRecentSales([]); return; }
+    let active = true;
+    void fetchCached(`pos-recent-sales:${org.id}:${branch.id}`, async () => {
+      const { data, error: queryError } = await supabase.from("sales").select("id, sale_number, total, sold_at").eq("org_id", org.id).eq("branch_id", branch.id).order("sold_at", { ascending: false }).limit(2);
+      if (queryError) throw queryError;
+      return (data ?? []) as RecentSale[];
+    }).then((result) => { if (active) setRecentSales(result.value); }).catch(() => { if (active) setRecentSales([]); });
+    return () => { active = false; };
+  }, [org?.id, branch?.id, can]);
+  useEffect(() => {
+    if (!snapshotLive || !branch || !org || !session?.user.id) return;
+    let alive = true;
+    void supabase.from("cash_sessions").select("id, session_number").eq("branch_id", branch.id).eq("opened_by", session.user.id).eq("status", "open").maybeSingle().then(async ({ data }) => {
+      if (!alive) return;
+      const value = data ? { id: data.id, session_number: data.session_number } : null;
+      setCashSession(value); await cachePut(`pos-session:${org.id}:${branch.id}:${session.user.id}`, value);
+    });
+    return () => { alive = false; };
+  }, [snapshotLive, branch, org, session?.user.id]);
+  useEffect(() => {
+    if (previousBranch.current !== (branch?.id ?? null)) {
+      setCart([]);
+      setSuccess(null);
+      if (!retryRequest) setChargeOpen(false);
+      previousBranch.current = branch?.id ?? null;
+    }
+  }, [branch?.id, retryRequest]);
+  const today = businessDate(new Date(), org?.timezone);
+  const pendingSold = useMemo(() => {
+    const sold: Record<string, number> = {};
+    for (const sale of queued.filter((row) => row.branchId === branch?.id && row.status === "pending")) {
+      for (const allocation of (sale.payload.local_allocations as { batch_id: string; qty: number }[] | undefined) ?? []) sold[allocation.batch_id] = (sold[allocation.batch_id] ?? 0) + allocation.qty;
+    }
+    return sold;
+  }, [queued, branch?.id]);
+  const sellableBatches = useCallback((p: Product) => getSellableFefoBatches(snapshot?.batches ?? [], p.id, today, snapshot?.settings?.min_days_to_expiry_for_sale ?? 0).map((b) => ({ ...b, qty_on_hand: Math.max(0, b.qty_on_hand - (pendingSold[b.id] ?? 0)) })), [snapshot, today, pendingSold]);
+  const availability = useCallback((p: Product) => sellableBatches(p).reduce((sum, b) => sum + b.qty_on_hand, 0), [sellableBatches]);
+  const add = useCallback((p: Product, scannedUnitId: string | null = null, rx?: { id: string; label: string }) => {
+    if (["prescription_only", "controlled"].includes(p.prescription_class) && snapshot?.settings?.enforce_prescription_link !== false && !rx) {
+      if (!snapshotLive || !can("dispensing.dispense", branch?.id ?? null)) { Alert.alert("Prescription dispensing restricted", "Reconnect and use an account with dispensing permission to select a verified prescription."); return; }
+      setRxRows([]); setRxProduct(p); return;
+    }
+    const unit = scannedUnitId ? snapshot?.units.find((candidate) => candidate.id === scannedUnitId && candidate.product_id === p.id) : undefined;
+    const factor = unit?.factor ?? 1;
+    const key = `${p.id}:${unit?.id ?? "base"}:${rx?.id ?? "none"}`;
+    if (availability(p) - cart.filter((l) => l.product.id === p.id).reduce((sum, l) => sum + l.quantity * l.factor, 0) < factor) { Alert.alert("No sellable stock in this snapshot", "Refresh stock or choose another product. The server rechecks available batches at payment."); return; }
+    setCart((current) => { const found = current.find((l) => l.key === key); return found ? current.map((l) => l.key === key ? { ...l, quantity: l.quantity + 1 } : l) : [...current, { key, product: p, unitId: unit?.id ?? null, unitName: unit?.name ?? p.base_unit, factor, unitPrice: unit?.selling_price ?? p.selling_price, quantity: 1, discount: 0, prescriptionItemId: rx?.id ?? null, prescriptionLabel: rx?.label ?? null }]; });
+    setSuccess(null); setQuery("");
+  }, [availability, cart, snapshot, snapshotLive, can, branch?.id]);
+  useEffect(() => {
+    if (!barcode || !snapshot) return;
+    const code = Array.isArray(barcode) ? barcode[0] : barcode;
+    const barcodeEntry = snapshot.barcodes.find((item) => item.barcode === code);
+    const found = resolveScannedProduct(snapshot.products, snapshot.barcodes, code);
+    if (found) add(found, barcodeEntry?.unit_id ?? (Array.isArray(unitId) ? unitId[0] : unitId) ?? null); else setQuery(code);
+    router.setParams({ barcode: undefined, unitId: undefined });
+  }, [barcode, unitId, snapshot, add]);
+  const matches = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!snapshot) return [];
+    return snapshot.products.filter((p) => !term || `${p.name} ${p.generic_name ?? ""} ${p.strength ?? ""} ${p.sku}`.toLowerCase().includes(term) || snapshot.barcodes.some((b) => b.product_id === p.id && b.barcode.includes(term))).slice(0, 60);
+  }, [snapshot, query]);
+  const totals = useMemo(() => { try { return computeCart(cart.map((l) => ({ quantity: l.quantity, unitPrice: l.unitPrice, discountAmount: l.discount, taxRatePct: l.product.tax_rate_pct, taxInclusive: l.product.tax_inclusive }))); } catch { return null; } }, [cart]);
+  const selectedMethod = snapshot?.payment_methods.find((m) => m.id === methodId);
+  const paymentValidation = useMemo(() => totals ? validatePayments(totals.total, paymentLines.map((line) => ({ kind: line.method.kind, amount: line.amount, tendered: line.method.kind === "cash" ? line.tendered : undefined, reference: line.reference, requiresReference: line.method.requires_reference }))) : null, [totals, paymentLines]);
+  useEffect(() => {
+    if (!rxProduct || !snapshotLive || !branch || !can("dispensing.dispense", branch.id)) return;
+    let alive = true;
+    let request = supabase.from("prescription_items").select("id, qty_prescribed, qty_dispensed, dosage_instructions, prescriptions!inner(prescription_number, prescriber_name, prescription_date, status, customer_id, customers(id, full_name, phone, allow_credit))").eq("product_id", rxProduct.id).in("prescriptions.status", ["verified", "partially_dispensed"]).limit(40);
+    if (customer) request = request.eq("prescriptions.customer_id", customer.id);
+    void request.then(({ data, error: e }) => {
+      if (!alive) return;
+      if (e) { setError(parseDbError(e).message); setRxRows([]); }
+      else setRxRows(((data ?? []) as unknown as typeof rxRows).filter((row) => row.qty_dispensed < row.qty_prescribed));
+    });
+    return () => { alive = false; };
+  }, [rxProduct, snapshotLive, branch, can, customer]);
+  useEffect(() => {
+    if (!customerModal || !org || !snapshotLive || !can("customers.view", branch?.id ?? null)) return;
+    const timer = setTimeout(() => {
+      let request = supabase.from("customers").select("id, full_name, phone, allow_credit").eq("org_id", org.id).eq("status", "active").order("full_name").limit(30);
+      const q = customerQuery.trim().replace(/[,()*:%\\"']/g, " ");
+      if (q) request = request.or(`full_name.ilike.%${q}%,phone.ilike.%${q}%`);
+      void request.then(({ data }) => setCustomers((data ?? []) as Customer[]));
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [customerModal, org, snapshotLive, can, branch?.id, customerQuery]);
+  const sendSale = async () => {
+    if (!branch || !snapshot || !session?.user.id) return;
+    if (retryRequest && retryRequest.branchId !== branch.id) { setError("This unresolved sale belongs to a different branch. Switch back to that branch before retrying."); return; }
+    if (retryRequest && !snapshotLive) { setError("Reconnect to retry this online transaction. It is saved locally with the same idempotency key."); return; }
+    if (!retryRequest && (!totals || paymentLines.length === 0 || cart.length === 0)) return;
+    if (!retryRequest) {
+      const paymentCheck = validatePayments(totals!.total, paymentLines.map((line) => ({ kind: line.method.kind, amount: line.amount, tendered: line.method.kind === "cash" ? line.tendered : undefined, reference: line.reference, requiresReference: line.method.requires_reference })));
+      if (!paymentCheck.ok) { Alert.alert("Check payment", paymentCheck.errors.join("\n")); return; }
+    }
+    const clientTxnId = retryRequest?.opId ?? uuid();
+    const lines = retryRequest?.lines ?? cart.map((l, i) => ({ name: l.product.name, quantity: l.quantity, unit: l.unitName, price: l.unitPrice, discount: l.discount, total: totals?.lines[i]?.lineTotal ?? 0 }));
+    const requestMethodName = retryRequest?.method ?? paymentLines.map((line) => line.method.name).join(" + ");
+    const expectedTotal = retryRequest?.total ?? totals!.total;
+    const payload = retryRequest?.payload ?? {
+      client_txn_id: clientTxnId, branch_id: branch.id, origin: "online" as const, cash_session_id: cashSession?.id ?? null, customer_id: customer?.id ?? null,
+      items: cart.map((l) => ({ product_id: l.product.id, unit_id: l.unitId, quantity: l.quantity, unit_price: l.unitPrice, discount_amount: l.discount, prescription_item_id: l.prescriptionItemId })),
+      payments: paymentLines.map((line) => ({ payment_method_id: line.method.id, amount: line.amount, tendered: line.method.kind === "cash" ? line.tendered : undefined, reference: line.reference || undefined })),
+    };
+    const pendingSale: QueuedSale = retryRequest ?? { opId: clientTxnId, orgId: org!.id, branchId: branch.id, userId: session.user.id, deviceId: device?.id ?? null, createdAt: new Date().toISOString(), status: "attempting", payload, receiptNumber: null, total: expectedTotal, method: requestMethodName, lines };
+    setRetryRequest(pendingSale); setBusy(true); setError(null);
+    if (!retryRequest) { await saveQueuedSale(pendingSale); setQueued((all) => [pendingSale, ...all]); }
+    try {
+      if (!snapshotLive) throw new Error("network unavailable");
+      const { data, error: e } = await supabase.rpc("complete_sale", { p: payload as never });
+      if (e) throw e;
+      const result = data as unknown as { sale_id: string; sale_number: string; status?: string; total: number };
+      await removeQueuedSale(pendingSale); setQueued((all) => all.filter((row) => row.opId !== clientTxnId));
+      setCart([]); setChargeOpen(false); setRetryRequest(null); setTendered(""); setReference(""); setPaymentLines([]); setCustomer(null);
+      setSuccess(`${result.status === "duplicate" ? "Sale confirmed after retry" : "Sale completed"} · ${result.sale_number} · ${formatMoney(result.total, currency)}`);
+      setReceipt({ number: result.sale_number, total: result.total, lines, method: requestMethodName, status: result.status === "duplicate" ? "Confirmed after retry" : "Completed online" });
+      void load();
+    } catch (e) {
+      const parsed = parseDbError(e);
+      const network = parsed.token === "network" || /network unavailable|network request failed|networkerror|failed to fetch|fetch failed|timeout|connection reset/i.test(`${parsed.message} ${String(e)}`);
+      if (network) {
+        if (!retryRequest && device) {
+          const allocationState: Record<string, number> = { ...pendingSold };
+          const localAllocations: { batch_id: string; qty: number }[] = [];
+          const offlineItems = cart.map((l) => {
+            const result = allocateOffline(snapshot.batches.filter((b) => b.product_id === l.product.id), allocationState, l.quantity * l.factor, today, device.offline_allocation_pct, snapshot.settings.min_days_to_expiry_for_sale ?? 0);
+            for (const a of result.allocations) if (a.batchId) { allocationState[a.batchId] = (allocationState[a.batchId] ?? 0) + a.qty; localAllocations.push({ batch_id: a.batchId, qty: a.qty }); }
+            return { product_id: l.product.id, unit_id: l.unitId, quantity: l.quantity, unit_price: l.unitPrice, discount_amount: l.discount, batch_id: result.allocations[0]?.batchId ?? null };
+          });
+          const receiptNumber = formatOfflineReceiptNumber(branch.code, device.code, await nextReceiptSequence(device.id));
+          const offlinePayload = { ...payload, origin: "offline", device_id: device.id, sold_at: new Date().toISOString(), receipt_number: receiptNumber, offline_cashier_id: session.user.id, items: offlineItems, local_allocations: localAllocations };
+          const offlineSale = { ...pendingSale, status: "pending" as const, deviceId: device.id, receiptNumber, payload: offlinePayload };
+          await saveQueuedSale(offlineSale); setQueued((all) => all.map((row) => row.opId === clientTxnId ? offlineSale : row));
+          setCart([]); setRetryRequest(null); setChargeOpen(false); setSuccess(`Sale saved offline · ${receiptNumber} · pending sync`);
+          setReceipt({ number: receiptNumber, total: expectedTotal, lines, method: requestMethodName, status: "Saved offline · pending sync" });
+        } else {
+          const saved = { ...pendingSale, status: "attempting" as const, error: parsed.message };
+          await saveQueuedSale(saved); setRetryRequest(saved); setQueued((all) => all.map((row) => row.opId === clientTxnId ? saved : row));
+          setError(device ? `Sale not confirmed: ${parsed.message}. Retry uses the same saved transaction key.` : `Sale outcome is uncertain: ${parsed.message}. Register this terminal for offline sales, or reconnect and retry the exact saved request.`);
+        }
+      } else {
+        await removeQueuedSale(pendingSale); setQueued((all) => all.filter((row) => row.opId !== clientTxnId)); setRetryRequest(null);
+        setError(`Sale not completed: ${parsed.message}. Review the cart and payment details, then try again.`);
+      }
+    } finally { setBusy(false); }
+  };
+
+  const syncQueued = useCallback(async () => {
+    if (!device || !snapshotLive || syncBusy || !session?.user.id) return;
+    const pendingRows = queued.filter((row) => row.status === "pending" && row.deviceId === device.id && row.userId === session.user.id);
+    if (!pendingRows.length) return;
+    setSyncBusy(true);
+    for (const sale of pendingRows) {
+      const { data, error: syncError } = await supabase.rpc("sync_push", { p_device: device.id, p_ops: [{ op_id: sale.opId, type: "sale.complete", payload: sale.payload } as never] });
+      if (syncError) break;
+      const result = (data as unknown as { op_id: string; status: "applied" | "duplicate" | "rejected"; result?: { sale_number?: string }; error?: string }[])[0];
+      if (!result) continue;
+      if (result.status === "rejected") {
+        const failed = { ...sale, status: "rejected" as const, error: result.error ?? "Server rejected the offline sale." };
+        await saveQueuedSale(failed); setQueued((all) => all.map((row) => row.opId === sale.opId ? failed : row));
+      } else {
+        await removeQueuedSale(sale); setQueued((all) => all.filter((row) => row.opId !== sale.opId));
+        setSuccess(`Offline sale synced · ${sale.receiptNumber ?? result.result?.sale_number ?? sale.opId.slice(0, 8)}`);
+      }
+    }
+    setSyncBusy(false);
+    void load();
+  }, [device, snapshotLive, syncBusy, session?.user.id, queued, load]);
+  useEffect(() => { const timer = setInterval(() => void syncQueued(), 30_000); return () => clearInterval(timer); }, [syncQueued]);
+
+  const registerDevice = async () => {
+    if (!branch) return;
+    setBusy(true);
+    const { data, error: e } = await supabase.rpc("register_device", { p_branch: branch.id, p_name: deviceName.trim() || "Android counter", p_platform: "android", p_user_agent: "PharmAxis Android / Expo" });
+    setBusy(false);
+    if (e) { setError(parseDbError(e).message); return; }
+    const d = data as unknown as Device; await cachePut(`pos-device:${org!.id}:${branch.id}`, d); setDevice(d); setDeviceModal(false); setSuccess(`Terminal registered · ${d.name} (${d.code}) · ${d.offline_allocation_pct}% offline stock allocation`);
+  };
+  const submitCashSession = async () => {
+    if (!branch || !snapshotLive || !can("cash.manage_session", branch.id)) return;
+    const amount = Number(sessionAmount);
+    if (!Number.isFinite(amount) || amount < 0) { Alert.alert("Enter a valid amount", "Cash amounts cannot be negative."); return; }
+    setBusy(true);
+    const response = cashSession
+      ? await supabase.rpc("close_cash_session", { p_session: cashSession.id, p_counted_cash: amount, p_notes: sessionNotes || undefined })
+      : await supabase.rpc("open_cash_session", { p_branch: branch.id, p_opening_float: amount, p_device: device?.id });
+    setBusy(false);
+    if (response.error) { setError(parseDbError(response.error).message); return; }
+    if (cashSession) {
+      const result = response.data as unknown as { expected_cash: number; counted_cash: number; variance: number };
+      Alert.alert("Cash session closed", `Expected ${formatMoney(result.expected_cash, currency)}\nCounted ${formatMoney(result.counted_cash, currency)}\nVariance ${formatMoney(result.variance, currency)}`);
+      setCashSession(null); await cachePut(`pos-session:${org!.id}:${branch.id}:${session!.user.id}`, null);
+    } else {
+      const { data: opened } = await supabase.from("cash_sessions").select("id, session_number").eq("branch_id", branch.id).eq("opened_by", session!.user.id).eq("status", "open").maybeSingle();
+      const value = opened ? { id: opened.id, session_number: opened.session_number } : null;
+      setCashSession(value); await cachePut(`pos-session:${org!.id}:${branch.id}:${session!.user.id}`, value);
+      Alert.alert("Cash session opened", value?.session_number ?? "Session is active.");
+    }
+    setSessionModal(false); setSessionAmount(""); setSessionNotes("");
+  };
+  const printReceipt = async () => {
+    if (!receipt) return;
+    const rows = receipt.lines.map((line) => `<tr><td>${esc(line.name)}<br><small>${esc(line.unit)} × ${line.quantity} · ${formatMoney(line.price, currency)}</small></td><td>${formatMoney(line.total, currency)}</td></tr>`).join("");
+    const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"/><style>@page{size:80mm auto;margin:4mm}body{font:12px monospace;color:#111;width:72mm;margin:auto}h1{text-align:center;font:700 16px sans-serif}p{text-align:center;margin:5px 0}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px dashed #aaa}td:last-child{text-align:right;white-space:nowrap}small{color:#555}.total{font-weight:bold;font-size:15px}</style></head><body><h1>${esc(org?.name ?? "PharmAxis")}</h1><p>${esc(branch?.name ?? "")}</p><p>Receipt ${esc(receipt.number)}</p><p>${esc(receipt.status)}</p><table>${rows}</table><p class="total">TOTAL ${formatMoney(receipt.total, currency)}</p><p>Paid by ${esc(receipt.method)}</p><p>Thank you</p></body></html>`;
+    try { await Print.printAsync({ html }); } catch (e) { Alert.alert("Receipt print failed", parseDbError(e).message); }
+  };
+  return <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 102, gap: 8 }}>
+    {can("cash.manage_session", branch?.id ?? null) ? <View style={{ alignItems: "flex-end" }}><Pressable onPress={() => { setSessionAmount(""); setSessionModal(true); }} style={{ minHeight: 30, justifyContent: "center", paddingHorizontal: 10, borderRadius: 16, backgroundColor: cashSession ? colors.cardSolid : colors.accent }}><Text style={{ color: cashSession ? colors.accent : colors.onAccent, fontSize: 10, fontWeight: "700" }}>{cashSession?.session_number ?? "Open cash session"}</Text></Pressable></View> : null}
+    {!snapshotLive && snapshot ? <Banner text={`Offline · using cached POS data from ${snapshotFetchedAt ? new Date(snapshotFetchedAt).toLocaleString("en-GB") : "an earlier session"}. Stock is an estimate. ${device ? `Terminal ${device.code} · ${device.offline_allocation_pct}% stock allocation.` : "Register this Android terminal before attempting offline sales."}`} /> : null}
+    {retryRequest ? <Banner text="A previous charge has an uncertain network result. This transaction is saved on the device. Retry sends the exact same request with the same idempotency key." tone="warning"/> : null}
+    {!branch ? <Banner text="Choose one branch in More before making a sale." /> : null}
+    {error ? <Banner text={error} tone="danger" /> : null}{success ? <Banner text={success} tone="info" /> : null}
+    {queued.length ? <Card style={{ maxHeight: 145, paddingVertical: 10 }}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text style={s.sectionTitle}>Terminal outbox · {queued.filter((sale) => sale.status !== "synced").length} pending</Text><Button title={syncBusy ? "Syncing…" : "Sync now"} variant="secondary" loading={syncBusy} onPress={() => void syncQueued()} disabled={!snapshotLive || !device}/></View><ScrollView>{queued.filter((sale) => sale.status !== "synced").slice(0, 8).map((sale) => <View key={sale.opId} style={s.row}><View style={{ flex: 1 }}><Text style={{ color: colors.fg, fontWeight: "600" }}>{sale.receiptNumber ?? sale.opId.slice(0, 8)} · {formatMoney(sale.total, currency)}</Text><Text style={s.small}>{sale.branchId === branch?.id ? sale.status : "another branch"} · {sale.method}{sale.error ? ` · ${sale.error}` : ""}</Text></View>{sale.status === "rejected" && sale.userId === session?.user.id ? <Pressable onPress={async () => { const retry = { ...sale, status: "pending" as const, error: null }; await saveQueuedSale(retry); setQueued((all) => all.map((row) => row.opId === sale.opId ? retry : row)); void syncQueued(); }}><Text style={{ color: colors.accent, fontWeight: "700" }}>Retry</Text></Pressable> : null}</View>)}</ScrollView></Card> : null}
+    <Pressable accessibilityRole="button" accessibilityLabel="Offline terminal settings" onPress={() => can("devices.manage", branch?.id ?? null) && setDeviceModal(true)} disabled={!can("devices.manage", branch?.id ?? null)} style={{ minHeight: 28, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><Text numberOfLines={1} style={[s.small, { flex: 1, marginTop: 0, fontSize: 10 }]}>{device ? `${device.name} · ${device.offline_allocation_pct}% offline stock allocation` : "Offline terminal not registered"}</Text>{can("devices.manage", branch?.id ?? null) ? <Text style={{ color: colors.accent, fontSize: 10, fontWeight: "700" }}>{device ? "Configure" : "Set up"}</Text> : null}</Pressable>
+    <View style={{ flexDirection: "row", gap: 8 }}><TextInput style={[s.input, { flex: 1, minWidth: 0, height: 42, borderRadius: 24, paddingHorizontal: 14 }]} placeholder="Search name or barcode" placeholderTextColor={colors.muted} value={query} onChangeText={setQuery} autoCapitalize="none" editable={!retryRequest} accessibilityLabel="Find a product to sell" returnKeyType="search"/><Pressable accessibilityRole="button" accessibilityLabel="Scan a product barcode" disabled={!!retryRequest} onPress={() => router.push("/(tabs)/scan?mode=pos")} style={{ width: 42, height: 42, borderRadius: 21, borderColor: colors.line, borderWidth: 1, backgroundColor: colors.cardSolid, alignItems: "center", justifyContent: "center", opacity: retryRequest ? 0.5 : 1 }}><Text style={{ color: colors.accent, fontSize: 18 }}>⌗</Text></Pressable></View>
+    <View style={{ flex: 1, minHeight: 120 }}><FlatList data={matches} keyExtractor={(p) => p.id} keyboardShouldPersistTaps="handled" refreshing={loading} onRefresh={() => void load()} contentContainerStyle={{ gap: 0, paddingBottom: 10 }} ListEmptyComponent={<Empty text={loading ? "Loading products and sellable batches…" : snapshot ? "Search for a product to add to the sale." : "POS snapshot unavailable. Reconnect and retry."} />} ListFooterComponent={recentSales.length ? <View style={{ paddingTop: 12 }}><Text style={[s.small, { marginTop: 0, marginBottom: 3, fontSize: 9, fontWeight: "800", letterSpacing: 0.7 }]}>RECENT SALES</Text>{recentSales.map((sale) => <Pressable key={sale.id} accessibilityRole="button" onPress={() => router.push(`/sale/${sale.id}`)} style={{ minHeight: 34, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}><View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: colors.fg, fontSize: 11, fontWeight: "600" }}>{sale.sale_number}</Text><Text style={[s.small, { marginTop: 0, fontSize: 9 }]}>{new Date(sale.sold_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</Text></View><Text style={{ color: colors.fg, fontSize: 11, fontWeight: "800", fontVariant: ["tabular-nums"] }}>{formatMoney(sale.total, currency)}</Text></Pressable>)}</View> : <View />} renderItem={({ item }) => { const batches = sellableBatches(item); const free = batches.reduce((n, b) => n + b.qty_on_hand, 0); const inCart = cart.filter((l) => l.product.id === item.id).reduce((sum, l) => sum + l.quantity * l.factor, 0); const rxRequired = ["prescription_only", "controlled"].includes(item.prescription_class) && snapshot?.settings?.enforce_prescription_link !== false; const sellable = free > inCart && (!rxRequired || can("dispensing.dispense", branch?.id ?? null)); const fefo = batches[0]; return <Pressable disabled={!sellable} onPress={() => { const availableUnits = snapshot?.units.filter((unit) => unit.product_id === item.id) ?? []; if (availableUnits.length) setUnitProduct(item); else add(item); }} style={{ minHeight: 50, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.line, opacity: sellable ? 1 : 0.52 }}><View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ color: colors.fg, fontSize: 12, fontWeight: "700" }}>{item.name}</Text><Text numberOfLines={1} style={[s.small, { marginTop: 1, fontSize: 10 }]}>{formatMoney(item.selling_price, currency)} · {fefo ? `FEFO ${fefo.batch_number}${fefo.expiry_date ? ` · ${fefo.expiry_date}` : ""}` : "No sellable batch"}</Text></View><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: sellable ? colors.accent : colors.cardSolid, alignItems: "center", justifyContent: "center" }}><Text style={{ color: sellable ? colors.onAccent : colors.muted, fontSize: 17, fontWeight: "700" }}>{rxRequired ? "Rx" : "+"}</Text></View></Pressable>; }} /></View>
+    {can("sales.create") && branch ? cart.length || retryRequest ? <Card style={{ maxHeight: 260, paddingVertical: 10 }}><View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 5 }}><Text style={s.sectionTitle}>Current sale · {cart.reduce((n, l) => n + l.quantity, 0)} items</Text><Pressable disabled={busy || !!retryRequest} onPress={() => setCart([])}><Text style={{ color: colors.danger, fontSize: 12 }}>Clear</Text></Pressable></View><Pressable disabled={!!retryRequest} onPress={() => setCustomerModal(true)} style={[s.row, { minHeight: 44 }]}><Text style={{ color: customer ? colors.fg : colors.accent }}>{customer ? `Customer · ${customer.full_name}${customer.phone ? ` · ${customer.phone}` : ""}` : "Add customer (optional)"}</Text><Text style={{ color: colors.muted }}>{customer ? "Change" : "Select"}</Text></Pressable><ScrollView keyboardShouldPersistTaps="handled">{cart.length ? cart.map((l) => <View key={l.key} style={[s.row, { gap: 8 }]}><View style={{ flex: 1 }}><Text style={{ color: colors.fg, fontWeight: "600" }}>{l.product.name} · {l.unitName}{l.prescriptionLabel ? " · Rx" : ""}</Text><Text style={s.small}>{formatMoney(l.unitPrice, currency)} each{l.discount ? ` · discount ${formatMoney(l.discount, currency)}` : ""}</Text></View><Pressable disabled={busy || !!retryRequest} onPress={() => setCart((c) => c.map((x) => x.key === l.key ? { ...x, quantity: Math.max(1, x.quantity - 1) } : x))} style={{ padding: 9, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.fg }}>−</Text></Pressable><Text style={{ color: colors.fg, fontWeight: "700" }}>{l.quantity}</Text><Pressable disabled={busy || !!retryRequest || cart.filter((x) => x.product.id === l.product.id).reduce((sum, x) => sum + x.quantity * x.factor, 0) + l.factor > availability(l.product)} onPress={() => setCart((c) => c.map((x) => x.key === l.key ? { ...x, quantity: x.quantity + 1 } : x))} style={{ padding: 9, minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.accent }}>＋</Text></Pressable>{can("sales.discount") ? <Pressable disabled={busy || !!retryRequest} onPress={() => { setDiscountProduct(l.key); setDiscountDraft(String(l.discount)); }}><Text style={{ color: colors.warning, fontSize: 11 }}>Disc.</Text></Pressable> : null}<Pressable disabled={busy || !!retryRequest} onPress={() => setCart((c) => c.filter((x) => x.key !== l.key))}><Text style={{ color: colors.danger, padding: 6 }}>×</Text></Pressable></View>) : <Empty text="No items yet. Search above or scan a barcode."/>}</ScrollView><View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 10 }}><View><Text style={s.small}>Sale total · server verified</Text><Text style={{ color: colors.fg, fontSize: 20, fontWeight: "800" }}>{formatMoney(totals?.total ?? 0, currency)}</Text></View><View style={{ minWidth: 120 }}><Button title={retryRequest ? "Retry pending sale" : "Charge"} onPress={() => { setChargeOpen(true); if (!retryRequest && totals && snapshot) { const defaultMethod = selectedMethod?.kind === "cash" && snapshotLive && !cashSession ? snapshot.payment_methods.find((m) => m.kind !== "cash" && m.kind !== "credit") : selectedMethod; setPaymentLines((all) => all.length || !defaultMethod ? all : [{ method: defaultMethod, amount: totals.total, tendered: totals.total, reference: "" }]); } }} disabled={retryRequest ? retryRequest.branchId !== branch?.id || !snapshot : !cart.length || !branch || !snapshot || !totals}/></View></View></Card> : null : <Banner text="This account does not have permission to create sales at the selected branch." tone="warning"/>}
+    <Modal visible={unitProduct !== null} transparent animationType="slide" onRequestClose={() => setUnitProduct(null)}>
+      <Pressable onPress={() => setUnitProduct(null)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)" }}/>
+      <View style={{ backgroundColor: colors.cardSolid, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 10 }}><Text style={s.title}>Choose sale unit</Text><Text style={s.muted}>{unitProduct?.name}</Text>
+        <Button title={`${unitProduct?.base_unit ?? "Base unit"} · ${formatMoney(unitProduct?.selling_price ?? 0, currency)}`} variant="secondary" onPress={() => { if (unitProduct) add(unitProduct); setUnitProduct(null); }}/>
+        {snapshot?.units.filter((unit) => unit.product_id === unitProduct?.id).map((unit) => <Button key={unit.id} title={`${unit.name} · ${unit.factor} ${unitProduct?.base_unit ?? "units"} · ${formatMoney(unit.selling_price, currency)}${unit.is_default_sale_unit ? " · default" : ""}`} variant="secondary" onPress={() => { if (unitProduct) add(unitProduct, unit.id); setUnitProduct(null); }}/>) }
+      </View>
+    </Modal>
+    <Modal visible={customerModal} transparent animationType="slide" onRequestClose={() => setCustomerModal(false)}>
+      <Pressable onPress={() => setCustomerModal(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)" }}/>
+      <View style={{ maxHeight: "78%", backgroundColor: colors.cardSolid, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 10 }}>
+        <Text style={s.title}>Select customer</Text>{customer ? <Button title={`Remove ${customer.full_name}`} variant="secondary" onPress={() => { setCustomer(null); setCustomerModal(false); }}/> : null}
+        <TextInput style={s.input} value={customerQuery} onChangeText={setCustomerQuery} placeholder="Search customer name or phone" placeholderTextColor={colors.muted} accessibilityLabel="Search customers"/>
+        {!can("customers.view", branch?.id ?? null) ? <Banner text="Your role does not have permission to view customers." tone="warning"/> : !snapshotLive ? <Banner text="Customer search needs an internet connection."/> : <FlatList data={customers} keyExtractor={(item) => item.id} keyboardShouldPersistTaps="handled" ListEmptyComponent={<Empty text="No active customers match this search."/>} renderItem={({ item }) => <Pressable onPress={() => { setCustomer(item); setCustomerModal(false); }} style={s.row}><View style={{ flex: 1 }}><Text style={{ color: colors.fg, fontWeight: "600" }}>{item.full_name}</Text><Text style={s.small}>{item.phone ?? "No phone"}{item.allow_credit ? " · Credit enabled" : ""}</Text></View><Text style={{ color: colors.accent }}>Select</Text></Pressable>}/>}
+        <Button title="Cancel" variant="secondary" onPress={() => setCustomerModal(false)}/>
+      </View>
+    </Modal>
+    <Modal visible={rxProduct !== null} transparent animationType="slide" onRequestClose={() => setRxProduct(null)}>
+      <Pressable onPress={() => setRxProduct(null)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)"}}/>
+      <View style={{ maxHeight: "78%", backgroundColor: colors.cardSolid, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 10 }}><Text style={s.title}>Verified prescription required</Text><Text style={s.muted}>{rxProduct?.name} · choose a verified prescription with remaining quantity. The server rechecks dispensing permission and quantity.</Text>
+        <FlatList data={rxRows} keyExtractor={(item) => item.id} ListEmptyComponent={<Empty text={snapshotLive ? "No verified prescription with remaining quantity was found for this product and customer." : "Prescription lookup requires a network connection."}/>} renderItem={({ item }) => <Pressable onPress={() => { if (rxProduct) { setCustomer(item.prescriptions.customers); add(rxProduct, null, { id: item.id, label: `${item.prescriptions.prescription_number} · ${item.prescriptions.prescriber_name}` }); } setRxProduct(null); }} style={s.row}><View style={{ flex: 1 }}><Text style={{ color: colors.fg, fontWeight: "700" }}>{item.prescriptions.customers.full_name} · {item.prescriptions.prescription_number}</Text><Text style={s.small}>{item.prescriptions.prescriber_name} · {item.prescriptions.prescription_date} · {item.dosage_instructions}</Text></View><Pill>{item.qty_prescribed - item.qty_dispensed} left</Pill></Pressable>}/>
+        <Button title="Cancel" variant="secondary" onPress={() => setRxProduct(null)}/>
+      </View>
+    </Modal>
+    <Modal visible={deviceModal} transparent animationType="slide" onRequestClose={() => setDeviceModal(false)}>
+      <Pressable onPress={() => setDeviceModal(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)"}}/>
+      <View style={{ backgroundColor: colors.cardSolid, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 12 }}><Text style={s.title}>Register this terminal</Text><Text style={s.muted}>The existing device registry allocates offline stock and validates synced sales. Registration is branch-specific and requires device-management permission.</Text><TextInput style={s.input} value={deviceName} onChangeText={setDeviceName} placeholder="Counter name" placeholderTextColor={colors.muted} accessibilityLabel="Android terminal name"/><Button title="Register Android device" onPress={() => void registerDevice()} loading={busy} disabled={!deviceName.trim() || !snapshotLive}/><Button title="Cancel" variant="secondary" onPress={() => setDeviceModal(false)}/></View>
+    </Modal>    <Modal visible={sessionModal} transparent animationType="slide" onRequestClose={() => setSessionModal(false)}><Pressable onPress={() => setSessionModal(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)" }}/><View style={{ backgroundColor: colors.cardSolid, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 12 }}><Text style={s.title}>{cashSession ? `Close ${cashSession.session_number}` : "Open cash session"}</Text><Text style={s.muted}>{cashSession ? "Count the drawer before seeing expected cash. The server records any variance." : "Enter the opening float. Cash-session changes require a network connection."}</Text><TextInput style={s.input} keyboardType="decimal-pad" value={sessionAmount} onChangeText={setSessionAmount} placeholder={cashSession ? "Counted cash" : "Opening float"} placeholderTextColor={colors.muted} accessibilityLabel={cashSession ? "Counted cash" : "Opening float"}/>{cashSession ? <TextInput style={s.input} value={sessionNotes} onChangeText={setSessionNotes} placeholder="Closing notes (optional)" placeholderTextColor={colors.muted}/> : null}<Button title={cashSession ? "Close session" : "Open session"} onPress={() => void submitCashSession()} loading={busy} disabled={!snapshotLive}/><Button title="Cancel" variant="secondary" onPress={() => setSessionModal(false)}/></View></Modal>
+    <Modal visible={discountProduct !== null} transparent animationType="slide" onRequestClose={() => setDiscountProduct(null)}><Pressable onPress={() => setDiscountProduct(null)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)" }}/><View style={{ backgroundColor: colors.cardSolid, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 12 }}><Text style={s.title}>Line discount</Text><TextInput style={s.input} keyboardType="decimal-pad" placeholder="Discount amount" placeholderTextColor={colors.muted} value={discountDraft} onChangeText={setDiscountDraft} accessibilityLabel="Discount amount"/><Text style={s.small}>The server checks your discount permission and configured maximum before posting.</Text><Button title="Apply discount" onPress={() => { const line = cart.find((l) => l.key === discountProduct); const value = Number(discountDraft); if (!line || !Number.isFinite(value) || value < 0 || value > line.unitPrice * line.quantity) { Alert.alert("Invalid discount", "Enter an amount between zero and this line’s gross total."); return; } setCart((c) => c.map((l) => l.key === discountProduct ? { ...l, discount: value } : l)); setDiscountProduct(null); }}/><Button title="Cancel" variant="secondary" onPress={() => setDiscountProduct(null)}/></View></Modal>
+    <Modal visible={chargeOpen} transparent animationType="slide" onRequestClose={() => { if (!retryRequest) setChargeOpen(false); }}><Pressable onPress={() => { if (!retryRequest) setChargeOpen(false); }} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)" }}/><View style={{ backgroundColor: colors.cardSolid, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderColor: colors.line, borderWidth: 1, padding: 20, paddingBottom: 28, gap: 12 }}><Text style={s.title}>Confirm sale</Text><Text style={{ color: colors.fg, fontSize: 24, fontWeight: "800" }}>{formatMoney(retryRequest?.total ?? totals?.total ?? 0, currency)}</Text><Text style={s.small}>{retryRequest ? `Payment methods · ${retryRequest.method}` : "Choose payment method(s) and split amounts as needed"}</Text><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{!retryRequest ? snapshot?.payment_methods.filter((m) => m.kind !== "credit" || (can("sales.credit", branch?.id ?? null) && snapshot.settings.allow_credit_sales && !!customer?.allow_credit)).map((m) => { const chosen = paymentLines.some((line) => line.method.id === m.id); const lockedCash = m.kind === "cash" && snapshotLive && !cashSession; return <Pressable key={m.id} disabled={lockedCash} onPress={() => setPaymentLines((all) => all.some((line) => line.method.id === m.id) ? all : [...all, { method: m, amount: Math.max(0, (totals?.total ?? 0) - all.reduce((sum, line) => sum + line.amount, 0)), tendered: Math.max(0, (totals?.total ?? 0) - all.reduce((sum, line) => sum + line.amount, 0)), reference: "" }])} style={{ padding: 10, minHeight: 44, justifyContent: "center", borderRadius: 16, backgroundColor: chosen ? colors.accent : colors.bgRaised, opacity: lockedCash ? 0.45 : 1 }}><Text style={{ color: chosen ? colors.onAccent : colors.fg }}>{m.name}</Text></Pressable>; }) : null}</View>{paymentLines.map((line, index) => <View key={line.method.id} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 10, gap: 8 }}><View style={s.row}><Text style={{ color: colors.fg, fontWeight: "700" }}>{line.method.name}</Text><Pressable disabled={!!retryRequest} onPress={() => setPaymentLines((all) => all.filter((_, i) => i !== index))}><Text style={{ color: colors.danger }}>Remove</Text></Pressable></View><TextInput style={s.input} keyboardType="decimal-pad" placeholder="Amount allocated to this method" placeholderTextColor={colors.muted} value={String(line.amount)} editable={!retryRequest} onChangeText={(v) => setPaymentLines((all) => all.map((x, i) => i === index ? { ...x, amount: Number(v) || 0, tendered: x.method.kind === "cash" ? Math.max(Number(v) || 0, x.tendered) : x.tendered } : x))} accessibilityLabel={`${line.method.name} amount`}/>{line.method.kind === "cash" ? <TextInput style={s.input} keyboardType="decimal-pad" placeholder="Cash tendered" placeholderTextColor={colors.muted} value={String(line.tendered)} editable={!retryRequest} onChangeText={(v) => setPaymentLines((all) => all.map((x, i) => i === index ? { ...x, tendered: Number(v) || 0 } : x))} accessibilityLabel="Cash tendered"/> : line.method.requires_reference ? <TextInput style={s.input} placeholder="Transaction reference" placeholderTextColor={colors.muted} value={line.reference} editable={!retryRequest} onChangeText={(v) => setPaymentLines((all) => all.map((x, i) => i === index ? { ...x, reference: v } : x))} accessibilityLabel={`${line.method.name} reference`}/> : null}</View>)}{snapshotLive && !cashSession && snapshot?.payment_methods.some((m) => m.kind === "cash") ? <Text style={s.small}>Open a cash session before accepting cash online.</Text> : null}{!customer ? <Text style={s.small}>Credit requires selecting a customer with credit enabled.</Text> : null}{paymentValidation ? <Text style={s.small}>Paid {formatMoney(paymentValidation.paid, currency)} · Remaining {formatMoney(paymentValidation.remaining, currency)}{paymentValidation.change > 0 ? ` · Change ${formatMoney(paymentValidation.change, currency)}` : ""}</Text> : null}{paymentValidation && !paymentValidation.ok ? <Text style={{ color: colors.danger, fontSize: 12 }}>{paymentValidation.errors[0]}</Text> : null}<Banner text="The server rechecks permissions, discount limits, batch eligibility and FEFO allocation before posting. The request is saved locally before it is sent. If the connection drops, it can be retried or synced using the shared device outbox." tone="info"/><Button title={busy ? "Confirming…" : retryRequest ? "Retry pending sale" : "Confirm payment"} onPress={() => void sendSale()} loading={busy} disabled={retryRequest ? retryRequest.branchId !== branch?.id : !paymentValidation?.ok}/><Button title="Back to cart" variant="secondary" onPress={() => { if (!retryRequest) setChargeOpen(false); }} disabled={!!retryRequest}/></View></Modal>
+    <Modal visible={!!receipt} transparent animationType="fade" onRequestClose={() => setReceipt(null)}><View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.68)", justifyContent: "center", padding: 18 }}><Card style={{ backgroundColor: colors.cardSolid, gap: 12 }}><View style={{ alignItems: "center", gap: 5 }}><Pill>{receipt?.status ?? "Completed online"}</Pill><Text style={s.title}>Sale complete</Text><Text style={s.muted}>Receipt {receipt?.number}</Text><Text style={{ color: colors.fg, fontSize: 25, fontWeight: "800" }}>{formatMoney(receipt?.total ?? 0, currency)}</Text></View><View style={{ borderTopWidth: 1, borderTopColor: colors.line, borderBottomWidth: 1, borderBottomColor: colors.line }}>{receipt?.lines.map((line, i) => <View key={`${line.name}-${i}`} style={s.row}><Text style={{ color: colors.fg, flex: 1 }}>{line.name} · {line.unit} × {line.quantity}</Text><Text style={{ color: colors.fg, fontVariant: ["tabular-nums"] }}>{formatMoney(line.total, currency)}</Text></View>)}</View><Text style={s.small}>{receipt?.status?.includes("offline") ? `Saved locally · ${receipt?.method} · pending sync` : `Payment recorded · ${receipt?.method} · server confirmed`}</Text><Button title="Print receipt" variant="secondary" onPress={() => void printReceipt()}/><Button title="Share receipt" variant="secondary" onPress={() => { if (!receipt) return; const body = [`PharmAxis · ${org?.name ?? "Pharmacy"}`, branch?.name ?? "", `Receipt ${receipt.number}`, ...receipt.lines.map((l) => `${l.name} · ${l.unit} × ${l.quantity} — ${formatMoney(l.total, currency)}`), `Total ${formatMoney(receipt.total, currency)}`, `Paid by ${receipt.method}`, receipt.status].filter(Boolean).join("\n"); void Share.share({ message: body }); }}/><Button title="Done" onPress={() => setReceipt(null)}/></Card></View></Modal>
+  </View>;
+}
