@@ -20,7 +20,7 @@ interface Ctx {
   setBranch: (b: Branch | null) => void;
   setOrg: (o: Org) => void;
   refresh: () => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: (opts?: { local?: boolean }) => Promise<void>;
 }
 
 const SessionContext = createContext<Ctx | null>(null);
@@ -103,7 +103,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         void supabase.rpc("set_default_organisation", { p_org: o.id });
       },
       refresh,
-      signOut: async () => { await supabase.auth.signOut(); await cacheClear(); setOrgs([]); setOrgState(null); setGrants([]); },
+      signOut: async (opts) => { await supabase.auth.signOut({ scope: opts?.local ? "local" : "global" }); await cacheClear(); setOrgs([]); setOrgState(null); setGrants([]); },
     }),
     [ready, session, orgs, org, branches, branch, grants, refresh, loadOrg],
   );

@@ -160,7 +160,7 @@ export default function Scan() {
     );
   }
 
-  const frameColor = detected ? colors.success : "#FFFFFF";
+  const frameColor = detected ? colors.success : colors.accentSoft;
   const translateY = line.interpolate({ inputRange: [0, 1], outputRange: [8, frameH - 10] });
 
   return (

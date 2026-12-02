@@ -1,0 +1,53 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
+import { businessDate } from "@pharmaxis/core";
+import { supabase } from "./supabase";
+import { useSession } from "./session";
+
+/** Counts behind the bell badge, the Others tiles and the navigation dot. */
+export interface Attention { alerts: number; expiry: number; lowStock: number; purchaseOrders: number; adjustments: number; approvals: number; refresh: () => void }
+
+const Ctx = createContext<Attention>({ alerts: 0, expiry: 0, lowStock: 0, purchaseOrders: 0, adjustments: 0, approvals: 0, refresh: () => undefined });
+
+export function AttentionProvider({ children }: { children: ReactNode }) {
+  const { org, branch, branches, can, canAnywhere } = useSession();
+  const [c, setC] = useState({ expiry: 0, lowStock: 0, purchaseOrders: 0, adjustments: 0 });
+  const load = useCallback(async () => {
+    if (!org) return;
+    const day = businessDate(new Date(), org.timezone);
+    const scope = branch ? [branch.id] : branches.map((b) => b.id);
+    const [dash, po, adj] = await Promise.all([
+      branches.some((b) => can("inventory.view", b.id)) || can("dashboard.view")
+        ? supabase.rpc("dashboard_summary", { p_org: org.id, p_branch: (branch?.id ?? null) as string, p_from: day, p_to: day })
+        : Promise.resolve({ data: null }),
+      canAnywhere("purchasing.approve_po") && scope.length
+        ? supabase.from("purchase_orders").select("id", { count: "exact", head: true }).eq("org_id", org.id).in("branch_id", scope).eq("status", "pending_approval")
+        : Promise.resolve({ count: 0 }),
+      canAnywhere("inventory.approve_adjustment") && scope.length
+        ? supabase.from("stock_adjustments").select("id", { count: "exact", head: true }).eq("org_id", org.id).in("branch_id", scope).eq("status", "pending_approval")
+        : Promise.resolve({ count: 0 }),
+    ]);
+    const d = (dash.data ?? {}) as { expiring_critical?: number; expired_batches?: number; low_stock_products?: number };
+    setC({
+      expiry: Number(d.expiring_critical ?? 0) + Number(d.expired_batches ?? 0),
+      lowStock: Number(d.low_stock_products ?? 0),
+      purchaseOrders: Number((po as { count?: number | null }).count ?? 0),
+      adjustments: Number((adj as { count?: number | null }).count ?? 0),
+    });
+  }, [org, branch, branches, can, canAnywhere]);
+  useEffect(() => {
+    void load().catch(() => undefined);
+    const t = setInterval(() => void load().catch(() => undefined), 120_000);
+    const sub = AppState.addEventListener("change", (st) => { if (st === "active") void load().catch(() => undefined); });
+    return () => { clearInterval(t); sub.remove(); };
+  }, [load]);
+  const value = useMemo<Attention>(() => ({
+    ...c,
+    alerts: c.expiry + c.lowStock,
+    approvals: c.purchaseOrders + c.adjustments,
+    refresh: () => void load().catch(() => undefined),
+  }), [c, load]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export const useAttention = () => useContext(Ctx);

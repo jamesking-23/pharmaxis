@@ -55,27 +55,23 @@ function Dropdown({ trigger, children, align = "right" }: { trigger: (open: bool
 export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches }: Props) {
   const [pending, start] = useTransition();
   const [online, setOnline] = useState(true);
-  const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [alertsStatus, setAlertsStatus] = useState<"loading" | "ready" | "error">("loading");
   const [alertsReload, setAlertsReload] = useState(0);
+  // Results are keyed by request so a new org/branch/retry shows "loading" without a synchronous reset.
+  const alertsKey = `${orgId}|${branchId ?? ""}|${alertsReload}`;
+  const [alertsResult, setAlertsResult] = useState<{ key: string; status: "ready" | "error"; alerts: Alert[] } | null>(null);
+  const alertsStatus: "loading" | "ready" | "error" = alertsResult?.key === alertsKey ? alertsResult.status : "loading";
+  const alerts = alertsResult?.key === alertsKey ? alertsResult.alerts : [];
   const drawerOpen = useNavDrawerOpen();
   useEffect(() => {
     let current = true;
-    setAlerts([]);
-    setAlertsStatus("loading");
     void getOperationalAlerts().then((result) => {
       if (!current) return;
-      if (result.ok) {
-        setAlerts(result.alerts);
-        setAlertsStatus("ready");
-      } else {
-        setAlertsStatus("error");
-      }
+      setAlertsResult(result.ok ? { key: alertsKey, status: "ready", alerts: result.alerts } : { key: alertsKey, status: "error", alerts: [] });
     }).catch(() => {
-      if (current) setAlertsStatus("error");
+      if (current) setAlertsResult({ key: alertsKey, status: "error", alerts: [] });
     });
     return () => { current = false; };
-  }, [orgId, branchId, alertsReload]);
+  }, [alertsKey]);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
     update();

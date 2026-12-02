@@ -1823,6 +1823,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"staff_credentials": {
+                  Row: {
+                    "created_at": string,"failed_attempts": number,"last_login_at": string | null,"locked_until": string | null,"login_email": string,"org_id": string,"pin_hash": string,"pin_set_at": string,"pin_set_by": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"failed_attempts"?: number,"last_login_at"?: string | null,"locked_until"?: string | null,"login_email": string,"org_id": string,"pin_hash": string,"pin_set_at"?: string,"pin_set_by"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"failed_attempts"?: number,"last_login_at"?: string | null,"locked_until"?: string | null,"login_email"?: string,"org_id"?: string,"pin_hash"?: string,"pin_set_at"?: string,"pin_set_by"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_credentials_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "staff_credentials_pin_set_by_profile_fk"
+      columns: ["pin_set_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "staff_credentials_user_profile_fk"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"staff_invitations": {
                   Row: {
                     "accepted_at": string | null,"accepted_by": string | null,"branch_id": string | null,"created_at": string,"email": string,"expires_at": string,"full_name": string,"id": string,"invited_by": string | null,"org_id": string,"role_ids": (string)[],"status": string
@@ -2798,6 +2830,11 @@ isOneToOne: false
               "email": string,"full_name": string,"is_owner": boolean,"job_title": string,"joined_at": string,"roles": Json,"status": Database["public"]['Enums']["membership_status"],"user_id": string
             }[]
                            },
+"list_staff_logins":
+{ Args: { "p_org": string }; Returns: {
+              "last_login_at": string,"locked_until": string,"login_email": string,"pin_set_at": string,"user_id": string
+            }[]
+                           },
 "map_prescription_item":
 { Args: { "p_item": string,"p_product": string }; Returns: undefined
                            },
@@ -2814,6 +2851,12 @@ isOneToOne: false
                            },
 "post_opening_stock":
 { Args: { "p_branch": string,"p_lines": Json }; Returns: number
+                           },
+"prepare_staff_account":
+{ Args: { "p_branch": string,"p_full_name": string,"p_local": string,"p_org": string,"p_pin": string,"p_role_ids": (string)[] }; Returns: string
+                           },
+"provision_staff_account":
+{ Args: { "p_branch": string,"p_full_name": string,"p_org": string,"p_pin": string,"p_role_ids": (string)[],"p_user": string }; Returns: undefined
                            },
 "recall_batch_number":
 { Args: { "p_batch_number": string,"p_product": string,"p_reason": string }; Returns: number
@@ -2903,6 +2946,9 @@ isOneToOne: false
 "request_stock_adjustment":
 { Args: { "p_branch": string,"p_lines": Json,"p_notes": string }; Returns: string
                            },
+"reset_staff_pin":
+{ Args: { "p_org": string,"p_pin": string,"p_user": string }; Returns: undefined
+                           },
 "resolve_sync_conflict":
 { Args: { "p_dismiss": boolean,"p_id": string,"p_notes": string }; Returns: undefined
                            },
@@ -2942,6 +2988,9 @@ isOneToOne: false
 "set_profile_photo":
 { Args: { "p_path": string,"p_user": string }; Returns: undefined
                            },
+"staff_login_available":
+{ Args: { "p_local": string,"p_org": string }; Returns: boolean
+                           },
 "start_stocktake":
 { Args: { "p_branch": string,"p_category"?: string,"p_title": string }; Returns: string
                            },
@@ -2959,6 +3008,9 @@ isOneToOne: false
                            },
 "verify_prescription":
 { Args: { "p_id": string,"p_notes"?: string }; Returns: undefined
+                           },
+"verify_staff_pin":
+{ Args: { "p_email": string,"p_pin": string }; Returns: Json
                            },
 "void_expense":
 { Args: { "p_expense": string,"p_reason": string }; Returns: undefined

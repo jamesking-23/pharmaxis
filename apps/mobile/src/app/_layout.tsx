@@ -5,14 +5,16 @@ import { SessionProvider } from "@/lib/session";
 import { colors } from "@/lib/theme";
 import { UpdateProvider } from "@/lib/updates";
 import { UpdatePrompt } from "@/components/update-ui";
+import { IdleLock } from "@/components/idle-lock";
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
         <UpdateProvider>
-        <StatusBar style="light" />
-        <Stack screenOptions={{ headerStyle: { backgroundColor: colors.navy }, headerTintColor: colors.white, contentStyle: { backgroundColor: colors.cloud } }}>
+        <StatusBar style="dark" />
+        <IdleLock>
+        <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.fg, headerShadowVisible: false, headerTitleStyle: { fontWeight: "600" }, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="product/[id]" options={{ title: "Product" }} />
@@ -33,7 +35,11 @@ export default function RootLayout() {
           <Stack.Screen name="roles" options={{ title: "Roles" }} />
           <Stack.Screen name="settings" options={{ title: "Settings" }} />
           <Stack.Screen name="devices" options={{ title: "Devices" }} />
+          <Stack.Screen name="approvals" options={{ title: "Approvals" }} />
+          <Stack.Screen name="stocktakes" options={{ title: "Stocktake" }} />
+          <Stack.Screen name="cash" options={{ title: "Cash & Till" }} />
         </Stack>
+        </IdleLock>
         <UpdatePrompt />
         </UpdateProvider>
       </SessionProvider>

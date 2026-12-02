@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { WEB_IDLE_TIMEOUT_MS } from "@pharmaxis/core";
+
+/** Last-activity time (ms). Signed-in sessions end after WEB_IDLE_TIMEOUT_MS (10 h) without activity. */
+const LAST_SEEN = "px_last_seen";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/offline", "/legal"];
 
@@ -31,6 +35,25 @@ export async function proxy(request: NextRequest) {
   }
 
   const path = request.nextUrl.pathname;
+  if (userId) {
+    const now = Date.now();
+    const last = Number(request.cookies.get(LAST_SEEN)?.value ?? 0);
+    if (last > 0 && now - last > WEB_IDLE_TIMEOUT_MS) {
+      await supabase.auth.signOut({ scope: "local" }); // clears the auth cookies on `response`
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.search = "";
+      url.searchParams.set("expired", "1");
+      if (!path.startsWith("/login")) url.searchParams.set("next", path);
+      const redirect = NextResponse.redirect(url);
+      for (const c of response.cookies.getAll()) redirect.cookies.set(c);
+      redirect.cookies.delete(LAST_SEEN);
+      return redirect;
+    }
+    if (now - last > 60_000) {
+      response.cookies.set(LAST_SEEN, String(now), { httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: 60 * 60 * 24 * 30 });
+    }
+  }
   const isPublic = path === "/" || PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
   if (!userId && !isPublic) {
     const url = request.nextUrl.clone();

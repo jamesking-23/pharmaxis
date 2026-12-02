@@ -4,6 +4,13 @@
  */
 const MESSAGES: Record<string, string> = {
   not_authenticated: "Your session has expired. Please sign in again.",
+  invalid_pin: "The PIN must be exactly 6 digits.",
+  weak_pin: "Choose a less predictable PIN (no repeated or sequential digits).",
+  invalid_login_name: "Use 2-30 letters or digits for the login name, starting with a letter.",
+  login_name_taken: "That staff login is already taken. Try another name, e.g. add the surname initial.",
+  full_name_required: "Enter the staff member's full name.",
+  not_a_new_system_account: "The staff login could not be set up. Please try again.",
+  not_a_system_account: "This person signs in with their own email and password, not a PIN.",
   permission_denied: "You do not have permission to perform this action.",
   insufficient_stock: "There is not enough sellable stock for this item.",
   payment_total_mismatch: "Payments must equal the sale total.",

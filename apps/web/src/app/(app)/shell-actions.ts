@@ -48,7 +48,7 @@ export async function getOperationalAlerts(): Promise<{ ok: true; alerts: Alert[
   const t = today(ctx.org.timezone);
   const { data, error } = await (await getServerSupabase()).rpc("dashboard_summary", {
     p_org: ctx.org.id,
-    p_branch: ctx.branch?.id ?? null,
+    p_branch: (ctx.branch?.id ?? null) as unknown as string,
     p_from: t,
     p_to: t,
   });

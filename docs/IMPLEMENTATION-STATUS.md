@@ -70,7 +70,7 @@ Legend: ✅ implemented and tested · 🟡 implemented, limited testing or parti
 | --- | --- | --- |
 | Windows desktop build | ⬜ by decision | Deferred per updated strategy; PWA covers offline POS. See ROADMAP. |
 | Offline POS & sync tested | ✅ | DB 10-hour multi-device outage test; E2E offline + restart + sync with real service worker |
-| Android app builds and workflows tested | 🟡 | Aurora operational and secondary screens implemented. Mobile typecheck, 15 tests and Android Hermes bundle export pass; physical-device/emulator and multi-size QA still pending. See Account 2 and Account 3 Android implementation notes. |
+| Android app builds and workflows tested | 🟡 | Redesigned to the selected **Material Pharmacy** concept (2026-12-02). Mobile typecheck and 15 tests pass; screens reviewed at 360/393/430 px through a React Native Web preview against the local database. The release workflow now launches the APK on an Android emulator at three sizes (`emulator-smoke`). Camera hardware, TalkBack and physical-device review still pending. |
 
 ### Quality
 | Criterion | Status |
@@ -122,6 +122,16 @@ Internal tool, not the public site. A single React page (esbuild → `dist/index
 - Copy comes only from `src/content.ts` (official description). WhatsApp numbers and the prefilled message live only in `CONTACTS` / `WHATSAPP_MESSAGE` there.
 - Build: `pnpm --filter @pharmaxis/design-lab build`; `dist/local.html` is a full document for local browser testing.
 - The production marketing site is **not** built yet: it waits for the owner to choose a concept.
+
+## Android redesign — Material Pharmacy (concept 4, selected 2026-12-02)
+- Light Material Design 3 theme (`apps/mobile/src/lib/theme.ts`) applied to every screen through shared tokens; vector icons (`react-native-svg`, `src/components/icons.tsx`) replace text glyphs.
+- Floating pill navigation: Home · Sell · Inventory · Others. Inactive items show only an icon; the active item's pill turns green, reveals its label and springs wider while the other icons shift. Purchase Orders moved from the bar into Others.
+- Header: "<Screen> · <Branch> ⌄" (branch sheet), Online/Offline chip, vector bell with alert count.
+- Others: 3×3 tile grid (Purchase Orders, Suppliers, Stocktake, Expiry Alerts, Sales Reports, Approvals, Customers & Rx, Cash & Till, Settings) with live badges, then secondary modules, profile, pharmacy switcher, updates and sign-out. New screens: Approvals, Stocktake (read-only list; counting stays on the web), Cash & Till (session list; open/close stays on Sell).
+- Home: search bar, greeting, assist chips, tonal sales card with 7-day bars, KPI tiles, expiry and stock list, "New sale" extended FAB.
+
+## Staff logins (system email + PIN) — 2026-12-02
+See `docs/STAFF-LOGINS.md`. Web: Add staff, Reset PIN, Login as staff, remembered login, 10-hour idle sign-out. Android: Login as staff with PIN keypad, remembered login, 5-minute idle lock for staff sessions. Tests: 5 DB tests (provisioning guard, lockout, reset, suspended, no client access to hashes), 5 core unit tests, web E2E `staff-login.spec.ts`. **Not yet deployed:** migration 0014 and the `staff-auth` function need owner approval to apply to production.
 
 ## Required manual actions from the owner
 1. ~~Dedicated Supabase project~~ — done. Set Auth → URL Configuration: Site URL and redirect URLs (`https://<preview-or-prod-host>/auth/callback`, `/auth/confirm`) in the Supabase dashboard.

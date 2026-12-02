@@ -1,9 +1,11 @@
 "use server";
-import { inviteSchema } from "@pharmaxis/core";
+import { inviteSchema, loginNameError, pinError } from "@pharmaxis/core";
 import { callRpc, done, fail, type ActionState } from "@/lib/actions";
 import { requireContext } from "@/lib/session";
 import { getAdminAuthClient, getServerSupabase } from "@/lib/supabase/server";
 import { SITE_URL } from "@/lib/env";
+import { staffAuth } from "@/lib/staff-auth";
+import { parseDbError } from "@pharmaxis/core";
 
 export async function inviteStaff(input: { email: string; full_name: string; role_ids: string[]; branch_id: string | null }): Promise<ActionState> {
   const ctx = await requireContext();
@@ -70,4 +72,39 @@ export async function makeOwner(userId: string, keepMyOwnership: boolean): Promi
   const ctx = await requireContext();
   const r = await callRpc("transfer_ownership", { p_org: ctx.org.id, p_user: userId, p_keep_current_owner: keepMyOwnership });
   return r.error ? fail(r.error) : done(keepMyOwnership ? "Co-owner added" : "Ownership transferred. You are now an administrator.", ["/", "/staff"]);
+}
+
+/** Creates <login>@pharmaxis.com with a PIN. Permission checks run in the database as this user. */
+export async function createStaffLogin(input: { full_name: string; login_name: string; pin: string; role_id: string; branch_id: string | null }): Promise<ActionState & { email?: string }> {
+  const ctx = await requireContext();
+  if (input.full_name.trim().length < 2) return fail("Enter the staff member's full name.");
+  const nameErr = loginNameError(input.login_name);
+  if (nameErr) return fail(nameErr);
+  const pinErr = pinError(input.pin);
+  if (pinErr) return fail(pinErr);
+  if (!input.role_id) return fail("Choose a role.");
+  const supabase = await getServerSupabase();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return fail("Your session has expired. Please sign in again.");
+  const r = await staffAuth<{ ok: boolean; email?: string; error?: string }>(
+    { action: "create", org_id: ctx.org.id, full_name: input.full_name.trim(), login_name: input.login_name, pin: input.pin, role_ids: [input.role_id], branch_id: input.branch_id },
+    session.access_token,
+  );
+  if (!r || !r.ok) return fail(r?.error ? parseDbError(r.error).message : "The staff login service is unavailable. Please try again.");
+  return { ...done(`Staff login ${r.email} created`, ["/staff"]), email: r.email };
+}
+
+export async function checkLoginName(loginName: string): Promise<{ available: boolean | null }> {
+  const ctx = await requireContext();
+  if (loginNameError(loginName)) return { available: null };
+  const r = await callRpc<boolean>("staff_login_available", { p_org: ctx.org.id, p_local: loginName });
+  return { available: r.error ? null : Boolean(r.data) };
+}
+
+export async function resetStaffPin(userId: string, pin: string): Promise<ActionState> {
+  const ctx = await requireContext();
+  const pinErr = pinError(pin);
+  if (pinErr) return fail(pinErr);
+  const r = await callRpc("reset_staff_pin", { p_org: ctx.org.id, p_user: userId, p_pin: pin });
+  return r.error ? fail(r.error) : done("PIN updated. Any lockout has been cleared.", ["/staff"]);
 }

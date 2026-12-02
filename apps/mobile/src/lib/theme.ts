@@ -1,24 +1,34 @@
+/**
+ * "Material Pharmacy" (Android design concept 4): Material Design 3, light, PharmAxis green.
+ * Older token names (navy, teal, cloud, ink…) are kept as aliases so every screen follows the theme.
+ */
 export const colors = {
-  bg: "#050B0A",
-  bgRaised: "#0B1511",
-  card: "rgba(255,255,255,0.055)",
-  cardSolid: "#0F1F19",
-  fg: "#E6F2EC",
-  muted: "#8AA398",
-  line: "rgba(255,255,255,0.10)",
-  accent: "#4EE3A4",
-  onAccent: "#04120C",
-  success: "#3DDC97",
-  warning: "#FFB84A",
-  danger: "#FF6B6B",
+  bg: "#F7FAF6",
+  bgRaised: "#FFFFFF",
+  card: "#FFFFFF",
+  cardSolid: "#EEF3EF",
+  surface2: "#E7EFE9",
+  fg: "#191C1A",
+  muted: "#5D6560",
+  line: "#DFE5E0",
+  outline: "#C1C9C3",
+  accent: "#1B6B4F",
+  onAccent: "#FFFFFF",
+  accentSoft: "#C8ECD9",
+  onAccentSoft: "#0C3F2D",
+  navBg: "#FFFFFF",
+  navActive: "#178A5E",
+  success: "#1E8E5A",
+  warning: "#A15C00",
+  danger: "#BA1A1A",
   white: "#FFFFFF",
-  // Compatibility aliases for screens that are outside this phase.
-  navy: "#050B0A",
-  teal: "#4EE3A4",
-  tealSoft: "#10201A",
-  cloud: "#050B0A",
-  ink: "#E6F2EC",
+  // Compatibility aliases used by existing screens.
+  navy: "#1B6B4F",
+  teal: "#1B6B4F",
+  tealSoft: "#C8ECD9",
+  cloud: "#F7FAF6",
+  ink: "#191C1A",
 };
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, screen: 14 } as const;
-export const radius = { sm: 12, md: 16, card: 20, sheet: 26, pill: 999 } as const;
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, screen: 16 } as const;
+export const radius = { sm: 12, md: 16, card: 20, sheet: 28, pill: 999 } as const;

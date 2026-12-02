@@ -57,7 +57,6 @@ export default function Inventory() {
   }), [rows, filter]);
   return (
     <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 102 }}>
-      <Text style={[s.title, { fontSize: 20, marginBottom: 10 }]}>Inventory</Text>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <TextInput style={[s.input, { flex: 1, minWidth: 0, height: 42, borderRadius: 24, paddingHorizontal: 14 }]} placeholder="Search products" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search inventory" returnKeyType="search" />
       </View>

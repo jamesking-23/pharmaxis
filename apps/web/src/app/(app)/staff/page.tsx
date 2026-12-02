@@ -8,7 +8,7 @@ import { DataTable } from "@/components/ui/table";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
-import { InviteButton, MemberActions, RevokeInvite } from "./client";
+import { CreateLoginButton, InviteButton, MemberActions, ResetPin, RevokeInvite } from "./client";
 import { Avatar } from "@/components/ui/avatar";
 import { signAvatars } from "@/lib/avatars";
 
@@ -18,11 +18,13 @@ export default async function StaffPage() {
   const ctx = await requirePermission("staff.view");
   const supabase = await getServerSupabase();
   const canManage = ctx.can("staff.manage", null);
-  const [{ data: staff, error }, { data: roles }, { data: invites }] = await Promise.all([
+  const [{ data: staff, error }, { data: roles }, { data: invites }, { data: logins }] = await Promise.all([
     supabase.rpc("list_staff", { p_org: ctx.org.id }),
     supabase.from("roles").select("id, name, template_code").eq("org_id", ctx.org.id).order("name"),
     canManage ? supabase.from("staff_invitations").select("id, email, full_name, created_at, expires_at, branch_id").eq("org_id", ctx.org.id).eq("status", "pending").order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
+    supabase.rpc("list_staff_logins", { p_org: ctx.org.id }),
   ]);
+  const loginOf = new Map(((logins ?? []) as { user_id: string; login_email: string; locked_until: string | null }[]).map((l) => [l.user_id, l]));
   if (error) return <ErrorState message={error.message} />;
   const ids = (staff ?? []).map((s) => s.user_id);
   const { data: photoRows } = ids.length ? await supabase.from("profiles").select("id, avatar_path").in("id", ids) : { data: [] };
@@ -33,14 +35,14 @@ export default async function StaffPage() {
   type Role = { role_id: string; role_name: string; branch_id: string | null; branch_name: string | null };
   return (
     <>
-      <PageHeader title="Staff & permissions" description="Every person signs in with their own account. Roles grant permissions organisation-wide or for one branch, and every sensitive action is checked on the server." actions={<>{ctx.canAnywhere("roles.manage") && <LinkButton href="/staff/roles">Roles & permissions</LinkButton>}{canManage && <InviteButton roles={(roles ?? []).filter((r) => r.template_code !== "owner" || ctx.isOwner)} branches={allBranches} />}</>} />
+      <PageHeader title="Staff & permissions" description="Every person signs in with their own login: a staff login with a PIN, or their own email and password. Roles grant permissions organisation-wide or for one branch, and every sensitive action is checked on the server." actions={<>{ctx.canAnywhere("roles.manage") && <LinkButton href="/staff/roles">Roles & permissions</LinkButton>}{canManage && <CreateLoginButton roles={(roles ?? []).filter((r) => r.template_code !== "owner" || ctx.isOwner)} branches={allBranches} />}{canManage && <InviteButton roles={(roles ?? []).filter((r) => r.template_code !== "owner" || ctx.isOwner)} branches={allBranches} />}</>} />
       <Card className="mb-4">
         <DataTable rows={staff ?? []} rowKey={(s) => s.user_id} columns={[
-          { key: "n", header: "Name", cell: (s) => <span className="flex items-center gap-3"><Avatar name={s.full_name || s.email} src={photo(s.user_id)} size="md" /><span><span className="font-medium">{s.full_name || s.email}</span>{s.is_owner && <Badge tone="forest" className="ml-2">Owner</Badge>}{s.user_id === ctx.user.id && <span className="ml-2 text-xs text-muted">(you)</span>}<span className="block text-xs text-muted">{s.email}</span></span></span> },
+          { key: "n", header: "Name", cell: (s) => <span className="flex items-center gap-3"><Avatar name={s.full_name || s.email} src={photo(s.user_id)} size="md" /><span><span className="font-medium">{s.full_name || s.email}</span>{s.is_owner && <Badge tone="forest" className="ml-2">Owner</Badge>}{s.user_id === ctx.user.id && <span className="ml-2 text-xs text-muted">(you)</span>}<span className="block text-xs text-muted">{s.email}{loginOf.has(s.user_id) && <Badge tone="gold" className="ml-2">PIN login</Badge>}{loginOf.get(s.user_id)?.locked_until && <Badge tone="danger" className="ml-1">Locked</Badge>}</span></span></span> },
           { key: "r", header: "Roles", cell: (s) => <span className="flex flex-wrap gap-1">{(s.roles as unknown as Role[]).map((r, i) => <Badge key={i} tone="brand">{r.role_name}{r.branch_name ? ` · ${r.branch_name}` : " · all branches"}</Badge>)}</span> },
           { key: "j", header: "Joined", cell: (s) => fmtDate(s.joined_at, ctx.org.timezone) },
           { key: "s", header: "Status", cell: (s) => <StatusBadge status={s.status} /> },
-          ...(canManage ? [{ key: "a", header: "", cell: (s: { user_id: string; is_owner: boolean; status: string; full_name: string; roles: unknown }) => (s.user_id !== ctx.user.id && (!s.is_owner || ctx.isOwner) ? <MemberActions userId={s.user_id} name={s.full_name} active={s.status === "active"} current={(s.roles as Role[]).map((r) => ({ role_id: r.role_id, branch_id: r.branch_id }))} roles={(roles ?? []).filter((r) => r.template_code !== "owner" || ctx.isOwner)} branches={allBranches} isOwner={s.is_owner} viewerIsOwner={ctx.isOwner} photoUrl={photo(s.user_id)} /> : null) }] : []),
+          ...(canManage ? [{ key: "a", header: "", cell: (s: { user_id: string; is_owner: boolean; status: string; full_name: string; roles: unknown }) => (s.user_id !== ctx.user.id && (!s.is_owner || ctx.isOwner) ? <MemberActions userId={s.user_id} name={s.full_name} active={s.status === "active"} current={(s.roles as Role[]).map((r) => ({ role_id: r.role_id, branch_id: r.branch_id }))} roles={(roles ?? []).filter((r) => r.template_code !== "owner" || ctx.isOwner)} branches={allBranches} isOwner={s.is_owner} viewerIsOwner={ctx.isOwner} photoUrl={photo(s.user_id)} pinReset={loginOf.has(s.user_id) ? <ResetPin userId={s.user_id} name={s.full_name} locked={!!loginOf.get(s.user_id)?.locked_until} /> : null} /> : null) }] : []),
         ]} />
       </Card>
       {canManage && (invites ?? []).length > 0 && (

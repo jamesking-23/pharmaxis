@@ -94,7 +94,7 @@ export function UpdatesCard() {
     <Card>
       <Text style={s.title}>App updates</Text>
       <Text style={s.small}>Installed: version {currentVersion} (build {currentBuild})</Text>
-      {state.kind === "up-to-date" ? <Text style={{ color: colors.success, fontWeight: "600" }}>✓ You have the latest version · checked {new Date(state.checkedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</Text> : null}
+      {state.kind === "up-to-date" ? <Text style={{ color: colors.success, fontWeight: "600" }}>You have the latest version · checked {new Date(state.checkedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</Text> : null}
       {update ? (
         <View style={{ gap: 6, paddingVertical: 4 }}>
           <Text style={{ fontWeight: "700", color: colors.navy }}>Version {update.version} (build {update.build}) available</Text>

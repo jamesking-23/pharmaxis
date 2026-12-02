@@ -1,14 +1,15 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2, UserPlus } from "lucide-react";
+import { Check, Copy, KeyRound, Mail, Plus, Trash2, UserPlus } from "lucide-react";
+import { STAFF_EMAIL_DOMAIN, loginNameError, normaliseLoginName, pinError, suggestLoginName } from "@pharmaxis/core";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { AvatarUploader } from "@/components/avatar-uploader";
-import { inviteStaff, makeOwner, removeMember, revokeInvitation, setMemberRoles, setMemberStatus } from "./actions";
+import { checkLoginName, createStaffLogin, inviteStaff, makeOwner, resetStaffPin, removeMember, revokeInvitation, setMemberRoles, setMemberStatus } from "./actions";
 
 type Opt = { id: string; name: string };
 type Assignment = { role_id: string; branch_id: string | null };
@@ -39,8 +40,8 @@ export function InviteButton({ roles, branches }: { roles: Opt[]; branches: Opt[
   const router = useRouter();
   return (
     <>
-      <Button icon={<UserPlus className="size-4" />} onClick={() => setOpen(true)}>Invite staff</Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Invite a staff member" description="They receive an email to set a password. You can add more roles later." size="md"
+      <Button variant="secondary" icon={<Mail className="size-4" />} onClick={() => setOpen(true)}>Invite by email</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Invite by personal email" description="For people who should sign in with their own email and password. They receive an email to set a password." size="md"
         footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button loading={pending} disabled={!email || !name || !roleId} onClick={() => start(async () => { const r = await inviteStaff({ email, full_name: name, role_ids: [roleId], branch_id: branch || null }); if (r.ok) { toast.success("Invitation created", r.message); setOpen(false); setEmail(""); setName(""); router.refresh(); } else toast.error(r.message!); })}>Send invitation</Button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Full name" required><Input value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
@@ -53,7 +54,7 @@ export function InviteButton({ roles, branches }: { roles: Opt[]; branches: Opt[
   );
 }
 
-export function MemberActions({ userId, name, active, current, roles, branches, isOwner, viewerIsOwner, photoUrl }: { userId: string; name: string; active: boolean; current: Assignment[]; roles: Opt[]; branches: Opt[]; isOwner: boolean; viewerIsOwner: boolean; photoUrl: string | null }) {
+export function MemberActions({ userId, name, active, current, roles, branches, isOwner, viewerIsOwner, photoUrl, pinReset }: { userId: string; name: string; active: boolean; current: Assignment[]; roles: Opt[]; branches: Opt[]; isOwner: boolean; viewerIsOwner: boolean; photoUrl: string | null; pinReset?: React.ReactNode }) {
   const [photoOpen, setPhotoOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<Assignment[]>(current);
@@ -64,6 +65,7 @@ export function MemberActions({ userId, name, active, current, roles, branches, 
     <span className="ml-auto flex max-w-[16rem] flex-wrap justify-end gap-1">
       <Button size="sm" variant="ghost" onClick={() => { setValue(current); setOpen(true); }}>Roles</Button>
       <Button size="sm" variant="ghost" onClick={() => setPhotoOpen(true)}>Photo</Button>
+      {pinReset}
       <Modal open={photoOpen} onClose={() => setPhotoOpen(false)} title={`Photo for ${name}`} size="sm" footer={<Button variant="secondary" onClick={() => setPhotoOpen(false)}>Done</Button>}>
         <AvatarUploader userId={userId} name={name} src={photoUrl} />
       </Modal>
@@ -85,4 +87,91 @@ export function MemberActions({ userId, name, active, current, roles, branches, 
 
 export function RevokeInvite({ id }: { id: string }) {
   return <ConfirmAction size="sm" variant="ghost" label="Revoke" title="Revoke invitation?" confirmVariant="danger" action={() => revokeInvitation(id)} />;
+}
+
+function PinInput({ value, onChange, label, autoFocus }: { value: string; onChange: (v: string) => void; label: string; autoFocus?: boolean }) {
+  return <Input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={value} autoFocus={autoFocus} aria-label={label} className="code tracking-[0.5em]" onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 6))} />;
+}
+
+/** Create a <name>@pharmaxis.com login with a 6-digit PIN. */
+export function CreateLoginButton({ roles, branches }: { roles: Opt[]; branches: Opt[] }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [login, setLogin] = useState("");
+  const [edited, setEdited] = useState(false);
+  const [roleId, setRoleId] = useState("");
+  const [branch, setBranch] = useState("");
+  const [pin, setPin] = useState("");
+  const [pin2, setPin2] = useState("");
+  const [available, setAvailable] = useState<boolean | null>(null);
+  const [created, setCreated] = useState<{ email: string; name: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  const router = useRouter();
+  const loginErr = login ? loginNameError(login) : null;
+  const pinErr = pin.length === 6 ? pinError(pin) : null;
+  const mismatch = pin2.length === 6 && pin !== pin2;
+  const check = (v: string) => { setAvailable(null); if (!loginNameError(v)) void checkLoginName(v).then((r) => setAvailable(r.available)); };
+  const reset = () => { setName(""); setLogin(""); setEdited(false); setRoleId(""); setBranch(""); setPin(""); setPin2(""); setAvailable(null); setCreated(null); setCopied(false); };
+  const close = () => { setOpen(false); reset(); };
+  const valid = name.trim().length >= 2 && !loginNameError(login) && available !== false && roleId && !pinError(pin) && pin === pin2;
+  return (
+    <>
+      <Button icon={<UserPlus className="size-4" />} onClick={() => setOpen(true)}>Add staff</Button>
+      <Modal open={open} onClose={close} title={created ? "Staff login ready" : "Add a staff member"} description={created ? undefined : `They sign in with a ${STAFF_EMAIL_DOMAIN} login and a 6-digit PIN on the web or Android app. No email is sent.`} size="md"
+        footer={created ? <Button onClick={close}>Done</Button> : <><Button variant="secondary" onClick={close}>Cancel</Button><Button loading={pending} disabled={!valid} onClick={() => start(async () => {
+          const r = await createStaffLogin({ full_name: name, login_name: login, pin, role_id: roleId, branch_id: branch || null });
+          if (r.ok && r.email) { setCreated({ email: r.email, name: name.trim() }); router.refresh(); } else { toast.error(r.message ?? "Could not create the login"); if (/taken/i.test(r.message ?? "")) setAvailable(false); }
+        })}>Create login</Button></>}>
+        {created ? (
+          <div className="space-y-4" data-testid="staff-login-ready">
+            <p className="text-sm text-muted">Give these login details to {created.name}. They choose &ldquo;Login as staff&rdquo; and enter their PIN. For security the PIN is not shown again; you can set a new one at any time.</p>
+            <div className="rounded-xl border border-gold/40 bg-ivory p-4">
+              <p className="eyebrow">Staff login</p>
+              <p className="code mt-1 text-lg font-semibold" data-testid="created-email">{created.email}</p>
+              <p className="mt-1 text-sm text-muted">PIN: the 6 digits you just set</p>
+            </div>
+            <Button variant="secondary" icon={copied ? <Check className="size-4" /> : <Copy className="size-4" />} onClick={() => { void navigator.clipboard?.writeText(created.email).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy login"}</Button>
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2"><Field label="Full name" required><Input value={name} autoFocus onChange={(e) => { setName(e.target.value); if (!edited) { const v = suggestLoginName(e.target.value); setLogin(v); check(v); } }} placeholder="e.g. Tracy Namutebi" /></Field></div>
+            <div className="sm:col-span-2"><Field label="Login" required error={loginErr ?? (available === false ? "Already taken. Try adding the surname initial." : undefined)} hint={!loginErr && available ? "Available" : undefined}>
+              <div className="flex items-stretch">
+                <Input aria-label="Login name" value={login} className="code rounded-r-none" onChange={(e) => { const v = normaliseLoginName(e.target.value); setEdited(true); setLogin(v); check(v); }} />
+                <span className="code flex items-center rounded-r-lg border border-l-0 border-line bg-paper px-2.5 text-sm text-muted" aria-hidden="true">@{STAFF_EMAIL_DOMAIN}</span>
+              </div>
+            </Field></div>
+            <Field label="Role" required><Select value={roleId} onChange={(e) => setRoleId(e.target.value)}><option value="">Choose…</option>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
+            <Field label="Branch" hint="Limit to one branch, or all"><Select value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">All branches</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
+            <Field label="PIN (6 digits)" required error={pinErr ?? undefined}><PinInput value={pin} onChange={setPin} label="PIN" /></Field>
+            <Field label="Confirm PIN" required error={mismatch ? "The PINs don't match." : undefined}><PinInput value={pin2} onChange={setPin2} label="Confirm PIN" /></Field>
+          </div>
+        )}
+      </Modal>
+    </>
+  );
+}
+
+export function ResetPin({ userId, name, locked }: { userId: string; name: string; locked: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [pin, setPin] = useState("");
+  const [pin2, setPin2] = useState("");
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  const router = useRouter();
+  const err = pin.length === 6 ? pinError(pin) : null;
+  return (
+    <>
+      <Button size="sm" variant="ghost" icon={<KeyRound className="size-3.5" />} onClick={() => setOpen(true)}>{locked ? "Unlock / PIN" : "Reset PIN"}</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title={`New PIN for ${name}`} description="Setting a new PIN also clears a lockout after too many wrong attempts." size="sm"
+        footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button loading={pending} disabled={!!pinError(pin) || pin !== pin2} onClick={() => start(async () => { const r = await resetStaffPin(userId, pin); if (r.ok) { toast.success(r.message!); setOpen(false); setPin(""); setPin2(""); router.refresh(); } else toast.error(r.message!); })}>Save PIN</Button></>}>
+        <div className="grid gap-3">
+          <Field label="New PIN (6 digits)" required error={err ?? undefined}><PinInput value={pin} onChange={setPin} label="New PIN" autoFocus /></Field>
+          <Field label="Confirm PIN" required error={pin2.length === 6 && pin !== pin2 ? "The PINs don't match." : undefined}><PinInput value={pin2} onChange={setPin2} label="Confirm new PIN" /></Field>
+        </div>
+      </Modal>
+    </>
+  );
 }

@@ -5,7 +5,9 @@ import { businessDate, formatMoney } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
-import { Banner, Card, Empty, Pill, s } from "@/components/ui";
+import { Banner, Empty, Pill, s } from "@/components/ui";
+import { Icon, type IconName } from "@/components/icons";
+import { useAttention } from "@/lib/attention";
 import { colors, spacing } from "@/lib/theme";
 
 interface Day { day: string; sales: number; transactions: number }
@@ -19,7 +21,7 @@ interface Summary {
 }
 
 export default function Home() {
-  const { org, branch, can } = useSession();
+  const { org, branch, can, session } = useSession();
   const [data, setData] = useState<{ value: Summary; fetchedAt: string; live: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -60,54 +62,82 @@ export default function Home() {
     { label: "Low stock", count: summary?.low_stock_products ?? 0, tone: "warning" as const },
   ].filter((item) => item.count > 0);
   const money = (value: number) => formatMoney(value, org?.currency_code ?? "UGX");
-  const actions = [
-    { title: "New sale", icon: "＋", href: "/(tabs)/pos", allowed: can("sales.create", branch?.id ?? null) },
-    { title: "Scan", icon: "⌗", href: "/(tabs)/scan", allowed: can("sales.create", branch?.id ?? null) },
-    { title: "Stock", icon: "⬡", href: "/(tabs)/inventory", allowed: can("inventory.view", branch?.id ?? null) },
-    { title: "New PO", icon: "▤", href: "/purchase/new", allowed: can("purchasing.create_po", branch?.id ?? null) },
-  ].filter((item) => item.allowed);
+  const att = useAttention();
+  const first = ((session?.user.user_metadata?.full_name as string | undefined) || session?.user.email || "").split(/[\s@]+/)[0] ?? "";
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const initials = ((session?.user.user_metadata?.full_name as string | undefined) || session?.user.email || "?").split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
+  const canSell = can("sales.create", branch?.id ?? null);
+  const chips: { title: string; icon: IconName; onPress: () => void; allowed: boolean }[] = [
+    { title: "Scan", icon: "scan" as IconName, onPress: () => router.push("/(tabs)/scan"), allowed: canSell || can("inventory.view", branch?.id ?? null) },
+    { title: "Receive", icon: "truck" as IconName, onPress: () => router.push("/(tabs)/orders"), allowed: can("purchasing.view", branch?.id ?? null) },
+    { title: "Low stock", icon: "box" as IconName, onPress: () => router.push("/(tabs)/alerts"), allowed: can("inventory.view", branch?.id ?? null) },
+    { title: "Reports", icon: "chart" as IconName, onPress: () => router.push("/reports"), allowed: can("reports.view", branch?.id ?? null) || can("finance.view", branch?.id ?? null) },
+    { title: att.alerts ? `Alerts ${att.alerts}` : "Alerts", icon: "bell" as IconName, onPress: () => router.push("/(tabs)/alerts"), allowed: can("inventory.view", branch?.id ?? null) },
+  ].filter((c) => c.allowed);
+  const kpis = [
+    { label: "Transactions", value: today ? String(today.transactions) : "—", icon: "receipt" as IconName },
+    { label: "Expiring soon", value: String(summary?.expiring_critical ?? "—"), icon: "clock" as IconName, tone: (summary?.expiring_critical ?? 0) > 0 ? colors.warning : undefined },
+    { label: "Expired in stock", value: String(summary?.expired_batches ?? "—"), icon: "alert" as IconName, tone: (summary?.expired_batches ?? 0) > 0 ? colors.danger : undefined },
+    { label: "Low stock", value: String(summary?.low_stock_products ?? "—"), icon: "box" as IconName, tone: (summary?.low_stock_products ?? 0) > 0 ? colors.warning : undefined },
+  ];
 
   return (
-    <ScrollView
-      contentContainerStyle={{ padding: spacing.screen, paddingBottom: 112, gap: 12 }}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.accent} colors={[colors.accent]} />}
-    >
-      <Text style={[s.small, { marginTop: 0, fontSize: 11 }]}>Today · {branch?.name ?? "All branches"}</Text>
-      {data && !data.live ? <Banner text={`Offline · showing cached data from ${new Date(data.fetchedAt).toLocaleString("en-GB")}`} /> : null}
-      {error && !summary ? <Banner text={error} tone="danger" /> : null}
-      <Card style={{ backgroundColor: colors.cardSolid, padding: 16, borderRadius: 18 }}>
-        <Text style={[s.muted, { fontSize: 11, fontWeight: "600" }]}>Sales today</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 4 }}>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: colors.fg, fontSize: 29, fontWeight: "800", letterSpacing: -1, fontVariant: ["tabular-nums"] }}>{today ? money(Number(today.sales)) : "—"}</Text>
-          <Pill>{today?.transactions ?? "—"} sales</Pill>
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: spacing.screen, paddingTop: 6, paddingBottom: 150, gap: 14 }}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { void load(); att.refresh(); }} tintColor={colors.accent} colors={[colors.accent]} />}
+      >
+        <Pressable accessibilityRole="search" accessibilityLabel="Search medicines" onPress={() => router.push("/(tabs)/inventory")} style={{ height: 54, borderRadius: 28, backgroundColor: colors.surface2, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 18, paddingRight: 8 }}>
+          <Icon name="search" color={colors.muted} size={20} />
+          <Text style={{ flex: 1, color: colors.muted, fontSize: 16 }}>Search medicines</Text>
+          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontWeight: "700", fontSize: 13 }}>{initials}</Text></View>
+        </Pressable>
+        <Text style={{ color: colors.fg, fontSize: 26, fontWeight: "500", marginTop: 2 }}>{greet}{first ? `, ${first}` : ""}</Text>
+        {chips.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          {chips.map((c) => <Pressable key={c.title} accessibilityRole="button" onPress={c.onPress} style={{ height: 36, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 14, borderRadius: 8, borderWidth: 1, borderColor: colors.outline }}>
+            <Icon name={c.icon} color={colors.accent} size={18} />
+            <Text style={{ color: colors.fg, fontSize: 14, fontWeight: "600" }}>{c.title}</Text>
+          </Pressable>)}
+        </ScrollView> : null}
+        {data && !data.live ? <Banner text={`Offline · showing cached data from ${new Date(data.fetchedAt).toLocaleString("en-GB")}`} /> : null}
+        {error && !summary ? <Banner text={error} tone="danger" /> : null}
+
+        <View style={{ backgroundColor: colors.accentSoft, borderRadius: 24, padding: 18 }}>
+          <Text style={{ color: colors.onAccentSoft, fontSize: 13, fontWeight: "600" }}>Sales today · {branch?.name ?? "All branches"}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onAccentSoft, fontSize: 34, fontWeight: "600", letterSpacing: -0.5, marginTop: 4, fontVariant: ["tabular-nums"] }}>{today ? money(Number(today.sales)) : loading ? "…" : "—"}</Text>
+          <View style={{ height: 56, flexDirection: "row", alignItems: "flex-end", gap: 6, marginTop: 12 }}>
+            {days.map((item, i) => {
+              const height = Math.max(5, Math.round((Number(item.sales) / maxSales) * 52));
+              return <View key={item.day} accessibilityLabel={`${item.day}: ${money(Number(item.sales))}`} style={{ flex: 1, height, borderRadius: 6, backgroundColor: i === days.length - 1 ? colors.accent : "rgba(12,63,45,0.22)" }} />;
+            })}
+          </View>
+          <Text style={{ color: colors.onAccentSoft, opacity: 0.8, fontSize: 12, marginTop: 6 }}>Last 7 days</Text>
         </View>
-      </Card>
 
-      <Card style={{ padding: 12, borderRadius: 16 }}>
-        <View style={{ height: 62, flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
-          {days.map((item) => {
-            const height = Math.max(5, Math.round((Number(item.sales) / maxSales) * 52));
-            return <View key={item.day} accessibilityLabel={`${item.day}: ${money(Number(item.sales))}`} style={{ flex: 1, height, borderRadius: 4, backgroundColor: colors.accent }} />;
-          })}
-          {!days.length ? <Empty text={loading ? "Loading sales…" : "No sales data for this week."} /> : null}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+          {kpis.map((k) => <View key={k.label} style={{ width: "48.4%", backgroundColor: colors.surface2, borderRadius: 18, padding: 14, gap: 8 }}>
+            <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" }}><Icon name={k.icon} color={k.tone ?? colors.accent} size={18} /></View>
+            <Text style={{ color: k.tone ?? colors.fg, fontSize: 22, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{k.value}</Text>
+            <Text style={{ color: colors.muted, fontSize: 12.5 }}>{k.label}</Text>
+          </View>)}
         </View>
-        <Text style={[s.small, { marginTop: 6, fontSize: 10 }]}>Sales over the last 7 days</Text>
-      </Card>
 
-      {actions.length ? <View style={{ flexDirection: "row", gap: 8 }}>
-        {actions.map((action) => <Pressable key={action.title} accessibilityRole="button" onPress={() => router.push(action.href as never)} style={{ flex: 1, minWidth: 0, minHeight: 50, borderRadius: 15, backgroundColor: colors.cardSolid, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center", gap: 2 }}>
-          <Text style={{ color: colors.accent, fontSize: 17, fontWeight: "700" }}>{action.icon}</Text>
-          <Text numberOfLines={1} style={{ color: colors.fg, fontSize: 9, fontWeight: "700" }}>{action.title}</Text>
-        </Pressable>)}
-      </View> : null}
-
-      <View style={{ gap: 7 }}>
-        <Text style={[s.small, { marginTop: 0, fontSize: 10, fontWeight: "800", letterSpacing: 0.8 }]}>NEEDS ATTENTION</Text>
-        {alerts.length ? alerts.map((item) => <Pressable key={item.label} accessibilityRole="button" onPress={() => router.push("/(tabs)/alerts")} style={{ minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-          <Text style={{ flex: 1, color: colors.fg, fontSize: 12, fontWeight: "600" }}>{item.label}</Text>
-          <Pill tone={item.tone}>{item.count} {item.count === 1 ? "item" : "items"}</Pill>
-        </Pressable>) : <Text style={s.small}>{loading ? "Checking stock alerts…" : summary ? "No stock alerts for this branch." : "Stock alerts will appear here."}</Text>}
-      </View>
-    </ScrollView>
+        <View style={{ gap: 4 }}>
+          <Text style={{ color: colors.fg, fontSize: 16, fontWeight: "600", marginBottom: 4 }}>Expiry and stock</Text>
+          {alerts.length ? alerts.map((item) => <Pressable key={item.label} accessibilityRole="button" onPress={() => router.push("/(tabs)/alerts")} style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, marginBottom: 6 }}>
+            <Icon name={item.tone === "danger" ? "alert" : "clock"} color={item.tone === "danger" ? colors.danger : colors.warning} size={20} />
+            <Text style={{ flex: 1, color: colors.fg, fontSize: 15 }}>{item.label}</Text>
+            <Pill tone={item.tone}>{item.count} {item.count === 1 ? "item" : "items"}</Pill>
+            <Icon name="chevron" color={colors.muted} size={18} />
+          </Pressable>) : <Text style={s.small}>{loading ? "Checking stock alerts…" : summary ? "No stock alerts for this branch." : "Stock alerts will appear here."}</Text>}
+        </View>
+        {!days.length && !loading ? <Empty text="No sales data for this week." /> : null}
+      </ScrollView>
+      {canSell ? <Pressable accessibilityRole="button" accessibilityLabel="New sale" onPress={() => router.navigate("/(tabs)/pos")} style={({ pressed }) => ({ position: "absolute", right: 16, bottom: 96, height: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, borderRadius: 16, backgroundColor: pressed ? "#B4E2CA" : colors.accentSoft, elevation: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } })}>
+        <Icon name="cart" color={colors.onAccentSoft} size={20} />
+        <Text style={{ color: colors.onAccentSoft, fontSize: 15, fontWeight: "600" }}>New sale</Text>
+      </Pressable> : null}
+    </View>
   );
 }
