@@ -29,7 +29,7 @@ jobs:
         run: pnpm --filter @pharmaxis/core --filter @pharmaxis/mobile test
 
       - name: Start local Supabase
-        run: npx supabase start -x studio,imgproxy,logflare,vector,realtime,postgres-meta,supavisor
+        run: npx supabase start -x studio,imgproxy,logflare,vector,postgres-meta,supavisor
       - name: Database integration tests
         run: pnpm --filter @pharmaxis/db-tests test
 
