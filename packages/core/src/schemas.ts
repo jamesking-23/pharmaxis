@@ -71,7 +71,8 @@ export const PRODUCT_KINDS = ["medicine", "medical_device", "cosmetic", "supplem
 export const PRESCRIPTION_CLASSES = ["none", "pharmacy_only", "prescription_only", "controlled"] as const;
 
 export const productSchema = z.object({
-  sku: z.string().trim().min(1, "Enter a product code").max(60),
+  // Optional: left blank, a new product gets a code like PX-00042.
+  sku: z.string().trim().max(60).optional().transform((v) => v || undefined),
   name: z.string().trim().min(2, "Enter the product name").max(200),
   generic_name: optionalText(200),
   kind: z.enum(PRODUCT_KINDS).default("medicine"),

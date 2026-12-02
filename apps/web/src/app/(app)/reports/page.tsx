@@ -15,6 +15,13 @@ export default async function ReportsPage() {
   return (
     <>
       <PageHeader title="Reports & analytics" description="Every report states its period, organisation, branch, currency and calculation method, and can be printed (or saved as PDF) and exported to CSV for Excel." />
+      {(ctx.canAnywhere("reports.view") || ctx.canAnywhere("finance.view")) && (
+        <Link href="/reports/business" className="mb-4 block rounded-xl border border-gold-500/40 bg-ivory p-5 transition-colors hover:border-gold-500">
+          <span className="eyebrow">Start here</span>
+          <span className="display mt-1 block text-2xl text-ink">Business report</span>
+          <span className="mt-1 block text-sm text-muted">The complete picture for any period: sales, profit, top products, payments, staff, cash tills, stock, expiry, losses and purchasing. Export to CSV or PDF.</span>
+        </Link>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         {cats.map((c) => {
           const Icon = ICONS[c];

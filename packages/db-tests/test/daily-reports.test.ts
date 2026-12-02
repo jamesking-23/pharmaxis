@@ -56,6 +56,11 @@ describe("business hours and scheduling", () => {
   });
 
   it("claims a due report exactly once and records the outcome", async () => {
+    // The branch "closes" at 00:01 local time today; in the first minutes after local midnight that
+    // has not happened yet, so wait until it has (at most ~2 minutes, only around midnight).
+    const [row] = await admin<{ m: number }>("select extract(hour from now() at time zone o.timezone) * 60 + extract(minute from now() at time zone o.timezone) as m from public.organisations o where o.id = $1", [ph.orgId]);
+    const m = Number(row?.m ?? 60);
+    if (m < 2) await new Promise((r) => setTimeout(r, (2 - m) * 60_000 + 1000));
     const wd = dow(today);
     // Closed at 00:01 local today → due now for "today"; yesterday closed too.
     await rpc(ph.owner, "set_branch_hours", ph.branchId, [
@@ -78,7 +83,7 @@ describe("business hours and scheduling", () => {
     await admin("select public.complete_daily_report_run($1, 'sent')", [first[0]!.id]);
     const [run] = await admin<{ status: string; attempts: number }>("select status, attempts from public.daily_report_runs where id = $1", [first[0]!.id]);
     expect(run).toEqual({ status: "sent", attempts: 2 });
-  });
+  }, 200_000);
 
   it("the dispatcher functions are not callable by signed-in users", async () => {
     await expectError(rpc(ph.owner, "claim_due_daily_reports"), /permission denied/);

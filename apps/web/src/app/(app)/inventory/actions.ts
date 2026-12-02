@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { productSchema, parseCsvObjects, PRESCRIPTION_CLASSES, PRODUCT_KINDS } from "@pharmaxis/core";
+import { buildPackLadder, productSchema, parseCsvObjects, parseDbError, parseStockList, PRESCRIPTION_CLASSES, PRODUCT_KINDS } from "@pharmaxis/core";
 import { z } from "zod";
 import { callRpc, done, fail, parseForm, type ActionState } from "@/lib/actions";
 import { requireContext } from "@/lib/session";
@@ -14,14 +14,21 @@ export async function saveProduct(productId: string | null, _: ActionState, form
   const supabase = await getServerSupabase();
   const { barcode, ...fields } = data;
   const row = { ...fields, org_id: ctx.org.id };
-  let id = productId;
-  if (productId) {
+  const id = productId;
+  if (!productId) {
+    // New product: product, pack units (Strip / Box) and barcode in one database transaction.
+    const numOf = (k: string) => { const v = String(formData.get(k) ?? "").trim(); return v === "" ? null : Number(v); };
+    const perStrip = numOf("per_strip"); const second = numOf("strips_per_box");
+    const ladder = buildPackLadder(perStrip ? { perStrip, stripsPerBox: second } : { perBox: second });
+    const units = ladder.map((u) => { const price = numOf(u.name === "Strip" ? "strip_price" : "box_price"); return { name: u.name, factor: u.factor, ...(price != null ? { selling_price: price } : {}) }; });
+    const { data: newId, error } = await supabase.rpc("create_product", { p_org: ctx.org.id, p_product: { ...fields, barcode: barcode ?? null }, p_units: units });
+    if (error) return fail(error.code === "23505" && !/barcode/.test(error.message) ? "Another product already uses this product code." : parseDbError(error).message);
+    revalidatePath("/inventory", "layout");
+    return { ok: true, message: "Product created", redirectTo: `/inventory/products/${newId}` };
+  }
+  {
     const { error } = await supabase.from("products").update(row).eq("id", productId).eq("org_id", ctx.org.id);
     if (error) return fail(error.code === "23505" ? "Another product already uses this product code." : error.message);
-  } else {
-    const { data: ins, error } = await supabase.from("products").insert({ ...row, created_by: ctx.user.id }).select("id").single();
-    if (error) return fail(error.code === "23505" ? "Another product already uses this product code." : error.message);
-    id = ins.id;
   }
   if (barcode) {
     const { error } = await supabase.from("product_barcodes").upsert({ org_id: ctx.org.id, product_id: id!, barcode }, { onConflict: "org_id,barcode", ignoreDuplicates: true });
@@ -283,4 +290,61 @@ export async function resolveConflict(id: string, dismiss: boolean, notes: strin
   const res = await callRpc("resolve_sync_conflict", { p_id: id, p_dismiss: dismiss, p_notes: notes });
   if (res.error) return fail(res.error);
   return done(dismiss ? "Conflict dismissed" : "Conflict resolved", ["/inventory/conflicts"]);
+}
+
+/**
+ * One-file "stock list" import (products + packs + opening stock). Rows whose product already
+ * exists (same barcode, or same name and strength) only add stock. Product creation runs through
+ * create_product (one transaction per product); stock is posted as one opening-balance batch.
+ */
+export async function importStockList(branchId: string, csv: string): Promise<ActionState & { created?: number; matched?: number; stocked?: number; errors?: string[] }> {
+  const ctx = await requireContext();
+  const { rows, errors } = parseStockList(csv);
+  if (errors.length) return { ok: false, message: `${errors.length} row(s) need fixing. Nothing was imported.`, errors: errors.slice(0, 60) };
+  if (rows.length === 0) return fail("No products found in the file.");
+  if (rows.length > 3000) return fail("Import at most 3,000 rows per file.");
+  const needsStock = rows.some((r) => r.stock);
+  if (needsStock && !branchId) return fail("Choose the branch the stock is at.");
+  if (needsStock && !ctx.can("inventory.receive", branchId)) return fail("You do not have permission to add stock at this branch.");
+  const supabase = await getServerSupabase();
+  const cats = [...new Set(rows.map((r) => r.category).filter(Boolean) as string[])];
+  if (cats.length) await supabase.from("product_categories").upsert(cats.map((name) => ({ org_id: ctx.org.id, name })), { onConflict: "org_id,name", ignoreDuplicates: true });
+  const [{ data: catRows }, { data: existing }, { data: codes }] = await Promise.all([
+    supabase.from("product_categories").select("id, name").eq("org_id", ctx.org.id),
+    supabase.from("products").select("id, name, strength").eq("org_id", ctx.org.id),
+    supabase.from("product_barcodes").select("product_id, barcode").eq("org_id", ctx.org.id),
+  ]);
+  const catId = new Map((catRows ?? []).map((c) => [c.name, c.id]));
+  const byCode = new Map((codes ?? []).map((c) => [c.barcode, c.product_id]));
+  const key = (name: string, strength?: string | null) => `${name.trim().toLowerCase()}|${(strength ?? "").trim().toLowerCase()}`;
+  const byName = new Map((existing ?? []).map((p) => [key(p.name, p.strength), p.id]));
+  let created = 0; let matched = 0;
+  const stockLines: { product_id: string; batch_number: string; expiry_date: string | null; qty: number; unit_cost: number }[] = [];
+  const failures: string[] = [];
+  for (const r of rows) {
+    let id = (r.barcode && byCode.get(r.barcode)) || byName.get(key(r.name, r.strength));
+    if (id) matched++;
+    else {
+      const { data, error } = await supabase.rpc("create_product", {
+        p_org: ctx.org.id,
+        p_product: { name: r.name, generic_name: r.generic_name ?? null, strength: r.strength ?? null, base_unit: r.base_unit, selling_price: r.selling_price, prescription_class: r.prescription_class, reorder_level: r.reorder_level, barcode: r.barcode ?? null, category_id: r.category ? catId.get(r.category) ?? null : null },
+        p_units: r.units.map((u) => ({ name: u.name, factor: u.factor, ...(u.selling_price != null ? { selling_price: u.selling_price } : {}) })),
+      });
+      if (error) { failures.push(`Row ${r.line} (${r.name}): ${parseDbError(error).message}`); continue; }
+      id = data as string; created++;
+      byName.set(key(r.name, r.strength), id);
+      if (r.barcode) byCode.set(r.barcode, id);
+    }
+    if (r.stock) stockLines.push({ product_id: id, batch_number: r.stock.batch_number, expiry_date: r.stock.expiry_date, qty: r.stock.qty_base, unit_cost: r.stock.unit_cost_base });
+  }
+  if (stockLines.length) {
+    const { error } = await supabase.rpc("post_opening_stock", { p_branch: branchId, p_lines: stockLines });
+    if (error) return { ok: false, message: `${created} product(s) created, but the stock could not be added: ${parseDbError(error).message}`, created, matched, errors: failures };
+  }
+  revalidatePath("/inventory", "layout");
+  return {
+    ok: failures.length === 0,
+    message: `${created} new product(s), ${matched} existing, ${stockLines.length} stock line(s) added.${failures.length ? ` ${failures.length} row(s) failed.` : ""}`,
+    created, matched, stocked: stockLines.length, errors: failures,
+  };
 }

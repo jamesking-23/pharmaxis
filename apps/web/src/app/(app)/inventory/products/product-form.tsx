@@ -61,8 +61,8 @@ export function ProductForm({
                 <Field label="Product name" htmlFor="name" required error={e.name} className="lg:col-span-2">
                   <Input id="name" name="name" defaultValue={v.name} placeholder="e.g. Panadol Extra 500mg tablets" autoFocus={isNew} invalid={!!e.name} />
                 </Field>
-                <Field label="Product code (SKU)" htmlFor="sku" required error={e.sku} hint="Unique within your organisation">
-                  <Input id="sku" name="sku" defaultValue={v.sku} className="font-mono" invalid={!!e.sku} />
+                <Field label="Product code (SKU)" htmlFor="sku" required={!isNew} error={e.sku} hint={isNew ? "Leave blank to create one automatically" : "Unique within your organisation"}>
+                  <Input id="sku" name="sku" defaultValue={v.sku} className="font-mono" invalid={!!e.sku} placeholder={isNew ? "Automatic" : undefined} />
                 </Field>
                 <Field label="Generic name" htmlFor="generic_name" error={e.generic_name}>
                   <Input id="generic_name" name="generic_name" defaultValue={v.generic_name ?? ""} placeholder="e.g. Paracetamol" />
@@ -101,7 +101,7 @@ export function ProductForm({
             </Card>
 
             <Card>
-              <CardHeader title="Form, strength and units" description="Stock is counted in whole base units (e.g. tablets, bottles)." />
+              <CardHeader title="Form, strength and units" description="Stock is counted in whole base units (tablets, capsules, bottles). Strips and boxes are worked out at the till." />
               <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Field label="Strength" htmlFor="strength">
                   <Input id="strength" name="strength" defaultValue={v.strength ?? ""} placeholder="e.g. 500mg, 250mg/5ml" />
@@ -113,9 +113,26 @@ export function ProductForm({
                 <Field label="Base unit" htmlFor="base_unit" required error={e.base_unit} hint="Smallest unit sold">
                   <Input id="base_unit" name="base_unit" defaultValue={v.base_unit ?? "tablet"} />
                 </Field>
-                <Field label="Pack description" htmlFor="pack_size_description">
-                  <Input id="pack_size_description" name="pack_size_description" defaultValue={v.pack_size_description ?? ""} placeholder="e.g. 10 x 10 blister" />
-                </Field>
+                {isNew ? (
+                  <>
+                    <Field label="Base units per strip" htmlFor="per_strip" hint="Leave empty if not sold in strips">
+                      <Input id="per_strip" name="per_strip" type="number" min="2" step="1" placeholder="e.g. 10" />
+                    </Field>
+                    <Field label="Strips per box" htmlFor="strips_per_box" hint="Or units per box if no strips">
+                      <Input id="strips_per_box" name="strips_per_box" type="number" min="1" step="1" placeholder="e.g. 10" />
+                    </Field>
+                    <Field label="Strip price" htmlFor="strip_price" hint="Empty = unit price × units">
+                      <Input id="strip_price" name="strip_price" type="number" min="0" step="any" />
+                    </Field>
+                    <Field label="Box price" htmlFor="box_price" hint="Set lower for a bulk discount">
+                      <Input id="box_price" name="box_price" type="number" min="0" step="any" />
+                    </Field>
+                  </>
+                ) : (
+                  <Field label="Pack description" htmlFor="pack_size_description" hint="Manage strips and boxes under Pack units on the product page">
+                    <Input id="pack_size_description" name="pack_size_description" defaultValue={v.pack_size_description ?? ""} placeholder="e.g. 10 x 10 blister" />
+                  </Field>
+                )}
               </CardBody>
             </Card>
 

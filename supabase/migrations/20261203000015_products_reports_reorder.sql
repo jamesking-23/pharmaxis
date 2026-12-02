@@ -27,22 +27,30 @@ begin
       v_sku := 'PX-' || lpad((floor(random() * 99999) + 1)::int::text, 5, '0');
     end loop;
   end if;
-  if (p_product ->> 'category_id') is not null and not exists (select 1 from public.product_categories where id = (p_product ->> 'category_id')::uuid and org_id = p_org) then
+  if nullif(p_product ->> 'brand_id', '') is not null and not exists (select 1 from public.product_brands where id = (p_product ->> 'brand_id')::uuid and org_id = p_org) then
+    raise exception 'not_found: brand' using errcode = 'P0002';
+  end if;
+  if nullif(p_product ->> 'tax_rate_id', '') is not null and not exists (select 1 from public.tax_rates where id = (p_product ->> 'tax_rate_id')::uuid and org_id = p_org) then
+    raise exception 'not_found: tax rate' using errcode = 'P0002';
+  end if;
+  if nullif(p_product ->> 'category_id', '') is not null and not exists (select 1 from public.product_categories where id = (p_product ->> 'category_id')::uuid and org_id = p_org) then
     raise exception 'not_found: category' using errcode = 'P0002';
   end if;
   insert into public.products (org_id, sku, name, generic_name, strength, dosage_form, kind, base_unit, prescription_class,
                                selling_price, default_purchase_price, reorder_level, reorder_quantity, requires_expiry,
-                               is_batch_tracked, category_id, pack_size_description, created_by)
+                               is_batch_tracked, category_id, brand_id, tax_rate_id, active_ingredients, notes, pack_size_description, created_by)
   values (p_org, v_sku, trim(p_product ->> 'name'), nullif(trim(coalesce(p_product ->> 'generic_name', '')), ''),
           nullif(trim(coalesce(p_product ->> 'strength', '')), ''), nullif(trim(coalesce(p_product ->> 'dosage_form', '')), ''),
           coalesce((p_product ->> 'kind')::public.product_kind, 'medicine'), coalesce(v_base, 'unit'),
           coalesce((p_product ->> 'prescription_class')::public.prescription_class, 'none'),
           (p_product ->> 'selling_price')::numeric, nullif(p_product ->> 'default_purchase_price', '')::numeric,
           coalesce((p_product ->> 'reorder_level')::int, 0), coalesce((p_product ->> 'reorder_quantity')::int, 0),
-          coalesce((p_product ->> 'requires_expiry')::boolean, true), true,
-          nullif(p_product ->> 'category_id', '')::uuid,
-          (select string_agg(x ->> 'name' || ' = ' || (x ->> 'factor') || ' ' || coalesce(v_base, 'unit'), ', ' order by (x ->> 'factor')::int)
-             from jsonb_array_elements(coalesce(p_units, '[]'::jsonb)) x),
+          coalesce((p_product ->> 'requires_expiry')::boolean, true), coalesce((p_product ->> 'is_batch_tracked')::boolean, true),
+          nullif(p_product ->> 'category_id', '')::uuid, nullif(p_product ->> 'brand_id', '')::uuid, nullif(p_product ->> 'tax_rate_id', '')::uuid,
+          nullif(trim(coalesce(p_product ->> 'active_ingredients', '')), ''), nullif(trim(coalesce(p_product ->> 'notes', '')), ''),
+          coalesce(nullif(trim(coalesce(p_product ->> 'pack_size_description', '')), ''),
+            (select string_agg(x ->> 'name' || ' = ' || (x ->> 'factor') || ' ' || coalesce(v_base, 'unit'), ', ' order by (x ->> 'factor')::int)
+               from jsonb_array_elements(coalesce(p_units, '[]'::jsonb)) x)),
           auth.uid())
   returning id into v_id;
   if v_barcode is not null then

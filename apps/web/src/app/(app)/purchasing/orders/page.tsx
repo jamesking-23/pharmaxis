@@ -33,7 +33,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title="Purchase orders"
         description="Orders are approved before goods can be received against them. Receiving is recorded separately."
-        actions={ctx.canAnywhere("purchasing.create_po") && <LinkButton href="/purchasing/orders/new" variant="primary" icon={<Plus className="size-4" />}>New purchase order</LinkButton>}
+        actions={ctx.canAnywhere("purchasing.create_po") && <><LinkButton href="/purchasing/orders/new?reorder=1">Reorder low stock</LinkButton><LinkButton href="/purchasing/orders/new" variant="primary" icon={<Plus className="size-4" />}>New purchase order</LinkButton></>}
       />
       <LinkTabs active={status ?? "all"} tabs={[
         { key: "all", label: "All", href: "?" }, { key: "draft", label: "Drafts", href: "?status=draft" },
