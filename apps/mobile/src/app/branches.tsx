@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { Alert, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { businessDate, formatMoney, parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
@@ -21,7 +22,7 @@ export default function Branches() {
   const [editing, setEditing] = useState<BranchRow | null>(null);
   const [draft, setDraft] = useState<Draft>(empty);
   const mayManage = canAnywhere("branches.manage");
-  const dashboardScope = branch ? [branch.id] : branches.filter((b) => can("dashboard.view", b.id)).map((b) => b.id);
+  const dashboardScope = useStable(branch ? [branch.id] : branches.filter((b) => can("dashboard.view", b.id)).map((b) => b.id));
   const load = useCallback(async () => {
     if (!org) return;
     setLoading(true); setError(null);

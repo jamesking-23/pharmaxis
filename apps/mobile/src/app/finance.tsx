@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { businessDate, formatMoney, parseDbError } from "@pharmaxis/core";
@@ -32,8 +33,8 @@ export default function Finance() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const today = businessDate(new Date(), org?.timezone);
-  const visibleBranches = (branch ? [branch.id] : branches.map((b) => b.id)).filter((bid) => can("finance.view", bid));
-  const expenseBranches = branches.filter((b) => (!branch || branch.id === b.id) && can("finance.manage_expenses", b.id));
+  const visibleBranches = useStable((branch ? [branch.id] : branches.map((b) => b.id)).filter((bid) => can("finance.view", bid)));
+  const expenseBranches = useStable(branches.filter((b) => (!branch || branch.id === b.id) && can("finance.manage_expenses", b.id)));
   useEffect(() => { if (!to) { setTo(today); const d = new Date(`${today}T00:00:00`); d.setDate(d.getDate() - 29); setFrom(businessDate(d, org?.timezone)); } }, [today, to, org?.timezone]);
   const load = useCallback(async () => {
     if (!org || !visibleBranches.length) { setError("Your role does not have finance access in the selected branch scope."); return; }

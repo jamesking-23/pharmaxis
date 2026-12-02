@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { formatMoney, parseDbError } from "@pharmaxis/core";
@@ -27,7 +28,7 @@ export default function CustomerDetails() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const scope = branch ? [branch.id] : branches.map((b) => b.id);
+  const scope = useStable(branch ? [branch.id] : branches.map((b) => b.id));
   const clinicalScope = scope.filter((branchId) => can("patients.view", branchId));
   const financeScope = scope.filter((branchId) => can("finance.view", branchId));
   const mayViewClinical = clinicalScope.length > 0;

@@ -33,7 +33,7 @@ async function findProduct(orgId: string, code: string): Promise<{ id: string; u
 }
 
 export default function Scan() {
-  const { org } = useSession();
+  const { org, canAnywhere } = useSession();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [focused, setFocused] = useState(false);
@@ -97,6 +97,12 @@ export default function Scan() {
       if (helpTimer.current) clearTimeout(helpTimer.current);
       setShowHelp(false);
       setStatus({ kind: "looking-up", code });
+      if (mode === "capture") {
+        // Filling a barcode field (Add product): hand the code straight back.
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.navigate({ pathname: "/product/new", params: { barcode: code } });
+        return;
+      }
       try {
         const product = await findProduct(org.id, code);
         if (product) {
@@ -234,9 +240,10 @@ export default function Scan() {
         ) : status.kind === "not-found" ? (
           <>
             <Text style={styles.sheetTitle}>No product with this code</Text>
-            <Text style={styles.sheetBody}><Text style={{ fontFamily: "monospace" }}>{status.code}</Text> isn't linked to any product in {org?.name ?? "this pharmacy"}. Add it to the product on the web app, or search by name.</Text>
+            <Text style={styles.sheetBody}><Text style={{ fontFamily: "monospace" }}>{status.code}</Text> isn't linked to any product in {org?.name ?? "this pharmacy"} yet. Add it as a new product, or find the product and scan again.</Text>
+            {canAnywhere("products.manage") ? <Button title="Add as new product" onPress={() => router.push({ pathname: "/product/new", params: { barcode: status.code } })} /> : null}
             <View style={styles.row}>
-              <View style={{ flex: 1 }}><Button title="Scan again" onPress={scanAgain} /></View>
+              <View style={{ flex: 1 }}><Button title="Scan again" variant="secondary" onPress={scanAgain} /></View>
               <View style={{ flex: 1 }}><Button title="Search products" variant="secondary" onPress={() => router.push("/inventory")} /></View>
             </View>
           </>

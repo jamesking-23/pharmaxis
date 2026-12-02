@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { FlatList, RefreshControl, Text, View } from "react-native";
 import { router } from "expo-router";
 import { formatMoney } from "@pharmaxis/core";
@@ -17,7 +18,7 @@ export default function CashTill() {
   const [meta, setMeta] = useState<{ live: boolean; fetchedAt: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const scope = branch ? [branch.id] : branches.map((b) => b.id);
+  const scope = useStable(branch ? [branch.id] : branches.map((b) => b.id));
   const money = (v: number | null) => (v == null ? "—" : formatMoney(Number(v), org?.currency_code ?? "UGX"));
   const load = useCallback(async () => {
     if (!org || !scope.length) return;

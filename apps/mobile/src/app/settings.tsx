@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
@@ -22,7 +23,7 @@ export default function Settings() {
   const [runs, setRuns] = useState<{ id: string; report_date: string; status: string; error: string | null }[]>([]);
   const [recipients, setRecipients] = useState(""); const [taxName, setTaxName] = useState(""); const [taxRate, setTaxRate] = useState("");
   const [loading, setLoading] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
-  const manageableBranches = branches.filter((b) => canAnywhere("settings.manage") || can("settings.manage", b.id) || can("branches.manage", b.id));
+  const manageableBranches = useStable(branches.filter((b) => canAnywhere("settings.manage") || can("settings.manage", b.id) || can("branches.manage", b.id)));
   const canManage = canAnywhere("settings.manage");
   const load = useCallback(async () => {
     if (!org || !canManage) { setError("Settings access is restricted to authorised administrators."); return; }

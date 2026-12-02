@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { businessDate, formatMoney, parseDbError } from "@pharmaxis/core";
@@ -27,8 +28,8 @@ export default function SupplierDetails() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
-  const viewBranches = (branch ? [branch.id] : branches.map((b) => b.id)).filter((bid) => can("purchasing.view", bid));
-  const payBranches = branches.filter((b) => (!branch || branch.id === b.id) && can("purchasing.pay_suppliers", b.id));
+  const viewBranches = useStable((branch ? [branch.id] : branches.map((b) => b.id)).filter((bid) => can("purchasing.view", bid)));
+  const payBranches = useStable(branches.filter((b) => (!branch || branch.id === b.id) && can("purchasing.pay_suppliers", b.id)));
   const totalDue = useMemo(() => invoices.reduce((sum, invoice) => sum + Math.max(0, invoice.amount - invoice.amount_paid - invoice.amount_credited), 0), [invoices]);
   const load = useCallback(async () => {
     if (!org || !id) return;

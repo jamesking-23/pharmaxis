@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
+import { packBreakdown, type PackUnit } from "@pharmaxis/core";
+import { Icon } from "@/components/icons";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
 import { Banner, Card, Empty, Pill, s } from "@/components/ui";
 import { colors, spacing } from "@/lib/theme";
 
-type Row = { product_id: string; branch_id: string; name: string; sku: string; generic_name: string | null; base_unit: string; qty_sellable: number; qty_restricted: number; reorder_level: number; next_expiry: string | null; expired: boolean; expiring: boolean };
-type Filter = "All" | "Low stock" | "Expiring" | "Expired";
-const FILTERS: Filter[] = ["All", "Low stock", "Expiring", "Expired"];
+type Row = { packs?: PackUnit[]; product_id: string; branch_id: string; name: string; sku: string; generic_name: string | null; base_unit: string; qty_sellable: number; qty_restricted: number; reorder_level: number; next_expiry: string | null; expired: boolean; expiring: boolean };
+type Filter = "All" | "Low stock" | "Out of stock" | "Expiring" | "Expired";
+const FILTERS: Filter[] = ["All", "Low stock", "Out of stock", "Expiring", "Expired"];
 
 export default function Inventory() {
-  const { org, branch, branches, can } = useSession();
+  const { org, branch, branches, can, canAnywhere } = useSession();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
   const [rows, setRows] = useState<Row[]>([]);
@@ -27,8 +29,8 @@ export default function Inventory() {
     const term = q.replace(/[,()*:%\\"']/g, " ").trim();
     if (!scope.length) { setRows([]); setLoading(false); return; }
     try {
-      const res = await fetchCached(`inv-v2:${org.id}:${scope.join(",")}:${term}`, async () => {
-        let query = supabase.from("v_stock_levels").select("product_id, branch_id, name, sku, generic_name, base_unit, qty_sellable, qty_restricted, reorder_level, next_expiry").eq("org_id", org.id).in("branch_id", scope).order("name").limit(200);
+      const res = await fetchCached(`inv-v3:${org.id}:${scope.join(",")}:${term}`, async () => {
+        let query = supabase.from("v_branch_stock").select("product_id, branch_id, name, sku, generic_name, base_unit, qty_sellable, qty_restricted, reorder_level, next_expiry").eq("org_id", org.id).in("branch_id", scope).order("name").limit(200);
         if (term) query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%,generic_name.ilike.%${term}%`);
         const [stock, expiryReports] = await Promise.all([
           query,
@@ -38,7 +40,11 @@ export default function Inventory() {
         const reports = expiryReports.flatMap((r) => { if (r.error) throw r.error; return r.data ?? []; });
         const expiredIds = new Set(reports.filter((r) => r.days_to_expiry <= 0).map((r) => r.product_id));
         const expiringIds = new Set(reports.filter((r) => r.days_to_expiry > 0).map((r) => r.product_id));
-        return (stock.data ?? []).map((r) => ({ ...r, expired: expiredIds.has(r.product_id), expiring: expiringIds.has(r.product_id) })) as Row[];
+        const ids = [...new Set((stock.data ?? []).map((r) => r.product_id))];
+        const units = ids.length ? await supabase.from("product_units").select("product_id, name, factor").in("product_id", ids).eq("status", "active") : { data: [] };
+        const packsOf = new Map<string, PackUnit[]>();
+        for (const u of (units.data ?? []) as { product_id: string; name: string; factor: number }[]) packsOf.set(u.product_id, [...(packsOf.get(u.product_id) ?? []), { name: u.name, factor: u.factor }]);
+        return (stock.data ?? []).map((r) => ({ ...r, packs: packsOf.get(r.product_id) ?? [], expired: expiredIds.has(r.product_id), expiring: expiringIds.has(r.product_id) })) as Row[];
       });
       setRows(res.value);
       setMeta(res);
@@ -50,7 +56,8 @@ export default function Inventory() {
   useEffect(() => { const timer = setTimeout(() => void load(), 220); return () => clearTimeout(timer); }, [load]);
   const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
   const visible = useMemo(() => rows.filter((r) => {
-    if (filter === "Low stock") return r.reorder_level > 0 && r.qty_sellable <= r.reorder_level;
+    if (filter === "Low stock") return r.reorder_level > 0 && r.qty_sellable > 0 && r.qty_sellable <= r.reorder_level;
+    if (filter === "Out of stock") return r.qty_sellable <= 0;
     if (filter === "Expired") return r.expired;
     if (filter === "Expiring") return r.expiring;
     return true;
@@ -61,7 +68,7 @@ export default function Inventory() {
         <TextInput style={[s.input, { flex: 1, minWidth: 0, height: 42, borderRadius: 24, paddingHorizontal: 14 }]} placeholder="Search products" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search inventory" returnKeyType="search" />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 10 }}>
-        {FILTERS.map((f) => <Pressable key={f} onPress={() => setFilter(f)} accessibilityRole="button" accessibilityState={{ selected: filter === f }} style={{ paddingHorizontal: 13, minHeight: 32, justifyContent: "center", borderRadius: 18, backgroundColor: filter === f ? colors.accent : "transparent", borderColor: filter === f ? colors.accent : colors.line, borderWidth: 1 }}><Text style={{ color: filter === f ? colors.onAccent : colors.fg, fontWeight: "700", fontSize: 11 }}>{f === "Low stock" ? "Low" : f}</Text></Pressable>)}
+        {FILTERS.map((f) => <Pressable key={f} onPress={() => setFilter(f)} accessibilityRole="button" accessibilityState={{ selected: filter === f }} style={{ paddingHorizontal: 14, minHeight: 36, justifyContent: "center", borderRadius: 8, backgroundColor: filter === f ? colors.accent : "transparent", borderColor: filter === f ? colors.accent : colors.line, borderWidth: 1 }}><Text style={{ color: filter === f ? colors.onAccent : colors.fg, fontWeight: "600", fontSize: 13 }}>{f}</Text></Pressable>)}
       </ScrollView>
       {meta && !meta.live ? <Banner text={`Offline · cached ${new Date(meta.fetchedAt).toLocaleString("en-GB")}. Quantities may be out of date.`} /> : null}
       {error ? <Banner text={error} tone="danger" /> : null}
@@ -77,15 +84,19 @@ export default function Inventory() {
           const low = item.reorder_level > 0 && item.qty_sellable <= item.reorder_level;
           const expired = item.expired;
           const expiring = item.expiring;
-          const tone = expired ? "danger" : low ? "warning" : "success";
-          return <Pressable accessibilityRole="button" accessibilityLabel={`${item.name}, ${item.qty_sellable} ${item.base_unit} sellable`} onPress={() => router.push(`/product/${item.product_id}`)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+          const out = item.qty_sellable <= 0;
+          return <Pressable accessibilityRole="button" accessibilityLabel={`${item.name}, ${item.qty_sellable} ${item.base_unit} sellable`} onPress={() => router.push(`/product/${item.product_id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ fontWeight: "700", color: colors.fg, fontSize: 13 }}>{item.name}</Text><Text numberOfLines={1} style={[s.small, { marginTop: 1, fontSize: 10 }]}>{item.qty_sellable} sellable · {branchName.get(item.branch_id) ?? "Branch"}{item.next_expiry ? ` · exp ${item.next_expiry}` : ""}</Text></View>
-              <Pill tone={expired ? "danger" : expiring ? "warning" : low ? "warning" : "success"}>{expired ? "Expired" : expiring ? "Expiring" : low ? "Low stock" : "In stock"}</Pill>
+              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ fontWeight: "600", color: colors.fg, fontSize: 15 }}>{item.name}</Text><Text numberOfLines={1} style={[s.small, { marginTop: 2, fontSize: 12.5 }]}>{out ? "None in stock" : packBreakdown(item.qty_sellable, item.packs ?? [], item.base_unit)}{branches.length > 1 && !branch ? ` · ${branchName.get(item.branch_id) ?? "Branch"}` : ""}{item.next_expiry ? ` · exp ${item.next_expiry}` : ""}</Text></View>
+              <Pill tone={out || expired ? "danger" : expiring || low ? "warning" : "success"}>{out ? "Out of stock" : expired ? "Expired" : expiring ? "Expiring" : low ? "Low stock" : "In stock"}</Pill>
             </View>
           </Pressable>;
         }}
       />
+      {canAnywhere("products.manage") ? <Pressable accessibilityRole="button" accessibilityLabel="Add product" onPress={() => router.push("/product/new")} style={({ pressed }) => ({ position: "absolute", right: 16, bottom: 96, height: 56, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, borderRadius: 16, backgroundColor: pressed ? "#B4E2CA" : colors.accentSoft, elevation: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } })}>
+        <Icon name="plus" color={colors.onAccentSoft} size={20} />
+        <Text style={{ color: colors.onAccentSoft, fontSize: 15, fontWeight: "600" }}>Add product</Text>
+      </Pressable> : null}
     </View>
   );
 }

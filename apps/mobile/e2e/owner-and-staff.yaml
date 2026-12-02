@@ -1,0 +1,145 @@
+# Android end-to-end flow (Maestro), run on an emulator against a local Supabase seeded with the demo
+# pharmacy (.github/workflows/android-e2e.yml). Screenshots are uploaded as the "android-e2e" artifact.
+appId: com.pharmaxis.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: allow
+- extendedWaitUntil:
+    visible: "Run smarter. Control better. Grow stronger."
+    timeout: 90000
+- takeScreenshot: 01-sign-in
+
+# Owner signs in with email and password
+- tapOn: "Email"
+- inputText: "owner@demo.pharmaxis.local"
+- tapOn: "Password"
+- inputText: "DemoPass2026!"
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Search medicines"
+    timeout: 60000
+- takeScreenshot: 02-home
+
+# Pill navigation: every tab opens
+- tapOn: "Inventory"
+- extendedWaitUntil:
+    visible: "Add product"
+    timeout: 30000
+- takeScreenshot: 03-inventory
+- tapOn: "Others"
+- extendedWaitUntil:
+    visible: "Purchase Orders"
+    timeout: 30000
+- takeScreenshot: 04-others
+- tapOn: "Sell"
+- extendedWaitUntil:
+    visible: "Charge|Search name or barcode|Find a product to sell"
+    timeout: 30000
+- takeScreenshot: 05-sell
+
+# Sale paid by mobile money with a transaction ID
+- tapOn: "Ibuprofen 400mg tablets"
+- runFlow:
+    when:
+      visible: "Choose sale unit"
+    commands:
+      - tapOn: "tablet.*"
+- extendedWaitUntil:
+    visible: "Charge"
+    timeout: 15000
+- tapOn: "Charge"
+- takeScreenshot: 06-charge
+- tapOn: "MTN Mobile Money"
+- tapOn:
+    text: "Mobile money transaction ID.*"
+- inputText: "51234567890"
+- hideKeyboard
+- tapOn: "Confirm payment"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 30000
+- takeScreenshot: 07-receipt
+- tapOn: "Done"
+
+# Add a product with packs and opening stock
+- tapOn: "Inventory"
+- tapOn: "Add product"
+- extendedWaitUntil:
+    visible: "How is it sold?"
+    timeout: 15000
+- tapOn: "Product name"
+- inputText: "E2E Cetamol 500mg"
+- hideKeyboard
+- tapOn: "Price per tablet"
+- inputText: "300"
+- hideKeyboard
+- takeScreenshot: 08-add-product
+- scrollUntilVisible:
+    element: "Save product"
+- tapOn: "Save product"
+- extendedWaitUntil:
+    visible: "E2E Cetamol 500mg"
+    timeout: 30000
+- takeScreenshot: 09-product-saved
+- back
+
+# Others: each tile opens its screen
+- tapOn: "Others"
+- tapOn: "Purchase Orders.*"
+- extendedWaitUntil:
+    visible: "Reorder low stock"
+    timeout: 20000
+- tapOn: "Reorder low stock"
+- extendedWaitUntil:
+    visible: "Save draft|Submit for approval|Supplier.*"
+    timeout: 30000
+- takeScreenshot: 10-reorder-po
+- back
+- tapOn: "Others"
+- tapOn: "Stocktake"
+- extendedWaitUntil: { visible: "Counts are entered.*", timeout: 20000 }
+- back
+- tapOn: "Cash & Till"
+- extendedWaitUntil: { visible: "Variances are recorded.*", timeout: 20000 }
+- back
+- tapOn: "Approvals.*"
+- extendedWaitUntil: { visible: "Approvals require a connection.*", timeout: 20000 }
+- back
+- tapOn: "Sales Reports"
+- extendedWaitUntil: { visible: "Top products", timeout: 40000 }
+- takeScreenshot: 11-business-report
+- back
+
+# Scanner opens with the camera (emulator virtual camera)
+- tapOn: "Home"
+- tapOn: "Scan"
+- waitForAnimationToEnd
+- takeScreenshot: 12-scanner
+- back
+
+# Sign out; staff signs in with their PIN (created by the workflow before this flow)
+- tapOn: "Others"
+- scrollUntilVisible:
+    element: "Sign out"
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Login as staff"
+    timeout: 30000
+- tapOn: "Login as staff"
+- tapOn: "Staff login"
+- inputText: "e2estaff"
+- hideKeyboard
+- tapOn: "Continue"
+- tapOn: { id: "pin-4" }
+- tapOn: { id: "pin-8" }
+- tapOn: { id: "pin-2" }
+- tapOn: { id: "pin-9" }
+- tapOn: { id: "pin-1" }
+- tapOn: { id: "pin-5" }
+- extendedWaitUntil:
+    visible: "Search medicines"
+    timeout: 60000
+- takeScreenshot: 13-staff-home

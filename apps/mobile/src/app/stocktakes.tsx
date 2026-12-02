@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { FlatList, RefreshControl, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
@@ -16,7 +17,7 @@ export default function Stocktakes() {
   const [meta, setMeta] = useState<{ live: boolean; fetchedAt: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const scope = (branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("inventory.view", id));
+  const scope = useStable((branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("inventory.view", id)));
   const load = useCallback(async () => {
     if (!org || !scope.length) return;
     setLoading(true);

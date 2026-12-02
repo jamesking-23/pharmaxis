@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { Alert, Modal, ScrollView, Text, TextInput, View } from "react-native";
 import { parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
@@ -19,7 +20,7 @@ export default function Devices() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const scope = (branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("devices.manage", id));
+  const scope = useStable((branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("devices.manage", id)));
   const load = useCallback(async () => {
     if (!org) return;
     if (!scope.length) { setError("Your role does not have device management access in this branch."); return; }

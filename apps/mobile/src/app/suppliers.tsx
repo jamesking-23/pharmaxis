@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, FlatList, Modal, Pressable, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { formatMoney, parseDbError } from "@pharmaxis/core";
@@ -24,7 +25,7 @@ export default function Suppliers() {
   const [phone, setPhone] = useState("");
   const [terms, setTerms] = useState("30");
   const mayCreate = canAnywhere("suppliers.manage");
-  const permittedBranches = branches.filter((b) => (!branch || branch.id === b.id) && (can("purchasing.view", b.id) || can("inventory.view", b.id)));
+  const permittedBranches = useStable(branches.filter((b) => (!branch || branch.id === b.id) && (can("purchasing.view", b.id) || can("inventory.view", b.id))));
   const load = useCallback(async () => {
     if (!org || !permittedBranches.length) { setError("Your role does not have supplier access in the selected branch scope."); return; }
     setLoading(true); setError(null);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, FlatList, Modal, Pressable, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { formatMoney, parseDbError } from "@pharmaxis/core";
@@ -22,7 +23,7 @@ export default function Customers() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const customerBranches = branches.filter((b) => (!branch || branch.id === b.id) && can("customers.view", b.id));
+  const customerBranches = useStable(branches.filter((b) => (!branch || branch.id === b.id) && can("customers.view", b.id)));
   const mayCreate = branches.some((b) => (!branch || branch.id === b.id) && can("customers.manage", b.id));
   const load = useCallback(async () => {
     if (!org) return;

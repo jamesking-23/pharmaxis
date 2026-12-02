@@ -1,5 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { AppState } from "react-native";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Animated, AppState, Pressable, Text } from "react-native";
+import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatMoney } from "@pharmaxis/core";
+import { colors } from "./theme";
 import { businessDate } from "@pharmaxis/core";
 import { supabase } from "./supabase";
 import { useSession } from "./session";
@@ -10,7 +14,10 @@ export interface Attention { alerts: number; expiry: number; lowStock: number; p
 const Ctx = createContext<Attention>({ alerts: 0, expiry: 0, lowStock: 0, purchaseOrders: 0, adjustments: 0, approvals: 0, refresh: () => undefined });
 
 export function AttentionProvider({ children }: { children: ReactNode }) {
-  const { org, branch, branches, can, canAnywhere } = useSession();
+  const { org, branch, branches, can, canAnywhere, session } = useSession();
+  const [saleNote, setSaleNote] = useState<{ id: string; text: string } | null>(null);
+  const watchSales = canAnywhere("reports.view") || canAnywhere("finance.view");
+  const clearNote = useCallback(() => setSaleNote(null), []);
   const [c, setC] = useState({ expiry: 0, lowStock: 0, purchaseOrders: 0, adjustments: 0 });
   const load = useCallback(async () => {
     if (!org) return;
@@ -41,13 +48,50 @@ export function AttentionProvider({ children }: { children: ReactNode }) {
     const sub = AppState.addEventListener("change", (st) => { if (st === "active") void load().catch(() => undefined); });
     return () => { clearInterval(t); sub.remove(); };
   }, [load]);
+  // Live sale notifications for owners/managers (Realtime applies the sales RLS).
+  useEffect(() => {
+    if (!org || !watchSales) return;
+    const ch = supabase.channel(`sales-feed-${org.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "sales", filter: `org_id=eq.${org.id}` }, (payload) => {
+        const sale = payload.new as { id: string; sale_number: string; total: number; cashier_id: string; branch_id: string };
+        if (sale.cashier_id === session?.user.id) return;
+        if (branch && sale.branch_id !== branch.id) return;
+        const where = branches.find((b) => b.id === sale.branch_id)?.name;
+        setSaleNote({ id: sale.id, text: `New sale ${sale.sale_number} · ${formatMoney(Number(sale.total), org.currency_code)}${where && !branch ? ` · ${where}` : ""}` });
+        void load().catch(() => undefined);
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+  }, [org, branch, branches, watchSales, session?.user.id, load]);
+
   const value = useMemo<Attention>(() => ({
     ...c,
     alerts: c.expiry + c.lowStock,
     approvals: c.purchaseOrders + c.adjustments,
     refresh: () => void load().catch(() => undefined),
   }), [c, load]);
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={value}>{children}<SaleToast note={saleNote} onDone={clearNote} /></Ctx.Provider>;
 }
 
 export const useAttention = () => useContext(Ctx);
+
+function SaleToast({ note, onDone }: { note: { id: string; text: string } | null; onDone: () => void }) {
+  const insets = useSafeAreaInsets();
+  const y = useRef(new Animated.Value(-120)).current;
+  useEffect(() => {
+    if (!note) return;
+    Animated.spring(y, { toValue: 0, useNativeDriver: true, friction: 8 }).start();
+    const t = setTimeout(() => Animated.timing(y, { toValue: -120, duration: 220, useNativeDriver: true }).start(onDone), 4500);
+    return () => clearTimeout(t);
+  }, [note, y, onDone]);
+  if (!note) return null;
+  return (
+    <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 12, right: 12, top: insets.top + 8, transform: [{ translateY: y }] }}>
+      <Pressable accessibilityRole="button" accessibilityLiveRegion="polite" onPress={() => { onDone(); router.push(`/sale/${note.id}`); }}
+        style={{ backgroundColor: "#2F3532", borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, elevation: 8 }}>
+        <Text style={{ color: colors.white, fontWeight: "600" }}>{note.text}</Text>
+        <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 12, marginTop: 2 }}>Tap to view the sale</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}

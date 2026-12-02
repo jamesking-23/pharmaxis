@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { formatMoney } from "@pharmaxis/core";
@@ -16,7 +17,7 @@ export default function SalesHistory() {
   const [rows, setRows] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const scope = (branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("sales.view", id));
+  const scope = useStable((branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("sales.view", id)));
   const load = useCallback(async () => {
     if (!org) return;
     if (!scope.length) { setRows([]); setError("Your role does not have sales history access in this branch."); return; }

@@ -13,7 +13,7 @@ type Product = { id: string; name: string; sku: string; base_unit: string };
 type Line = Product & { qty_ordered: number; unit_cost_estimate: number };
 
 export default function PurchaseOrderForm() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, reorder } = useLocalSearchParams<{ id?: string; reorder?: string }>();
   const { org, branch, branches, can } = useSession();
   const allowedBranches = useMemo(() => branches.filter((b) => can("purchasing.create_po", b.id)), [branches, can]);
   const [branchId, setBranchId] = useState("");
@@ -47,9 +47,22 @@ export default function PurchaseOrderForm() {
         setPoNumber(data.po_number); setBranchId(data.branch_id); setSupplierId(data.supplier_id); setExpectedDate(data.expected_date ?? ""); setNotes(data.notes ?? "");
         setLines((data.purchase_order_lines ?? []).map((row) => ({ ...(row.products as unknown as Product), qty_ordered: row.qty_ordered, unit_cost_estimate: Number(row.unit_cost_estimate) })));
       }
-    } else setBranchId((current) => current || (branch && allowedBranches.some((b) => b.id === branch.id) ? branch.id : allowedBranches[0]?.id ?? ""));
+    } else {
+      const target = branch && allowedBranches.some((b) => b.id === branch.id) ? branch.id : allowedBranches[0]?.id ?? "";
+      setBranchId((current) => current || target);
+      // Prefill from reorder suggestions: everything at or below its reorder level.
+      if (reorder === "1" && target) {
+        const { data: sug } = await supabase.rpc("reorder_suggestions", { p_org: org.id, p_branch: target });
+        const rows = (sug ?? []) as { product_id: string; name: string; sku: string; base_unit: string; suggested_qty: number; supplier_id: string | null }[];
+        const supplierCounts = new Map<string, number>();
+        rows.forEach((r) => r.supplier_id && supplierCounts.set(r.supplier_id, (supplierCounts.get(r.supplier_id) ?? 0) + 1));
+        const top = [...supplierCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+        if (top) setSupplierId((cur) => cur || top);
+        setLines((cur) => cur.length ? cur : rows.map((r) => ({ id: r.product_id, name: r.name, sku: r.sku, base_unit: r.base_unit, qty_ordered: r.suggested_qty, unit_cost_estimate: 0 })));
+      }
+    }
     setLoading(false);
-  }, [org, id, branch, allowedBranches]);
+  }, [org, id, branch, allowedBranches, reorder]);
   useEffect(() => { void load(); }, [load]);
   const filtered = useMemo(() => { const q = query.trim().toLowerCase(); return products.filter((p) => !q || `${p.name} ${p.sku}`.toLowerCase().includes(q)).slice(0, 8); }, [products, query]);
   const total = lines.reduce((sum, line) => sum + line.qty_ordered * line.unit_cost_estimate, 0);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, FlatList, Text, TextInput, View } from "react-native";
 import { formatMoney, parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
@@ -14,7 +15,7 @@ export default function Receivables() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const scope = (branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("finance.view", id));
+  const scope = useStable((branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("finance.view", id)));
   const load = useCallback(async () => {
     if (!org || !scope.length) { setError("Your role does not have finance access in the selected branch scope."); return; }
     if (!scope.length) { setError("No accessible branches are selected."); return; }

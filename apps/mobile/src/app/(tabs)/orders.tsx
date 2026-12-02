@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { formatMoney } from "@pharmaxis/core";
@@ -15,7 +16,7 @@ export default function Orders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const visibleBranches = (branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("purchasing.view", id));
+  const visibleBranches = useStable((branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("purchasing.view", id)));
   const mayViewCosts = visibleBranches.length > 0 && visibleBranches.every((id) => can("inventory.view_costs", id));
   const mayCreate = branches.some((b) => (!branch || b.id === branch.id) && can("purchasing.create_po", b.id));
   const load = useCallback(async () => {
@@ -33,7 +34,7 @@ export default function Orders() {
   const canSee = visibleBranches.length > 0;
   return <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 102 }}>
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}><View style={{ flex: 1 }}><Text style={[s.title, { fontSize: 20 }]}>Orders</Text><Text style={s.small}>Purchase orders · {branch?.name ?? "All branches"}</Text></View><Pressable accessibilityRole="button" onPress={() => router.push("/(tabs)/more")} style={{ minHeight: 36, justifyContent: "center", paddingHorizontal: 11, backgroundColor: colors.cardSolid, borderRadius: 18, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.accent, fontSize: 11, fontWeight: "700" }}>Approvals</Text></Pressable></View>
-    {mayCreate ? <Button title="New purchase order" onPress={() => router.push("/purchase/new")}/> : null}
+    {mayCreate ? <View style={{ flexDirection: "row", gap: 8 }}><View style={{ flex: 1 }}><Button title="Reorder low stock" onPress={() => router.push("/purchase/new?reorder=1")}/></View><View style={{ flex: 1 }}><Button title="New order" variant="secondary" onPress={() => router.push("/purchase/new")}/></View></View> : null}
     {!canSee ? <Banner text="Your role does not have purchasing access." tone="warning"/> : null}{error ? <Banner text={error} tone="danger"/> : null}
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}><Text style={s.muted}>{orders.length} orders</Text>{loading ? <ActivityIndicator color={colors.accent}/> : null}</View>
     <FlatList data={orders} keyExtractor={(o) => o.id} refreshing={loading} onRefresh={() => void load()} contentContainerStyle={{ gap: 8, paddingBottom: 12 }} ListEmptyComponent={<Card><Empty text={loading ? "Loading purchase orders…" : error ? "Could not load purchase orders. Pull to retry." : "No purchase orders in this branch."}/></Card>} renderItem={({ item }) => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, RefreshControl, SectionList, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
@@ -15,7 +16,7 @@ export default function Alerts() {
   const [meta, setMeta] = useState<{ live: boolean; fetchedAt: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const scope = (branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("inventory.view", id));
+  const scope = useStable((branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("inventory.view", id)));
   const load = useCallback(async () => {
     if (!org) return;
     if (!scope.length) { setError("Your role does not have inventory access in this branch."); setSections([]); return; }

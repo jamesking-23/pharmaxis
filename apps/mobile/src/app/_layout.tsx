@@ -18,6 +18,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="product/[id]" options={{ title: "Product" }} />
+          <Stack.Screen name="product/new" options={{ title: "Add product" }} />
           <Stack.Screen name="purchase/[id]" options={{ title: "Purchase order" }} />
           <Stack.Screen name="sale/[id]" options={{ title: "Sale details" }} />
           <Stack.Screen name="customers" options={{ title: "Customers" }} />
@@ -27,7 +28,8 @@ export default function RootLayout() {
           <Stack.Screen name="suppliers" options={{ title: "Suppliers" }} />
           <Stack.Screen name="supplier/[id]" options={{ title: "Supplier" }} />
           <Stack.Screen name="finance" options={{ title: "Finance" }} />
-          <Stack.Screen name="reports" options={{ title: "Reports" }} />
+          <Stack.Screen name="reports" options={{ title: "Business report" }} />
+          <Stack.Screen name="report-tables" options={{ title: "Report tables" }} />
           <Stack.Screen name="receivables" options={{ title: "Receivables" }} />
           <Stack.Screen name="compliance" options={{ title: "Compliance" }} />
           <Stack.Screen name="branches" options={{ title: "Branches" }} />

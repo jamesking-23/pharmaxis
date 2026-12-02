@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { businessDate, parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
@@ -25,9 +26,9 @@ export default function Compliance() {
   const [code, setCode] = useState(""); const [title, setTitle] = useState(""); const [description, setDescription] = useState(""); const [source, setSource] = useState("");
   const [authority, setAuthority] = useState(""); const [outcome, setOutcome] = useState("pending"); const [findings, setFindings] = useState(""); const [corrective, setCorrective] = useState(""); const [followUp, setFollowUp] = useState("");
   const [selectedBranch, setSelectedBranch] = useState(branch?.id ?? ""); const [search, setSearch] = useState("");
-  const permittedBranches = branches.filter((b) => can("compliance.manage", b.id));
+  const permittedBranches = useStable(branches.filter((b) => can("compliance.manage", b.id)));
   const requirementsAccess = canAnywhere("compliance.view");
-  const scope = (branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can(tabs.find((x) => x.id === tab)?.permission ?? "compliance.view", id));
+  const scope = useStable((branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can(tabs.find((x) => x.id === tab)?.permission ?? "compliance.view", id)));
   const load = useCallback(async () => {
     if (!org) return;
     if (tab === "requirements" ? !requirementsAccess : !scope.length) { setRows([]); setError("Your role cannot view this register in the selected branch scope."); return; }

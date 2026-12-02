@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { businessDate, parseDbError } from "@pharmaxis/core";
@@ -30,7 +31,7 @@ export default function Prescriptions() {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const scope = (branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("patients.view", id));
+  const scope = useStable((branch ? [branch.id] : branches.map((b) => b.id)).filter((id) => can("patients.view", id)));
   const mayCreate = branches.some((b) => (!branch || branch.id === b.id) && can("prescriptions.manage", b.id));
   const load = useCallback(async () => {
     if (!org) return;

@@ -82,6 +82,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "audit_events_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "audit_events_device_id_fkey"
       columns: ["device_id"]
 isOneToOne: false
@@ -114,6 +120,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "batches_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "batches_created_by_fkey_profile"
       columns: ["created_by"]
 isOneToOne: false
@@ -143,6 +155,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "batches_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
     },{
       foreignKeyName: "batches_product_id_fkey"
       columns: ["product_id"]
@@ -187,6 +205,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "branch_hours_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "branch_hours_org_id_fkey"
       columns: ["org_id"]
@@ -234,6 +258,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "cash_movements_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "cash_movements_cash_session_id_fkey"
       columns: ["cash_session_id"]
 isOneToOne: false
@@ -278,6 +308,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "cash_sessions_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "cash_sessions_closed_by_fkey_profile"
       columns: ["closed_by"]
 isOneToOne: false
@@ -321,6 +357,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_account_entries_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "customer_account_entries_created_by_fkey_profile"
       columns: ["created_by"]
@@ -424,6 +466,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "devices_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "devices_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
@@ -456,6 +504,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "dispensing_records_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "dispensing_records_dispensed_by_fkey_profile"
       columns: ["dispensed_by"]
 isOneToOne: false
@@ -479,6 +533,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "dispensing_records_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
     },{
       foreignKeyName: "dispensing_records_product_id_fkey"
       columns: ["product_id"]
@@ -536,6 +596,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "disposal_records_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "disposal_records_created_by_fkey_profile"
       columns: ["created_by"]
 isOneToOne: false
@@ -553,6 +619,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "disposal_records_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
     },{
       foreignKeyName: "disposal_records_product_id_fkey"
       columns: ["product_id"]
@@ -632,6 +704,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "expenses_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "expenses_created_by_fkey_profile"
       columns: ["created_by"]
 isOneToOne: false
@@ -703,6 +781,12 @@ isOneToOne: false
       foreignKeyName: "goods_receipt_lines_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
+    },{
+      foreignKeyName: "goods_receipt_lines_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
       referencedRelation: "v_product_costs"
       referencedColumns: ["product_id"]
     },{
@@ -731,6 +815,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "goods_receipts_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "goods_receipts_created_by_fkey_profile"
       columns: ["created_by"]
@@ -788,6 +878,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "inspection_records_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "inspection_records_created_by_fkey_profile"
       columns: ["created_by"]
 isOneToOne: false
@@ -819,6 +915,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "journal_entries_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "journal_entries_org_id_fkey"
       columns: ["org_id"]
@@ -863,6 +965,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "journal_lines_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "journal_lines_entry_id_fkey"
       columns: ["entry_id"]
@@ -1031,6 +1139,12 @@ isOneToOne: false
       foreignKeyName: "prescription_items_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
+    },{
+      foreignKeyName: "prescription_items_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
       referencedRelation: "v_product_costs"
       referencedColumns: ["product_id"]
     },{
@@ -1059,6 +1173,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prescriptions_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "prescriptions_closed_by_fkey_profile"
       columns: ["closed_by"]
@@ -1121,6 +1241,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "product_barcodes_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
     },{
       foreignKeyName: "product_barcodes_product_id_fkey"
       columns: ["product_id"]
@@ -1215,6 +1341,12 @@ isOneToOne: false
       foreignKeyName: "product_price_history_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
+    },{
+      foreignKeyName: "product_price_history_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
       referencedRelation: "v_product_costs"
       referencedColumns: ["product_id"]
     },{
@@ -1249,6 +1381,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "product_units_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
     },{
       foreignKeyName: "product_units_product_id_fkey"
       columns: ["product_id"]
@@ -1355,6 +1493,12 @@ isOneToOne: false
       foreignKeyName: "purchase_order_lines_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
+    },{
+      foreignKeyName: "purchase_order_lines_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
       referencedRelation: "v_product_costs"
       referencedColumns: ["product_id"]
     },{
@@ -1389,6 +1533,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_orders_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "purchase_orders_created_by_fkey_profile"
       columns: ["created_by"]
@@ -1466,6 +1616,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "purchase_returns_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "purchase_returns_created_by_fkey_profile"
       columns: ["created_by"]
 isOneToOne: false
@@ -1541,6 +1697,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "refunds_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "refunds_cash_session_id_fkey"
       columns: ["cash_session_id"]
@@ -1739,6 +1901,12 @@ isOneToOne: false
       foreignKeyName: "sale_items_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
+    },{
+      foreignKeyName: "sale_items_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
       referencedRelation: "v_product_costs"
       referencedColumns: ["product_id"]
     },{
@@ -1785,6 +1953,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "sales_cash_session_id_fkey"
       columns: ["cash_session_id"]
@@ -1880,6 +2054,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "staff_invitations_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "staff_invitations_invited_by_fkey_profile"
       columns: ["invited_by"]
 isOneToOne: false
@@ -1950,6 +2130,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "stock_adjustments_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "stock_adjustments_decided_by_fkey_profile"
       columns: ["decided_by"]
 isOneToOne: false
@@ -2000,6 +2186,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "stock_movements_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "stock_movements_created_by_fkey_profile"
       columns: ["created_by"]
 isOneToOne: false
@@ -2023,6 +2215,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
     },{
       foreignKeyName: "stock_movements_product_id_fkey"
       columns: ["product_id"]
@@ -2109,6 +2307,12 @@ isOneToOne: false
       foreignKeyName: "stock_transfer_lines_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
+    },{
+      foreignKeyName: "stock_transfer_lines_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
       referencedRelation: "v_product_costs"
       referencedColumns: ["product_id"]
     },{
@@ -2156,6 +2360,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "stock_transfers_from_branch_id_fkey"
+      columns: ["from_branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "stock_transfers_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
@@ -2173,6 +2383,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_transfers_to_branch_id_fkey"
+      columns: ["to_branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     }
                   ]
                 },"stocktake_lines": {
@@ -2211,6 +2427,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "products"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stocktake_lines_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
     },{
       foreignKeyName: "stocktake_lines_product_id_fkey"
       columns: ["product_id"]
@@ -2255,6 +2477,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stocktakes_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "stocktakes_category_id_fkey"
       columns: ["category_id"]
@@ -2332,6 +2560,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "supplier_invoices_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "supplier_invoices_goods_receipt_id_fkey"
       columns: ["goods_receipt_id"]
 isOneToOne: false
@@ -2375,6 +2609,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_payments_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "supplier_payments_created_by_fkey_profile"
       columns: ["created_by"]
@@ -2451,6 +2691,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sync_conflicts_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "sync_conflicts_device_id_fkey"
       columns: ["device_id"]
@@ -2548,6 +2794,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "user_roles_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "user_roles_granted_by_fkey_profile"
       columns: ["granted_by"]
 isOneToOne: false
@@ -2595,6 +2847,12 @@ isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "batches_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
       foreignKeyName: "batches_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
@@ -2610,6 +2868,12 @@ isOneToOne: false
       foreignKeyName: "batches_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["product_id"]
+    },{
+      foreignKeyName: "batches_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
       referencedRelation: "v_product_costs"
       referencedColumns: ["product_id"]
     },{
@@ -2618,6 +2882,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "v_stock_levels"
       referencedColumns: ["product_id"]
+    }
+                  ]
+                },"v_branch_stock": {
+                  Row: {
+                    "base_unit": string,"branch_id": string,"category_id": string | null,"generic_name": string | null,"name": string,"next_expiry": string | null,"org_id": string,"prescription_class": Database["public"]['Enums']["prescription_class"],"product_id": string,"qty_expired": number | null,"qty_restricted": number | null,"qty_sellable": number | null,"reorder_level": number,"selling_price": number,"sku": string,"strength": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "products_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "product_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "products_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
     }
                   ]
                 },"v_customer_balances": {
@@ -2652,6 +2936,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "stock_movements_org_id_fkey"
       columns: ["org_id"]
@@ -2692,6 +2982,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "branches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "batches_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
     },{
       foreignKeyName: "products_category_id_fkey"
       columns: ["category_id"]
@@ -2734,6 +3030,9 @@ isOneToOne: false
                            },
 "approve_stocktake":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"business_report":
+{ Args: { "p_branch": string,"p_from": string,"p_org": string,"p_to": string }; Returns: Json
                            },
 "cancel_goods_receipt":
 { Args: { "p_id": string }; Returns: undefined
@@ -2786,6 +3085,9 @@ isOneToOne: false
                            },
 "create_prescription":
 { Args: { "p": Json }; Returns: string
+                           },
+"create_product":
+{ Args: { "p_org": string,"p_product": Json,"p_units"?: Json }; Returns: string
                            },
 "create_purchase_return":
 { Args: { "p_branch": string,"p_invoice"?: string,"p_lines": Json,"p_reason": string,"p_supplier": string }; Returns: string
@@ -2907,6 +3209,11 @@ isOneToOne: false
       } },
 "remove_member":
 { Args: { "p_org": string,"p_reason"?: string,"p_user": string }; Returns: undefined
+                           },
+"reorder_suggestions":
+{ Args: { "p_branch": string,"p_org": string }; Returns: {
+              "base_unit": string,"name": string,"on_hand": number,"product_id": string,"reorder_level": number,"sku": string,"sold_30_days": number,"suggested_qty": number,"supplier_id": string,"supplier_name": string
+            }[]
                            },
 "report_expiry":
 { Args: { "p_branch": string,"p_days": number,"p_org": string }; Returns: {
