@@ -74,7 +74,7 @@ export async function makeOwner(userId: string, keepMyOwnership: boolean): Promi
   return r.error ? fail(r.error) : done(keepMyOwnership ? "Co-owner added" : "Ownership transferred. You are now an administrator.", ["/", "/staff"]);
 }
 
-/** Creates <login>@pharmaxis.ug with a PIN. Permission checks run in the database as this user. */
+/** Creates <login>@pharmaxis.shop with a PIN. Permission checks run in the database as this user. */
 export async function createStaffLogin(input: { full_name: string; login_name: string; pin: string; role_id: string; branch_id: string | null }): Promise<ActionState & { email?: string }> {
   const ctx = await requireContext();
   if (input.full_name.trim().length < 2) return fail("Enter the staff member's full name.");
@@ -107,4 +107,12 @@ export async function resetStaffPin(userId: string, pin: string): Promise<Action
   if (pinErr) return fail(pinErr);
   const r = await callRpc("reset_staff_pin", { p_org: ctx.org.id, p_user: userId, p_pin: pin });
   return r.error ? fail(r.error) : done("PIN updated. Any lockout has been cleared.", ["/staff"]);
+}
+
+/** First free login for a full name: ivankayanja, or ivankayanja2, ivankayanja3… when taken. */
+export async function suggestStaffLogin(fullName: string): Promise<{ login: string | null }> {
+  const ctx = await requireContext();
+  if (fullName.trim().length < 2) return { login: null };
+  const r = await callRpc<string | null>("suggest_staff_login", { p_org: ctx.org.id, p_full_name: fullName });
+  return { login: r.error ? null : (r.data ?? null) };
 }

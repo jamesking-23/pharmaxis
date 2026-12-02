@@ -119,7 +119,7 @@ export default function Login() {
           <View style={{ gap: 12 }}>
             <Text style={{ color: colors.fg, fontSize: 15 }}>Enter the staff login your administrator gave you.</Text>
             <View style={{ flexDirection: "row", alignItems: "stretch" }}>
-              <TextInput style={[s.input, { flex: 1, borderTopRightRadius: 0, borderBottomRightRadius: 0, fontFamily: "monospace" }]} placeholder="tracy" placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} value={staffName} onChangeText={(v) => setStaffName(normaliseLoginName(v))} accessibilityLabel="Staff login" returnKeyType="next" onSubmitEditing={() => toStaffEmail(staffName) && setStaffStep("pin")} />
+              <TextInput style={[s.input, { flex: 1, borderTopRightRadius: 0, borderBottomRightRadius: 0, fontFamily: "monospace" }]} placeholder="ivankayanja" placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} value={staffName} onChangeText={(v) => setStaffName(normaliseLoginName(v))} accessibilityLabel="Staff login" returnKeyType="next" onSubmitEditing={() => toStaffEmail(staffName) && setStaffStep("pin")} />
               <View style={{ justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderLeftWidth: 0, borderColor: colors.outline, borderTopRightRadius: radius.sm, borderBottomRightRadius: radius.sm, backgroundColor: colors.surface2 }}>
                 <Text style={{ color: colors.muted, fontFamily: "monospace", fontSize: 13 }}>@{STAFF_EMAIL_DOMAIN}</Text>
               </View>

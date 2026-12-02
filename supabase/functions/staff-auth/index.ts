@@ -1,4 +1,4 @@
-// Supabase Edge Function: staff system logins (<name>@pharmaxis.ug + 6-digit PIN).
+// Supabase Edge Function: staff system logins (<name>@pharmaxis.shop + 6-digit PIN).
 //
 // POST { action: "login", email, pin }
 //   Public (no user JWT). Verifies the PIN in the database (verify_staff_pin: bcrypt, 5-try lockout,

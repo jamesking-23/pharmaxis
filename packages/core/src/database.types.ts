@@ -3307,6 +3307,9 @@ isOneToOne: false
 "submit_stocktake":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"suggest_staff_login":
+{ Args: { "p_full_name": string,"p_org": string }; Returns: string
+                           },
 "sync_push":
 { Args: { "p_device": string,"p_ops": Json }; Returns: Json
                            },

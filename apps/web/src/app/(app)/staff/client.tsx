@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, KeyRound, Mail, Plus, Trash2, UserPlus } from "lucide-react";
 import { STAFF_EMAIL_DOMAIN, loginNameError, normaliseLoginName, pinError, suggestLoginName } from "@pharmaxis/core";
@@ -9,7 +9,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { AvatarUploader } from "@/components/avatar-uploader";
-import { checkLoginName, createStaffLogin, inviteStaff, makeOwner, resetStaffPin, removeMember, revokeInvitation, setMemberRoles, setMemberStatus } from "./actions";
+import { checkLoginName, createStaffLogin, suggestStaffLogin, inviteStaff, makeOwner, resetStaffPin, removeMember, revokeInvitation, setMemberRoles, setMemberStatus } from "./actions";
 
 type Opt = { id: string; name: string };
 type Assignment = { role_id: string; branch_id: string | null };
@@ -93,7 +93,7 @@ function PinInput({ value, onChange, label, autoFocus }: { value: string; onChan
   return <Input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={value} autoFocus={autoFocus} aria-label={label} className="code tracking-[0.5em]" onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 6))} />;
 }
 
-/** Create a <name>@pharmaxis.ug login with a 6-digit PIN. */
+/** Create a <name>@pharmaxis.shop login with a 6-digit PIN. */
 export function CreateLoginButton({ roles, branches }: { roles: Opt[]; branches: Opt[] }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -113,7 +113,20 @@ export function CreateLoginButton({ roles, branches }: { roles: Opt[]; branches:
   const pinErr = pin.length === 6 ? pinError(pin) : null;
   const mismatch = pin2.length === 6 && pin !== pin2;
   const check = (v: string) => { setAvailable(null); if (!loginNameError(v)) void checkLoginName(v).then((r) => setAvailable(r.available)); };
-  const reset = () => { setName(""); setLogin(""); setEdited(false); setRoleId(""); setBranch(""); setPin(""); setPin2(""); setAvailable(null); setCreated(null); setCopied(false); };
+  const [taken, setTaken] = useState<string | null>(null);
+  const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Suggest the full-name login, or the next free numbered one if it is already used anywhere.
+  const suggest = (full: string) => {
+    const base = suggestLoginName(full);
+    setLogin(base); setTaken(null); setAvailable(null);
+    if (suggestTimer.current) clearTimeout(suggestTimer.current);
+    if (base.length < 2) return;
+    suggestTimer.current = setTimeout(() => void suggestStaffLogin(full).then((r) => {
+      if (!r.login) return;
+      setLogin(r.login); setAvailable(true); setTaken(r.login !== base ? base : null);
+    }), 350);
+  };
+  const reset = () => { setName(""); setLogin(""); setEdited(false); setTaken(null); setRoleId(""); setBranch(""); setPin(""); setPin2(""); setAvailable(null); setCreated(null); setCopied(false); };
   const close = () => { setOpen(false); reset(); };
   const valid = name.trim().length >= 2 && !loginNameError(login) && available !== false && roleId && !pinError(pin) && pin === pin2;
   return (
@@ -136,10 +149,10 @@ export function CreateLoginButton({ roles, branches }: { roles: Opt[]; branches:
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2"><Field label="Full name" required><Input value={name} autoFocus onChange={(e) => { setName(e.target.value); if (!edited) { const v = suggestLoginName(e.target.value); setLogin(v); check(v); } }} placeholder="e.g. Tracy Namutebi" /></Field></div>
-            <div className="sm:col-span-2"><Field label="Login" required error={loginErr ?? (available === false ? "Already taken. Try adding the surname initial." : undefined)} hint={!loginErr && available ? "Available" : undefined}>
+            <div className="sm:col-span-2"><Field label="Full name" required><Input value={name} autoFocus onChange={(e) => { setName(e.target.value); if (!edited) suggest(e.target.value); }} placeholder="e.g. Ivan Kayanja" /></Field></div>
+            <div className="sm:col-span-2"><Field label="Login" required error={loginErr ?? (available === false ? "Already taken. Try adding the surname initial." : undefined)} hint={!loginErr && available ? (taken ? `${taken} is already used, so ${login} was chosen. You can change it.` : "Available") : undefined}>
               <div className="flex items-stretch">
-                <Input aria-label="Login name" value={login} className="code rounded-r-none" onChange={(e) => { const v = normaliseLoginName(e.target.value); setEdited(true); setLogin(v); check(v); }} />
+                <Input aria-label="Login name" value={login} className="code rounded-r-none" onChange={(e) => { const v = normaliseLoginName(e.target.value); setEdited(true); setTaken(null); setLogin(v); check(v); }} />
                 <span className="code flex items-center rounded-r-lg border border-l-0 border-line bg-paper px-2.5 text-sm text-muted" aria-hidden="true">@{STAFF_EMAIL_DOMAIN}</span>
               </div>
             </Field></div>

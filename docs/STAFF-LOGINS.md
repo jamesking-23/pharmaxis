@@ -3,7 +3,7 @@
 An administrator (permission `staff.manage`) creates a staff login instead of sending an email invitation:
 
 1. **Add staff** (web → Staff & permissions): full name, e.g. *Tracy Namutebi*. The login is suggested from the
-   first name (`tracy`); the administrator may change the name part, never the domain: `tracy@pharmaxis.ug`.
+   first name (`tracy`); the administrator may change the name part, never the domain: `ivankayanja@pharmaxis.shop`.
    Availability is checked as they type; if taken, add the surname initial (`tracyn`).
 2. The administrator chooses a role and branch and sets a **6-digit PIN** (no repeated or sequential digits).
 3. The staff member chooses **Login as staff** on the web or Android app and enters the login and PIN.
@@ -35,12 +35,12 @@ Constants: `WEB_IDLE_TIMEOUT_MS`, `MOBILE_STAFF_IDLE_TIMEOUT_MS` in `packages/co
     (admin `generateLink` → `verifyOtp`). The PIN is never stored or sent to Supabase Auth.
 - An administrator can only provision a brand-new system account (created < 10 minutes ago, flagged by the
   service role, no memberships) — never attach or set a PIN on someone else's account.
-- Web refuses `@pharmaxis.ug` addresses for sign-up, password reset and email+password sign-in.
+- Web refuses `@pharmaxis.shop` addresses for sign-up, password reset and email+password sign-in.
 
 ## Important: the staff domain
 Staff logins never need a mailbox. But if an email provider is later connected to Supabase Auth, its public
-API can be asked to send a password-reset or magic-link email to `name@pharmaxis.ug` — delivered to whoever
-controls `pharmaxis.ug` mail. Register `pharmaxis.ug` for the business (and keep it), or add an Auth
+API can be asked to send a password-reset or magic-link email to `name@pharmaxis.shop` — delivered to whoever
+controls `pharmaxis.shop` mail. Register `pharmaxis.shop` for the business (and keep it), or add an Auth
 **Send Email hook** that drops emails addressed to the staff domain before connecting a provider.
 The domain is one constant: `STAFF_EMAIL_DOMAIN` (`packages/core/src/staff.ts`) and `app.staff_email_domain()`.
 

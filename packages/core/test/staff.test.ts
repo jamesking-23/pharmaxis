@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { loginNameError, normaliseLoginName, parseDbError, pinError, staffLoginMessage, suggestLoginName, toStaffEmail } from "../src";
 
 describe("staff system logins", () => {
-  it("suggests the first name as the login", () => {
-    expect(suggestLoginName("Tracy Namutebi")).toBe("tracy");
-    expect(suggestLoginName("  Émile  Okello ")).toBe("emile");
+  it("suggests the full name as the login", () => {
+    expect(suggestLoginName("Ivan Kayanja")).toBe("ivankayanja");
+    expect(suggestLoginName("  Émile  N'Dour-Okello ")).toBe("emilendourokello");
     expect(normaliseLoginName("Tracy.N@anything.com")).toBe("tracy.n");
   });
   it("validates login names like the database", () => {
@@ -15,8 +15,8 @@ describe("staff system logins", () => {
     expect(loginNameError("tracy-")).not.toBeNull();
   });
   it("accepts the short name or the full address, but only on the staff domain", () => {
-    expect(toStaffEmail("Tracy")).toBe("tracy@pharmaxis.ug");
-    expect(toStaffEmail("tracy@pharmaxis.ug")).toBe("tracy@pharmaxis.ug");
+    expect(toStaffEmail("IvanKayanja")).toBe("ivankayanja@pharmaxis.shop");
+    expect(toStaffEmail("tracy@pharmaxis.shop")).toBe("tracy@pharmaxis.shop");
     expect(toStaffEmail("tracy@gmail.com")).toBeNull();
   });
   it("rejects short, repeated and sequential PINs", () => {
