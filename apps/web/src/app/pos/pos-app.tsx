@@ -26,6 +26,7 @@ import {
   offlineAvailable,
   parseDbError,
   type OutboxOp,
+  packBreakdown,
 } from "@pharmaxis/core";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -509,6 +510,7 @@ export function PosApp({ context }: { context: PosContext }) {
                         </button>
                         <span className="w-20 text-right sm:w-28">
                           <span className={cn("block text-sm font-semibold tabular", qty === 0 ? "text-danger-700" : "text-ink")}>{qty} <span className="text-xs font-normal text-muted">{p.base_unit}</span></span>
+                          {pu.length > 0 && qty > 0 && <span className="block truncate text-2xs text-muted" title="In packs">{packBreakdown(qty, pu, p.base_unit)}</span>}
                           {restricted > 0 && <span className="block text-2xs text-warning-700">{restricted} blocked</span>}
                         </span>
                         <span className="w-24 text-right text-sm font-semibold tabular sm:w-28">{money(p.selling_price)}</span>
@@ -516,7 +518,7 @@ export function PosApp({ context }: { context: PosContext }) {
                           <span className="flex gap-1">
                             {pu.map((u) => (
                               <button key={u.id} onClick={() => addProduct(p, u.id)} className="rounded-md border border-line-strong px-2 py-1 text-2xs font-semibold text-ink-2 transition-colors hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700" title={`${u.name} of ${u.factor} — ${money(u.selling_price)}`}>
-                                +{u.name}
+                                +{u.name} <span className="font-normal text-muted">{money(u.selling_price)}</span>
                               </button>
                             ))}
                           </span>

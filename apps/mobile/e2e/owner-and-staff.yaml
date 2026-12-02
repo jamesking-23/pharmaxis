@@ -44,9 +44,10 @@ appId: com.pharmaxis.app
 - tapOn: "Ibuprofen 400mg tablets"
 - runFlow:
     when:
-      visible: "Choose sale unit"
+      visible: ".* available"
     commands:
-      - tapOn: "tablet.*"
+      - takeScreenshot: 05b-unit-sheet
+      - tapOn: "Add .*"
 - extendedWaitUntil:
     visible: "Charge"
     timeout: 15000
