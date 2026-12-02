@@ -81,7 +81,8 @@ export default async function BusinessReportPage({ searchParams }: { searchParam
           ...(r.purchasing.payables == null ? [] : [["Owed to suppliers", m(r.purchasing.payables)], ["Overdue", m(r.purchasing.payables_overdue)]]), ...(r.expenses == null ? [] : [["Expenses", m(r.expenses)]]),
         ] as (string | number)[][]} /></Card>
       </div>
-      <p className="mt-4 text-xs text-muted">Detailed reports: <Link href="/reports" className="underline">all reports</Link>. {r.includes_costs ? "" : "Costs and profit are hidden for your role."}</p>
+      <p className="mt-4 text-xs text-muted">Method: completed sales and refunds dated in {r.organisation.timezone} between {r.from} and {r.to}, in {r.organisation.currency}{r.branch ? ` for ${r.branch.name}` : " for all branches"}. {r.includes_costs ? "Gross profit = sales excluding tax, less refunds, less the batch cost of the stock sold (FEFO). " : ""}Stock figures are as of now; expiring = within 60 days.</p>
+      <p className="mt-1 text-xs text-muted">Detailed reports: <Link href="/reports" className="underline">all reports</Link>. {r.includes_costs ? "" : "Costs and profit are hidden for your role."}</p>
     </>
   );
 }
