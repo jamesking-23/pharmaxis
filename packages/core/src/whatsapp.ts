@@ -10,7 +10,7 @@ export const WA_LIMITS = { body: 1024, rows: 10, rowTitle: 24, rowDescription: 7
 
 export type WaReportKind =
   | "DAILY_SUMMARY" | "LOW_STOCK" | "EXPIRING_SOON" | "OUT_OF_STOCK" | "EXPIRED"
-  | "TOP_SELLERS" | "WEEK_SALES" | "RECENT_SALES" | "APPROVALS" | "CASH" | "STOCK_VALUE";
+  | "TOP_SELLERS" | "WEEK_SALES" | "RECENT_SALES" | "APPROVALS" | "CASH";
 
 export const WA_MAIN_MENU = "MAIN_MENU";
 export const WA_SWITCH = "SWITCH_PHARMACY";
@@ -27,7 +27,6 @@ const MENU: { id: WaReportKind; title: string; description: string }[] = [
   { id: "RECENT_SALES", title: "Latest sales", description: "The last 10 sales, who sold and how paid" },
   { id: "CASH", title: "Cash & tills", description: "Open tills and today's shortages/overs" },
   { id: "APPROVALS", title: "Waiting approval", description: "Orders, adjustments and stocktakes to approve" },
-  { id: "STOCK_VALUE", title: "Stock value", description: "Value of stock at cost and at selling price" },
 ];
 
 /** E.164 with a Uganda default: "0772 123456" → "+256772123456"; Meta's "256772…" → "+256772…". */
@@ -69,7 +68,7 @@ export type WaInteractive =
 export function waMainMenu(ctx: WaContext): WaInteractive {
   // 11 reports: Stock value is left off the list (reachable from Expired) so the list stays at 10 rows,
   // and one more row makes room for "Switch pharmacy" when the number has several pharmacies.
-  const items = MENU.filter((m) => m.id !== "STOCK_VALUE").slice(0, ctx.multiPharmacy ? 9 : 10);
+  const items = MENU.slice(0, ctx.multiPharmacy ? 9 : 10);
   const rows: { id: string; title: string; description?: string }[] = items.map((m) => ({ id: m.id as string, title: clip(m.title, WA_LIMITS.rowTitle), description: clip(m.description, WA_LIMITS.rowDescription) }));
   if (ctx.multiPharmacy) rows.push({ id: WA_SWITCH, title: "Switch pharmacy", description: "See another pharmacy registered to this number" });
   return {
@@ -104,11 +103,10 @@ const NEXT: Partial<Record<WaReportKind, WaReportKind[]>> = {
   RECENT_SALES: ["DAILY_SUMMARY"],
   CASH: ["RECENT_SALES"],
   APPROVALS: ["DAILY_SUMMARY"],
-  STOCK_VALUE: ["EXPIRED"],
 };
 const SHORT: Record<WaReportKind, string> = {
   DAILY_SUMMARY: "Today", LOW_STOCK: "Low stock", EXPIRING_SOON: "Expiring", OUT_OF_STOCK: "Out of stock", EXPIRED: "Expired",
-  TOP_SELLERS: "Top sellers", WEEK_SALES: "This week", RECENT_SALES: "Latest sales", APPROVALS: "Approvals", CASH: "Cash & tills", STOCK_VALUE: "Stock value",
+  TOP_SELLERS: "Top sellers", WEEK_SALES: "This week", RECENT_SALES: "Latest sales", APPROVALS: "Approvals", CASH: "Cash & tills",
 };
 
 /** One consolidated message per tap: the report text plus reply buttons (Main menu last). */
@@ -196,9 +194,6 @@ export function formatWaReport(kind: WaReportKind, d: Record<string, any>, ctx: 
       const lines = ["*Cash & tills*", "", `*Open now (${open.length})*`, ...(open.length ? open.map((o) => `• ${o.session} · ${o.cashier ?? "—"} · ${o.branch} · float ${m(o.float)}`) : ["None"]), "", `*Closed today (${closed.length})*`,
         ...(closed.length ? closed.map((c) => `• ${c.session} · ${c.cashier ?? "—"} · counted ${m(c.counted)} · ${num(c.variance) === 0 ? "balanced" : num(c.variance) < 0 ? `SHORT ${m(Math.abs(num(c.variance)))}` : `over ${m(c.variance)}`}`) : ["None"])];
       return clip(lines.join("\n"), WA_LIMITS.body);
-    }
-    case "STOCK_VALUE": {
-      return clip(["*Stock value*", `At cost: *${m(d.value)}*`, `At selling price: ${m(d.retail_value)}`, `Potential margin: ${m(num(d.retail_value) - num(d.value))}`, "", `${num(d.products)} products in ${num(d.batches)} batches`, num(d.expired_value) ? `Expired stock (cost): ${m(d.expired_value)} — dispose of it` : ""].filter(Boolean).join("\n"), WA_LIMITS.body);
     }
   }
 }

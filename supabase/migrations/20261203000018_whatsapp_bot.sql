@@ -168,6 +168,7 @@ begin
 end $$;
 
 -- Report data for one pharmacy (all branches). Formatting happens in packages/core/src/whatsapp.ts.
+-- Never returns per-item costs; DAILY_SUMMARY includes the day's aggregate gross profit, as the daily email report does.
 create or replace function public.whatsapp_report(p_token text, p_phone text, p_org uuid, p_kind text)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -286,16 +287,6 @@ begin
                         from public.cash_sessions cs left join public.profiles pr on pr.id = cs.opened_by
                         where cs.org_id = p_org and cs.closed_at >= v_start), '[]'::jsonb)
     ) into v_res;
-
-  elsif p_kind = 'STOCK_VALUE' then
-    select jsonb_build_object(
-      'value', coalesce(round(sum(b.qty_on_hand * coalesce(b.unit_cost, 0)) filter (where b.status = 'available' and (b.expiry_date is null or b.expiry_date > v_today)), 0), 0),
-      'retail_value', coalesce(round(sum(b.qty_on_hand * p.selling_price) filter (where b.status = 'available' and (b.expiry_date is null or b.expiry_date > v_today)), 0), 0),
-      'products', count(distinct b.product_id) filter (where b.qty_on_hand > 0 and b.status = 'available'),
-      'batches', count(*) filter (where b.qty_on_hand > 0),
-      'expired_value', coalesce(round(sum(b.qty_on_hand * coalesce(b.unit_cost, 0)) filter (where b.expiry_date <= v_today and b.status <> 'disposed'), 0), 0))
-    into v_res
-    from public.batches b join public.products p on p.id = b.product_id where b.org_id = p_org and b.qty_on_hand > 0;
 
   else
     raise exception 'invalid_report' using errcode = '22023';
