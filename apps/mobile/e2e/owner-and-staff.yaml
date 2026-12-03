@@ -102,6 +102,7 @@ appId: com.pharmaxis.app
     timeout: 30000
 - takeScreenshot: 10-reorder-po
 - back
+- back
 - tapOn: "Others"
 - tapOn: "Stocktake"
 - extendedWaitUntil: { visible: "Counts are entered.*", timeout: 20000 }
