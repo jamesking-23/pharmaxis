@@ -50,3 +50,14 @@ Preferred: `npx supabase link --project-ref gcytiqxbvaotppacjtil` then `npx supa
 
 ## Local development keys
 The keys in `.env.local`, CI and `scripts/seed-demo.mjs` are the Supabase CLI's public local-development defaults, not secrets. Never use them outside localhost.
+
+## Daily email reports (live since 2026-12-03)
+- Edge Function `daily-reports` (verify_jwt off; authenticates the scheduler itself).
+- Scheduler: pg_cron job `pharmaxis-daily-reports` every 15 minutes → `net.http_post` to the function with the
+  Vault token `daily_reports_cron_token` (migration 0017; generated in the database, never typed or committed).
+- Secret **RESEND_API_KEY** (Supabase → Edge Functions → Secrets). Without it runs are recorded as
+  "skipped (no provider)" and remain viewable in the app.
+- Sender: `REPORT_FROM_EMAIL` (default `PharmAxis Reports <onboarding@resend.dev>`). Resend's test sender only
+  delivers to the Resend account owner's address; verify your domain in Resend and set REPORT_FROM_EMAIL to send to
+  anyone.
+- Turn reports on per pharmacy in the web app: Settings → Hours & daily report (recipients, business hours).
