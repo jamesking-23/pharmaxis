@@ -59,6 +59,7 @@ the table directly.
 | `WEBHOOK_VERIFY_TOKEN` | Any long random string; the same value goes into Meta's webhook form |
 | `WHATSAPP_WELCOME_TEMPLATE_NAME` | `pharmacy_welcome` (default) |
 | `WHATSAPP_TEMPLATE_LANGUAGE` | `en` (default), must match the approved template language |
+| `WHATSAPP_DISPLAY_NUMBER` | The bot's number as people dial it, e.g. `+1 555 170 7015`; shows an "Open WhatsApp chat" button in Settings (not secret) |
 | `WHATSAPP_BOT_DB_TOKEN` | `select decrypted_secret from vault.decrypted_secrets where name = 'whatsapp_bot_token';` |
 
 Redeploy after changing variables. No Supabase service-role key is used by the bot.
@@ -88,7 +89,9 @@ Redeploy after changing variables. No Supabase service-role key is used by the b
 ## Using it as a pharmacy
 
 1. Settings → WhatsApp → enter the number, tick the consent box → **Add number**.
-2. **Send welcome message**. The owner taps **Open Stock Menu** in WhatsApp.
+2. On that phone, tap **Open WhatsApp chat** (or send any message to the bot number). The menu comes back — no template
+   needed, because the pharmacy starts the conversation. Optionally, **Send welcome message** once the template is approved
+   (needs Meta business verification).
 3. From then on they can open the menu any time by sending any message.
 
 WhatsApp's 24-hour rule: the bot only replies to messages, so every reply falls inside the customer-service window the

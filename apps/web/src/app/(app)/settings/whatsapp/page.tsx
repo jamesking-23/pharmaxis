@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/table";
 import { Notice } from "@/components/ui/states";
 import { fmtDate } from "@/lib/format";
+import { LinkButton } from "@/components/ui/button";
 import { AddWhatsappNumber, RemoveWhatsappNumber, SendWelcomeButton } from "./client";
 
 export const metadata = { title: "WhatsApp" };
@@ -23,6 +24,9 @@ export default async function WhatsappSettingsPage() {
     .order("created_at");
   const rows: NumberRow[] = data ?? [];
   const configured = !!process.env.WHATSAPP_TOKEN && !!process.env.WHATSAPP_PHONE_NUMBER_ID;
+  // The bot's own number as people dial it, e.g. "+1 555 170 7015" (not secret).
+  const botNumber = process.env.WHATSAPP_DISPLAY_NUMBER?.trim() ?? "";
+  const botDigits = botNumber.replace(/\D/g, "");
   const pendingWelcome = rows.some((r) => !r.welcome_sent_at);
   return (
     <div className="max-w-4xl space-y-4">
@@ -34,10 +38,23 @@ export default async function WhatsappSettingsPage() {
         <CardHeader title="Add a number" description="Use the personal WhatsApp number of the owner or pharmacist who should get the reports." />
         <CardBody><AddWhatsappNumber /></CardBody>
       </Card>
+      {botDigits && (
+        <Card>
+          <CardHeader
+            title="Open the bot"
+            description="After adding a number, open WhatsApp on that phone and send any message to the PharmAxis bot — the stock menu comes straight back. No welcome message needed."
+            actions={<LinkButton href={`https://wa.me/${botDigits}?text=${encodeURIComponent("Menu")}`} target="_blank" rel="noopener noreferrer">Open WhatsApp chat</LinkButton>}
+          />
+          <CardBody>
+            <p className="text-sm">Bot number: <span className="font-medium tabular-nums">{botNumber}</span> — save it as a contact, e.g. “PharmAxis”.</p>
+            <p className="mt-1 text-xs text-muted">On a computer, the button opens WhatsApp Web or shows a code to scan with your phone.</p>
+          </CardBody>
+        </Card>
+      )}
       <Card>
         <CardHeader
           title="Registered numbers"
-          description="After adding a number, send the welcome message. Tapping “Open Stock Menu” in it starts the bot."
+          description="Optional: send the welcome message so the number gets a greeting with an “Open Stock Menu” button. This needs an approved message template in WhatsApp Manager."
           actions={rows.length ? <SendWelcomeButton orgId={ctx.org.id} label={pendingWelcome ? "Send welcome message" : "Resend welcome"} resend={!pendingWelcome} /> : undefined}
         />
         <DataTable

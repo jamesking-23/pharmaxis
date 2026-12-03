@@ -52,7 +52,7 @@ export function LinkButton({
   className,
   children,
   ...rest
-}: { href: string; variant?: ButtonVariant; size?: ButtonSize; icon?: ReactNode; className?: string; children?: ReactNode; prefetch?: boolean; target?: string }) {
+}: { href: string; variant?: ButtonVariant; size?: ButtonSize; icon?: ReactNode; className?: string; children?: ReactNode; prefetch?: boolean; target?: string; rel?: string }) {
   return (
     <Link href={href} className={buttonClass(variant, size, className)} {...rest}>
       {icon}
