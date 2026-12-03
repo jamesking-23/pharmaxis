@@ -8,6 +8,11 @@ appId: com.pharmaxis.app
       camera: allow
 - waitForAnimationToEnd:
     timeout: 15000
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
 - takeScreenshot: 00-launched
 - extendedWaitUntil:
     visible: "Email & password"

@@ -4,6 +4,10 @@ set -euo pipefail
 APK=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 mkdir -p e2e-output
 adb install -r "$APK"
+# CI emulators are slow to settle: suppress system "isn't responding" dialogs that cover the app.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell input keyevent KEYCODE_HOME || true
+sleep 20
 adb logcat -c
 set +e
 ( cd e2e-output && maestro test ../apps/mobile/e2e/owner-and-staff.yaml --format junit --output report.xml --debug-output debug --test-output-dir . )
