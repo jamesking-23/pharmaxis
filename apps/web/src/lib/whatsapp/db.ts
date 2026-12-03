@@ -11,7 +11,8 @@ const token = () => process.env.WHATSAPP_BOT_DB_TOKEN ?? "";
 
 type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await (client().rpc as unknown as Rpc)(fn, { p_token: token(), ...args });
+  const db = client();
+  const { data, error } = await (db.rpc.bind(db) as unknown as Rpc)(fn, { p_token: token(), ...args });
   if (error) throw new Error(`${fn}: ${error.message}`);
   return data as T;
 }

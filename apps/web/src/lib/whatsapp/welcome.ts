@@ -15,7 +15,7 @@ type Rpc = (fn: string, a: Record<string, unknown>) => Promise<{ data: unknown; 
  */
 export async function sendWhatsappWelcome(orgId: string, resend = false): Promise<WelcomeResult> {
   const supabase = await getServerSupabase();
-  const rpc = supabase.rpc as unknown as Rpc;
+  const rpc = supabase.rpc.bind(supabase) as unknown as Rpc; // keep `this`: supabase.rpc reads this.rest
   const { data, error } = await rpc("whatsapp_welcome_targets", { p_org: orgId });
   if (error) throw new Error(error.message);
   type Target = { number_id: string; phone_e164: string; org_name: string; welcome_sent_at: string | null };
