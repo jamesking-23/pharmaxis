@@ -146,6 +146,12 @@ See `docs/STAFF-LOGINS.md`. Web: Add staff, Reset PIN, Login as staff, remembere
 - **Android size:** R8 minification + resource shrinking; release APKs are ARM-only (x86 was only for emulators).
 - **Android E2E:** `.github/workflows/android-e2e.yml` builds against a local seeded Supabase and drives the app on an emulator with Maestro (`apps/mobile/e2e/owner-and-staff.yaml`).
 
+## WhatsApp stock bot — 2026-12-03
+- Meta WhatsApp Cloud API, one central number, multi-tenant by sender number, tap-only (lists ≤ 10 rows, buttons ≤ 3, free text → main menu). Details: `docs/WHATSAPP.md`.
+- Migration 0018: `organisation_whatsapp_numbers` (opt-in recorded), message dedupe, per-number pharmacy selection, Vault bot token; admin RPCs (`save_whatsapp_number`, `remove_whatsapp_number`, `whatsapp_welcome_targets`, `mark_whatsapp_welcome`) and token-gated bot RPCs (`whatsapp_claim_message`, `whatsapp_resolve`, `whatsapp_select_org`, `whatsapp_report` with 11 report kinds, no cost prices).
+- Web: `GET/POST /webhook` (handshake, HMAC signature check → 401, 200 then work in `after()`), `POST /api/whatsapp/send-welcome`, Settings → WhatsApp, optional number on onboarding.
+- Tests: core formatter tests (limits, truncation, buttons), DB tests (token required, dedupe, unregistered numbers, cross-pharmacy isolation, multi-pharmacy switching, removal), local end-to-end run against a mock Graph API.
+
 ## Required manual actions from the owner
 1. ~~Dedicated Supabase project~~ — done. Set Auth → URL Configuration: Site URL and redirect URLs (`https://<preview-or-prod-host>/auth/callback`, `/auth/confirm`) in the Supabase dashboard.
 2. Vercel: change the production branch (Settings → Environments → Production → Branch Tracking, e.g. `main`) so the dev branch builds as a preview; then redeploy. Production only after review.

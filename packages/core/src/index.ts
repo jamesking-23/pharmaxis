@@ -10,4 +10,5 @@ export * from "./staff";
 export * from "./packs";
 export * from "./business-report";
 export * from "./stock-import";
+export * from "./whatsapp";
 export type { Database, Json } from "./database.types";

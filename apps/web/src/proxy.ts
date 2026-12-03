@@ -5,7 +5,8 @@ import { WEB_IDLE_TIMEOUT_MS } from "@pharmaxis/core";
 /** Last-activity time (ms). Signed-in sessions end after WEB_IDLE_TIMEOUT_MS (10 h) without activity. */
 const LAST_SEEN = "px_last_seen";
 
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/offline", "/legal"];
+// /webhook and /api/whatsapp authenticate themselves (Meta signature / Supabase session in the handler).
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/offline", "/legal", "/webhook", "/api/whatsapp"];
 
 /**
  * Refreshes the Supabase session cookie and performs an optimistic redirect for
@@ -13,6 +14,8 @@ const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/offlin
  * never by this proxy.
  */
 export async function proxy(request: NextRequest) {
+  // Meta's webhook carries no session cookie: skip the session refresh entirely.
+  if (request.nextUrl.pathname === "/webhook") return NextResponse.next();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     cookies: {
