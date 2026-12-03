@@ -65,7 +65,9 @@ Redeploy after changing variables. No Supabase service-role key is used by the b
 
 ## Meta setup, step by step
 
-1. **Webhook** — Meta app → WhatsApp → Configuration → Webhook → Edit:
+1. **Webhook** — newer Meta dashboards have no "WhatsApp" item in the sidebar: open **Use cases** → "Connect with
+   customers through WhatsApp" → **Customize** (add the use case first with **Add use case** if it isn't listed), then
+   **Configuration** → Webhook → Edit. Older dashboards: WhatsApp → Configuration.
    - Callback URL: `https://pharmaxis-one.vercel.app/webhook`
    - Verify token: the `WEBHOOK_VERIFY_TOKEN` value → **Verify and save**.
    - Under *Webhook fields*, **Subscribe** to `messages`.
