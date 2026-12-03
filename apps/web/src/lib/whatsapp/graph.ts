@@ -47,12 +47,23 @@ export const markRead = (messageId: string) => post({ status: "read", message_id
 /**
  * The approved Utility template (default "pharmacy_welcome") with a quick-reply button that opens the menu.
  * Sent with the pharmacy name as body parameter {{1}}; if the template has no parameters, it is resent without.
+ * Meta's "English" can be en, en_US or en_GB depending on how the template was created, so each is tried
+ * when Meta answers 132001 (no template in that language).
  */
 export async function sendWelcomeTemplate(phone: string, pharmacyName: string): Promise<GraphResult> {
   const { welcomeTemplate, templateLanguage } = waConfig();
   const base = { recipient_type: "individual", to: to(phone), type: "template" };
   const quickReply = { type: "button", sub_type: "quick_reply", index: "0", parameters: [{ type: "payload", payload: "MAIN_MENU" }] };
-  const withName = await post({ ...base, template: { name: welcomeTemplate, language: { code: templateLanguage }, components: [{ type: "body", parameters: [{ type: "text", text: pharmacyName.slice(0, 60) }] }, quickReply] } });
-  if (withName.ok || withName.code !== 132000) return withName; // 132000: parameter count mismatch
-  return post({ ...base, template: { name: welcomeTemplate, language: { code: templateLanguage }, components: [quickReply] } });
+  const languages = [...new Set([templateLanguage, "en", "en_US", "en_GB"])];
+  let last: GraphResult = { ok: false, status: 0, error: "No template language to try" };
+  for (const code of languages) {
+    const template = (components: unknown[]) => ({ ...base, template: { name: welcomeTemplate, language: { code }, components } });
+    last = await post(template([{ type: "body", parameters: [{ type: "text", text: pharmacyName.slice(0, 60) }] }, quickReply]));
+    if (!last.ok && last.code === 132000) last = await post(template([quickReply])); // 132000: template has no {{1}}
+    if (last.ok || last.code !== 132001) return last;
+  }
+  return {
+    ...last,
+    error: `${last.ok ? "" : last.error} — no approved template "${welcomeTemplate}" in ${languages.join(", ")}. Check its name, language and status in WhatsApp Manager.`,
+  } as GraphResult;
 }
