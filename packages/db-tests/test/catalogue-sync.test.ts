@@ -21,13 +21,12 @@ describe("Permission catalogue", () => {
     expect(rows).toEqual([]);
   });
 
-  it("anon cannot execute any PharmAxis function except the token-gated WhatsApp bot functions", async () => {
+  it("anon cannot execute any PharmAxis function", async () => {
     const rows = await admin<{ fn: string }>(
       `select p.proname fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname in ('public', 'app') and has_function_privilege('anon', p.oid, 'execute') order by 1`,
+       where n.nspname in ('public', 'app') and has_function_privilege('anon', p.oid, 'execute')`,
     );
-    // Each of these refuses to run without the Vault bot token (see whatsapp-bot.test.ts).
-    expect(rows.map((r) => r.fn)).toEqual(["whatsapp_claim_message", "whatsapp_report", "whatsapp_resolve", "whatsapp_select_org"]);
+    expect(rows).toEqual([]);
   });
 
   it("every public table has row level security enabled", async () => {

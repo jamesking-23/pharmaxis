@@ -61,19 +61,3 @@ export async function revokeDevice(id: string): Promise<ActionState> {
   return r.error ? fail(r.error) : done("Device revoked — it can no longer sync or sell offline", ["/settings/devices"]);
 }
 
-export async function saveWhatsappNumber(_: ActionState, fd: FormData): Promise<ActionState> {
-  const ctx = await requireContext();
-  const r = await callRpc<string>("save_whatsapp_number", {
-    p_org: ctx.org.id,
-    p_phone: String(fd.get("phone") ?? ""),
-    p_contact_name: String(fd.get("contact_name") ?? "").trim() || null,
-    p_opt_in: fd.get("opt_in") === "on",
-  });
-  return r.error ? fail(r.error) : done("WhatsApp number saved", ["/settings/whatsapp"]);
-}
-
-export async function removeWhatsappNumber(id: string): Promise<ActionState> {
-  const ctx = await requireContext();
-  const r = await callRpc("remove_whatsapp_number", { p_org: ctx.org.id, p_id: id });
-  return r.error ? fail(r.error) : done("WhatsApp number removed", ["/settings/whatsapp"]);
-}

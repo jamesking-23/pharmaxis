@@ -6,8 +6,6 @@ const MESSAGES: Record<string, string> = {
   not_authenticated: "Your session has expired. Please sign in again.",
   invalid_pin: "The PIN must be exactly 6 digits.",
   weak_pin: "Choose a less predictable PIN (no repeated or sequential digits).",
-  invalid_phone: "Enter a valid WhatsApp number, for example 0772 123456 or +256 772 123456.",
-  opt_in_required: "Tick the box to confirm the number's owner agreed to receive WhatsApp messages.",
   invalid_login_name: "Use 2-40 letters or digits for the login name, starting with a letter.",
   login_name_taken: "That staff login is already taken. Try another name, e.g. add the surname initial.",
   full_name_required: "Enter the staff member's full name.",

@@ -2,7 +2,7 @@
 import { useTransition } from "react";
 import { ActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Field, Input, Select } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { createOrganisation, finishOnboarding } from "./actions";
 import { selectOrganisation } from "../(app)/shell-actions";
 
@@ -53,13 +53,6 @@ export function CreateOrganisationForm() {
               </Select>
             </Field>
           </div>
-          <fieldset className="space-y-2 rounded-lg border border-line p-3">
-            <legend className="px-1 text-xs font-medium text-muted">WhatsApp stock bot (optional)</legend>
-            <Field label="WhatsApp number" htmlFor="whatsapp" hint="Get low-stock, expiry and sales reports on WhatsApp by tapping a menu.">
-              <Input id="whatsapp" name="whatsapp" type="tel" inputMode="tel" placeholder="0772 123456" />
-            </Field>
-            <Checkbox name="whatsapp_opt_in" label="The owner of this number agrees to receive PharmAxis messages on WhatsApp." />
-          </fieldset>
           <Button type="submit" size="lg" className="w-full" loading={pending}>
             Create organisation
           </Button>

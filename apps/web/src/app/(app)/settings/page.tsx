@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, Download, MessageCircle, MonitorSmartphone } from "lucide-react";
+import { Clock, Download, MonitorSmartphone } from "lucide-react";
 import { requirePermission } from "@/lib/session";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { LinkButton } from "@/components/ui/button";
@@ -19,7 +19,7 @@ export default async function SettingsPage() {
   ]);
   return (
     <div className="max-w-5xl space-y-5">
-      <PageHeader title="Settings" description={`${ctx.org.name} · currency ${org?.currency_code} · plan: ${org?.plan_code}`} actions={<><LinkButton href="/settings/daily-report" icon={<Clock className="size-4" />}>Hours & daily report</LinkButton><LinkButton href="/settings/whatsapp" icon={<MessageCircle className="size-4" />}>WhatsApp</LinkButton><LinkButton href="/settings/devices" icon={<MonitorSmartphone className="size-4" />}>Devices</LinkButton><LinkButton href="#export" icon={<Download className="size-4" />}>Data export</LinkButton></>} />
+      <PageHeader title="Settings" description={`${ctx.org.name} · currency ${org?.currency_code} · plan: ${org?.plan_code}`} actions={<><LinkButton href="/settings/daily-report" icon={<Clock className="size-4" />}>Hours & daily report</LinkButton><LinkButton href="/settings/devices" icon={<MonitorSmartphone className="size-4" />}>Devices</LinkButton><LinkButton href="#export" icon={<Download className="size-4" />}>Data export</LinkButton></>} />
       {org && <BusinessForm org={org} />}
       {settings && <OperationsForm s={settings} />}
       <PaymentMethods methods={methods ?? []} creditEnabled={!!settings?.allow_credit_sales} />

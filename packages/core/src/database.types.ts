@@ -1025,32 +1025,6 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"organisation_whatsapp_numbers": {
-                  Row: {
-                    "contact_name": string | null,"created_at": string,"id": string,"last_message_at": string | null,"opted_in_at": string,"opted_in_by": string | null,"org_id": string,"phone_e164": string,"status": string,"welcome_message_id": string | null,"welcome_sent_at": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "contact_name"?: string | null,"created_at"?: string,"id"?: string,"last_message_at"?: string | null,"opted_in_at"?: string,"opted_in_by"?: string | null,"org_id": string,"phone_e164": string,"status"?: string,"welcome_message_id"?: string | null,"welcome_sent_at"?: string | null
-                  }
-                  Update: {
-                    "contact_name"?: string | null,"created_at"?: string,"id"?: string,"last_message_at"?: string | null,"opted_in_at"?: string,"opted_in_by"?: string | null,"org_id"?: string,"phone_e164"?: string,"status"?: string,"welcome_message_id"?: string | null,"welcome_sent_at"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "organisation_whatsapp_numbers_opted_in_by_profile_fk"
-      columns: ["opted_in_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "organisation_whatsapp_numbers_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "organisations"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"organisations": {
                   Row: {
                     "address": string | null,"country_code": string,"created_at": string,"created_by": string | null,"currency_code": string,"email": string | null,"id": string,"legal_name": string | null,"logo_path": string | null,"name": string,"onboarding_completed_at": string | null,"phone": string | null,"plan_code": string,"plan_status": string,"registration_number": string | null,"tax_identification_number": string | null,"timezone": string,"updated_at": string
@@ -2851,40 +2825,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"whatsapp_processed_messages": {
-                  Row: {
-                    "message_id": string,"phone_e164": string,"received_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "message_id": string,"phone_e164": string,"received_at"?: string
-                  }
-                  Update: {
-                    "message_id"?: string,"phone_e164"?: string,"received_at"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"whatsapp_sessions": {
-                  Row: {
-                    "org_id": string,"phone_e164": string,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "org_id": string,"phone_e164": string,"updated_at"?: string
-                  }
-                  Update: {
-                    "org_id"?: string,"phone_e164"?: string,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "whatsapp_sessions_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: false
-      referencedRelation: "organisations"
-      referencedColumns: ["id"]
-    }
-                  ]
                 }
           }
           Views: {
@@ -3200,9 +3140,6 @@ isOneToOne: false
 "map_prescription_item":
 { Args: { "p_item": string,"p_product": string }; Returns: undefined
                            },
-"mark_whatsapp_welcome":
-{ Args: { "p_message_id": string,"p_number": string,"p_org": string }; Returns: undefined
-                           },
 "my_permissions":
 { Args: { "p_org": string }; Returns: {
               "branch_id": string,"permission_code": string
@@ -3273,9 +3210,6 @@ isOneToOne: false
 "remove_member":
 { Args: { "p_org": string,"p_reason"?: string,"p_user": string }; Returns: undefined
                            },
-"remove_whatsapp_number":
-{ Args: { "p_id": string,"p_org": string }; Returns: undefined
-                           },
 "reorder_suggestions":
 { Args: { "p_branch": string,"p_org": string }; Returns: {
               "base_unit": string,"name": string,"on_hand": number,"product_id": string,"reorder_level": number,"sku": string,"sold_30_days": number,"suggested_qty": number,"supplier_id": string,"supplier_name": string
@@ -3337,9 +3271,6 @@ isOneToOne: false
 "save_purchase_order":
 { Args: { "p_branch": string,"p_expected_date": string | null,"p_id": string | null,"p_lines": Json,"p_notes": string | null,"p_supplier": string }; Returns: string
                            },
-"save_whatsapp_number":
-{ Args: { "p_contact_name": string,"p_opt_in": boolean,"p_org": string,"p_phone": string }; Returns: string
-                           },
 "set_batch_status":
 { Args: { "p_batch": string,"p_reason": string,"p_status": Database["public"]['Enums']["batch_status"] }; Returns: undefined
                            },
@@ -3396,23 +3327,6 @@ isOneToOne: false
                            },
 "void_expense":
 { Args: { "p_expense": string,"p_reason": string }; Returns: undefined
-                           },
-"whatsapp_claim_message":
-{ Args: { "p_message_id": string,"p_phone": string,"p_token": string }; Returns: boolean
-                           },
-"whatsapp_report":
-{ Args: { "p_kind": string,"p_org": string,"p_phone": string,"p_token": string }; Returns: Json
-                           },
-"whatsapp_resolve":
-{ Args: { "p_phone": string,"p_token": string }; Returns: Json
-                           },
-"whatsapp_select_org":
-{ Args: { "p_org": string,"p_phone": string,"p_token": string }; Returns: boolean
-                           },
-"whatsapp_welcome_targets":
-{ Args: { "p_org": string }; Returns: {
-              "contact_name": string,"number_id": string,"org_name": string,"phone_e164": string,"welcome_sent_at": string
-            }[]
                            }
           }
           Enums: {
