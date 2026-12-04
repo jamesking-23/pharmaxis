@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, Plus, Upload } from "lucide-react";
+import { Download, Percent, Plus, Upload } from "lucide-react";
 import { expiryState } from "@pharmaxis/core";
 import { requirePermission, branchScope } from "@/lib/session";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -103,6 +103,11 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             {ctx.canAnywhere("inventory.receive") && (
               <LinkButton href="/inventory/import" icon={<Upload className="size-4" />}>
                 Import
+              </LinkButton>
+            )}
+            {ctx.canAnywhere("products.manage") && (
+              <LinkButton href="/inventory/price-variations" icon={<Percent className="size-4" />}>
+                Price variations
               </LinkButton>
             )}
             {ctx.canAnywhere("products.manage") && (

@@ -46,6 +46,8 @@ const MESSAGES: Record<string, string> = {
   payment_exceeds_invoice_balance: "The payment exceeds the invoice balance.",
   map_all_items_to_products_before_verifying: "Link every prescribed item to a product before verifying.",
   cannot_change_own_roles: "You cannot change your own roles.",
+  no_products_selected: "Tick at least one active product to change.",
+  invalid_percentage: "Enter a change between -99% and +1000%.",
 };
 
 export interface FriendlyError {

@@ -20,6 +20,7 @@ export default function RootLayout() {
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="product/[id]" options={{ title: "Product" }} />
           <Stack.Screen name="product/new" options={{ title: "Add product" }} />
+          <Stack.Screen name="price-variations" options={{ title: "Price variations" }} />
           <Stack.Screen name="purchase/[id]" options={{ title: "Purchase order" }} />
           <Stack.Screen name="purchase/new" options={{ title: "New purchase order" }} />
           <Stack.Screen name="sale/[id]" options={{ title: "Sale details" }} />

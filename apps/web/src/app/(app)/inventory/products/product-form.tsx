@@ -4,6 +4,8 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
 import type { ActionState } from "@/lib/action-state";
+import { useState } from "react";
+import { formatMoney, markupFromPrice, priceFromMarkup } from "@pharmaxis/core";
 
 type Option = { id: string; name: string };
 export interface ProductFormValues {
@@ -36,6 +38,7 @@ export function ProductForm({
   dosageForms,
   taxRates,
   canSeeCost,
+  currency,
   cancelHref,
 }: {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
@@ -45,6 +48,7 @@ export function ProductForm({
   dosageForms: string[];
   taxRates: (Option & { rate_pct: number })[];
   canSeeCost: boolean;
+  currency: string;
   cancelHref: string;
 }) {
   const v = initial ?? {};
@@ -139,14 +143,7 @@ export function ProductForm({
             <Card>
               <CardHeader title="Pricing and stock control" />
               <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Field label="Selling price per base unit" htmlFor="selling_price" required error={e.selling_price}>
-                  <Input id="selling_price" name="selling_price" type="number" min="0" step="any" inputMode="decimal" defaultValue={v.selling_price ?? ""} invalid={!!e.selling_price} />
-                </Field>
-                {canSeeCost && (
-                  <Field label="Default purchase price" htmlFor="default_purchase_price" hint="Guide only — actual cost comes from each batch">
-                    <Input id="default_purchase_price" name="default_purchase_price" type="number" min="0" step="any" defaultValue={v.default_purchase_price ?? ""} />
-                  </Field>
-                )}
+                <PricingFields initialPrice={v.selling_price} initialCost={v.default_purchase_price ?? null} canSeeCost={canSeeCost} currency={currency} error={e.selling_price} />
                 <Field label="Reorder level" htmlFor="reorder_level" hint="Alert when sellable stock falls to this">
                   <Input id="reorder_level" name="reorder_level" type="number" min="0" step="1" defaultValue={v.reorder_level ?? 0} />
                 </Field>
@@ -190,5 +187,59 @@ export function ProductForm({
         );
       }}
     </ActionForm>
+  );
+}
+
+/**
+ * Selling price, typed directly or worked out from a profit % on the purchase price
+ * (selling price = purchase price × (1 + profit % / 100)). The form always submits the price.
+ */
+function PricingFields({ initialPrice, initialCost, canSeeCost, currency, error }: { initialPrice?: number; initialCost: number | null; canSeeCost: boolean; currency: string; error?: string }) {
+  const [mode, setMode] = useState<"price" | "profit">("price");
+  const [price, setPrice] = useState(initialPrice != null ? String(initialPrice) : "");
+  const [cost, setCost] = useState(initialCost != null ? String(initialCost) : "");
+  const [pct, setPct] = useState("");
+  const costNum = Number(cost);
+  const recompute = (c: string, p: string) => {
+    const next = c.trim() && p.trim() ? priceFromMarkup(Number(c), Number(p), currency) : null;
+    setPrice(next != null ? String(next) : "");
+  };
+  const currentProfit = cost.trim() && price.trim() ? markupFromPrice(costNum, Number(price)) : null;
+  const choose = (m: "price" | "profit") => {
+    setMode(m);
+    if (m === "profit" && currentProfit != null && currentProfit >= 0) setPct(String(currentProfit));
+  };
+  return (
+    <>
+      <div className="sm:col-span-2 lg:col-span-4">
+        <span className="mb-1.5 block text-sm font-medium text-ink">Set the selling price by</span>
+        <div role="radiogroup" aria-label="Set the selling price by" className="inline-flex rounded-lg border border-line p-0.5">
+          {([["price", "Typing the price"], ["profit", "Profit %"]] as const).map(([k, label]) => (
+            <button key={k} type="button" role="radio" aria-checked={mode === k} disabled={k === "profit" && !canSeeCost} onClick={() => choose(k)}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium ${mode === k ? "bg-brand-700 text-white" : "text-muted hover:text-ink"} disabled:cursor-not-allowed disabled:opacity-50`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {!canSeeCost && <p className="mt-1 text-xs text-muted">Profit % needs the purchase price, which your role cannot see.</p>}
+      </div>
+      {canSeeCost && (
+        <Field label="Default purchase price" htmlFor="default_purchase_price" required={mode === "profit"} hint="Guide only — actual cost comes from each batch">
+          <Input id="default_purchase_price" name="default_purchase_price" type="number" min="0" step="any" inputMode="decimal" value={cost}
+            onChange={(ev) => { setCost(ev.target.value); if (mode === "profit") recompute(ev.target.value, pct); }} />
+        </Field>
+      )}
+      {mode === "profit" && (
+        <Field label="Profit %" htmlFor="profit_pct" hint="Added on top of the purchase price">
+          <Input id="profit_pct" type="number" min="0" step="any" inputMode="decimal" value={pct} placeholder="e.g. 30"
+            onChange={(ev) => { setPct(ev.target.value); recompute(cost, ev.target.value); }} />
+        </Field>
+      )}
+      <Field label="Selling price per base unit" htmlFor="selling_price" required error={error}
+        hint={mode === "profit" ? (price ? `Worked out: ${formatMoney(Number(price), currency)}` : "Enter the purchase price and profit %") : currentProfit != null ? `Profit ${currentProfit}% on the purchase price` : undefined}>
+        <Input id="selling_price" name="selling_price" type="number" min="0" step="any" inputMode="decimal" value={price} readOnly={mode === "profit"}
+          className={mode === "profit" ? "bg-cloud" : undefined} onChange={(ev) => setPrice(ev.target.value)} invalid={!!error} />
+      </Field>
+    </>
   );
 }

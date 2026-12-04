@@ -21,7 +21,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   return (
     <div className="max-w-5xl">
       <PageHeader title={`Edit ${p.name}`} breadcrumbs={[{ label: "Products", href: "/inventory/products" }, { label: p.name, href: `/inventory/products/${id}` }, { label: "Edit" }]} />
-      <ProductForm action={saveProduct.bind(null, id)} initial={{ ...p, default_purchase_price: cost?.default_purchase_price ?? null }} {...opts} canSeeCost={ctx.canAnywhere("inventory.view_costs")} cancelHref={`/inventory/products/${id}`} />
+      <ProductForm action={saveProduct.bind(null, id)} initial={{ ...p, default_purchase_price: cost?.default_purchase_price ?? null }} {...opts} canSeeCost={ctx.canAnywhere("inventory.view_costs")} currency={ctx.org.currency_code} cancelHref={`/inventory/products/${id}`} />
     </div>
   );
 }

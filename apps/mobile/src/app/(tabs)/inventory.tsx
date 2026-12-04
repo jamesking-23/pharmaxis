@@ -72,6 +72,13 @@ export default function Inventory() {
     <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 102 }}>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <TextInput style={[s.input, { flex: 1, minWidth: 0, height: 42, borderRadius: 24, paddingHorizontal: 14 }]} placeholder="Search products" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search inventory" returnKeyType="search" />
+        {canAnywhere("products.manage") ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Price variations" onPress={() => router.push("/price-variations")}
+            style={{ height: 42, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1, borderColor: colors.outline, backgroundColor: colors.white, flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Text style={{ color: colors.fg, fontWeight: "700", fontSize: 15 }}>%</Text>
+            <Text style={{ color: colors.fg, fontWeight: "600", fontSize: 13 }}>Price variations</Text>
+          </Pressable>
+        ) : null}
       </View>
       <Dropdown value={filter} options={FILTERS} onChange={setFilter} style={{ paddingVertical: 10 }} />
       {meta && !meta.live ? <Banner text={`Offline · cached ${fmtDateTime(meta.fetchedAt)}. Quantities may be out of date.`} /> : null}

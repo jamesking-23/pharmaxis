@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { buildPackLadder, formatMoney, parseDbError, toBaseQty } from "@pharmaxis/core";
+import { buildPackLadder, formatMoney, markupFromPrice, parseDbError, priceFromMarkup, toBaseQty } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, s } from "@/components/ui";
@@ -45,6 +45,9 @@ export default function NewProduct() {
   const [perStrip, setPerStrip] = useState("10");
   const [stripsPerBox, setStripsPerBox] = useState("10");
   const [price, setPrice] = useState("");
+  const [priceMode, setPriceMode] = useState<"price" | "profit">("price");
+  const [purchase, setPurchase] = useState("");
+  const [profitPct, setProfitPct] = useState("");
   const [stripPrice, setStripPrice] = useState("");
   const [boxPrice, setBoxPrice] = useState("");
   const [barcode, setBarcode] = useState(params.barcode ?? "");
@@ -63,7 +66,13 @@ export default function NewProduct() {
   const ladder = useMemo(() => (form.packs ? buildPackLadder({ perStrip: num(perStrip), stripsPerBox: num(stripsPerBox) }) : []), [form, perStrip, stripsPerBox]);
   const strip = ladder.find((u) => u.name === "Strip");
   const box = ladder.find((u) => u.name === "Box");
-  const base = num(price) ?? 0;
+  const currency = org?.currency_code ?? "UGX";
+  const seeCost = canAnywhere("inventory.view_costs");
+  // Profit % mode: the selling price is the purchase price plus the profit percentage.
+  const fromProfit = priceMode === "profit" ? priceFromMarkup(num(purchase) ?? NaN, num(profitPct) ?? NaN, currency) : null;
+  const priceText = priceMode === "profit" ? (fromProfit != null ? String(fromProfit) : "") : price;
+  const base = num(priceText) ?? 0;
+  const profitNow = priceMode === "price" && purchase.trim() && price.trim() ? markupFromPrice(num(purchase) ?? NaN, base) : null;
   const money = (v: number) => formatMoney(v, org?.currency_code ?? "UGX");
   const suggest = (factor: number) => Math.round(base * factor);
   const stockBranch = branch ?? (branches.length === 1 ? branches[0] : null);
@@ -79,18 +88,19 @@ export default function NewProduct() {
     if (!org) return;
     setError(null);
     if (name.trim().length < 2) return setError("Enter the product name.");
-    if (!(base >= 0) || price.trim() === "") return setError(`Enter the selling price per ${form.unit}.`);
+    if (priceMode === "profit" && fromProfit == null) return setError(`Enter the purchase price per ${form.unit} and the profit %.`);
+    if (!(base >= 0) || priceText.trim() === "") return setError(`Enter the selling price per ${form.unit}.`);
     if (qty && (!batch.trim() || (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) && form.unit !== "piece"))) return setError("For opening stock, enter the batch number and choose the expiry date.");
     setBusy(true);
     const units = ladder.map((u) => ({ name: u.name, factor: u.factor, selling_price: u.name === "Strip" ? num(stripPrice) ?? suggest(u.factor) : num(boxPrice) ?? suggest(u.factor) }));
     const { data: id, error: e } = await supabase.rpc("create_product", {
       p_org: org.id,
-      p_product: { name, generic_name: generic, strength, dosage_form: form.label, base_unit: form.unit, prescription_class: rx, selling_price: base, reorder_level: num(reorder) ?? 0, barcode: barcode.trim() || null, requires_expiry: form.unit !== "piece" },
+      p_product: { name, generic_name: generic, strength, dosage_form: form.label, base_unit: form.unit, prescription_class: rx, selling_price: base, default_purchase_price: seeCost ? num(purchase) : null, reorder_level: num(reorder) ?? 0, barcode: barcode.trim() || null, requires_expiry: form.unit !== "piece" },
       p_units: units,
     });
     if (e || !id) { setBusy(false); return setError(parseDbError(e).message); }
     if (baseQty > 0 && stockBranch) {
-      const perBaseCost = (num(cost) ?? 0) / unitFactor;
+      const perBaseCost = num(cost) != null ? (num(cost) ?? 0) / unitFactor : seeCost ? num(purchase) ?? 0 : 0;
       const { error: se } = await supabase.rpc("post_opening_stock", { p_branch: stockBranch.id, p_lines: [{ product_id: id, batch_number: batch.trim(), expiry_date: expiry || null, qty: baseQty, unit_cost: Math.round(perBaseCost * 100) / 100 }] });
       if (se) { setBusy(false); Alert.alert("Product saved, stock not added", parseDbError(se).message); router.replace(`/product/${id}`); return; }
     }
@@ -139,11 +149,28 @@ export default function NewProduct() {
               </View>
             </>
           ) : null}
+          {seeCost ? (
+            <View>
+              <Label>Set the selling price by</Label>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Chip on={priceMode === "price"} label="Typing the price" onPress={() => { if (priceMode === "profit" && fromProfit != null) setPrice(String(fromProfit)); setPriceMode("price"); }} />
+                <Chip on={priceMode === "profit"} label="Profit %" onPress={() => { if (profitNow != null && profitNow >= 0) setProfitPct(String(profitNow)); setPriceMode("profit"); }} />
+              </View>
+            </View>
+          ) : null}
+          {seeCost ? (
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Field label={`Purchase price per ${form.unit}${priceMode === "profit" ? " *" : ""}`}><TextInput style={s.input} value={purchase} onChangeText={setPurchase} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.muted} accessibilityLabel={`Purchase price per ${form.unit}`} /></Field>
+              {priceMode === "profit" ? <Field label="Profit % *"><TextInput style={s.input} value={profitPct} onChangeText={setProfitPct} keyboardType="decimal-pad" placeholder="e.g. 30" placeholderTextColor={colors.muted} accessibilityLabel="Profit percentage" /></Field> : null}
+            </View>
+          ) : null}
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Field label={`Price per ${form.unit} *`}><TextInput style={s.input} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.muted} accessibilityLabel={`Price per ${form.unit}`} /></Field>
+            <Field label={`Price per ${form.unit} *`}><TextInput style={[s.input, priceMode === "profit" ? { backgroundColor: colors.accentSoft, color: colors.onAccentSoft, fontWeight: "700" } : null]} value={priceText} onChangeText={setPrice} editable={priceMode === "price"} keyboardType="decimal-pad" placeholder={priceMode === "profit" ? "auto" : "0"} placeholderTextColor={colors.muted} accessibilityLabel={`Price per ${form.unit}`} /></Field>
             {strip ? <Field label="Price per strip"><TextInput style={s.input} value={stripPrice} onChangeText={setStripPrice} keyboardType="decimal-pad" placeholder={base ? String(suggest(strip.factor)) : "auto"} placeholderTextColor={colors.muted} /></Field> : null}
             {box ? <Field label="Price per box"><TextInput style={s.input} value={boxPrice} onChangeText={setBoxPrice} keyboardType="decimal-pad" placeholder={base ? String(suggest(box.factor)) : "auto"} placeholderTextColor={colors.muted} /></Field> : null}
           </View>
+          {priceMode === "profit" && fromProfit != null ? <Text style={{ color: colors.accent, fontWeight: "600" }}>{money(num(purchase) ?? 0)} + {num(profitPct)}% profit = {money(fromProfit)} per {form.unit}</Text> : null}
+          {profitNow != null ? <Text style={s.small}>Profit {profitNow}% on the purchase price.</Text> : null}
           {ladder.length && base ? <Text style={s.small}>Empty pack prices default to {ladder.map((u) => `${u.name} ${money(suggest(u.factor))}`).join(" · ")}. Set a lower pack price to give a bulk discount.</Text> : null}
           <View>
             <Label>Dispensing</Label>
@@ -173,7 +200,7 @@ export default function NewProduct() {
           </Card>
         ) : null}
 
-        <Button title="Save product" onPress={save} loading={busy} disabled={!name.trim() || price.trim() === ""} />
+        <Button title="Save product" onPress={save} loading={busy} disabled={!name.trim() || priceText.trim() === ""} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -1217,6 +1217,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"price_adjustments": {
+                  Row: {
+                    "category_id": string | null,"created_at": string,"created_by": string,"id": string,"org_id": string,"pct": number,"product_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id"?: string | null,"created_at"?: string,"created_by": string,"id": string,"org_id": string,"pct": number,"product_count": number
+                  }
+                  Update: {
+                    "category_id"?: string | null,"created_at"?: string,"created_by"?: string,"id"?: string,"org_id"?: string,"pct"?: number,"product_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "price_adjustments_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "product_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "price_adjustments_created_by_profile_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "price_adjustments_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"product_barcodes": {
                   Row: {
                     "barcode": string,"created_at": string,"id": string,"org_id": string,"product_id": string,"unit_id": string | null
@@ -3030,6 +3062,9 @@ isOneToOne: false
                            },
 "approve_stocktake":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"bulk_adjust_prices":
+{ Args: { "p_category"?: string,"p_org": string,"p_pct": number,"p_product_ids": (string)[],"p_request_id": string }; Returns: Json
                            },
 "business_report":
 { Args: { "p_branch": string,"p_from": string,"p_org": string,"p_to": string }; Returns: Json

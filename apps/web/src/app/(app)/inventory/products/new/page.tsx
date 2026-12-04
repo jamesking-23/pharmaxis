@@ -12,7 +12,7 @@ export default async function NewProductPage() {
   return (
     <div className="max-w-5xl">
       <PageHeader title="New product" breadcrumbs={[{ label: "Inventory", href: "/inventory" }, { label: "Products", href: "/inventory/products" }, { label: "New" }]} />
-      <ProductForm action={saveProduct.bind(null, null)} {...opts} canSeeCost={ctx.canAnywhere("inventory.view_costs")} cancelHref="/inventory/products" />
+      <ProductForm action={saveProduct.bind(null, null)} {...opts} canSeeCost={ctx.canAnywhere("inventory.view_costs")} currency={ctx.org.currency_code} cancelHref="/inventory/products" />
     </div>
   );
 }
