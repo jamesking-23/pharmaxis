@@ -1,4 +1,5 @@
 "use client";
+import { clearSavedPages } from "@/components/sw-register";
 import Link from "next/link";
 import { useTransition } from "react";
 import { Plus } from "lucide-react";
@@ -43,7 +44,7 @@ export function Pharmacies({ rows, activeId }: { rows: PharmacyRow[]; activeId: 
                 <p className="text-xs text-muted">{r.isOwner ? (r.owners > 1 ? `Owner (one of ${r.owners})` : "Owner") : r.roles.join(", ") || "Member"}</p>
               </div>
               {r.id !== activeId && (
-                <Button size="sm" variant="secondary" loading={pending} onClick={() => start(() => selectOrganisation(r.id))}>Switch</Button>
+                <Button size="sm" variant="secondary" loading={pending} onClick={() => start(() => { clearSavedPages(); return selectOrganisation(r.id); })}>Switch</Button>
               )}
               <ConfirmAction
                 label="Leave"

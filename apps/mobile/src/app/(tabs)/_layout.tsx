@@ -1,11 +1,11 @@
 import { Redirect, Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, AppState, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/lib/session";
 import { AttentionProvider, useAttention } from "@/lib/attention";
 import { colors, radius } from "@/lib/theme";
-import { supabase } from "@/lib/supabase";
+import { useOnline } from "@/lib/network";
 import { Icon, type IconName } from "@/components/icons";
 
 /** The four destinations in the pill navigation; everything else lives under Others. */
@@ -107,14 +107,8 @@ function Header({ routeName }: { routeName: string }) {
   const insets = useSafeAreaInsets();
   const { branch, branches } = useSession();
   const { alerts } = useAttention();
-  const [online, setOnline] = useState(true);
+  const online = useOnline();
   const [sheet, setSheet] = useState(false);
-  useEffect(() => {
-    const update = () => setOnline(AppState.currentState === "active");
-    const subscription = AppState.addEventListener("change", update);
-    const channel = supabase.channel("mobile-connectivity").on("system", {}, (event: { status?: string }) => setOnline(event.status !== "error" && event.status !== "closed")).subscribe((status) => setOnline(status === "SUBSCRIBED"));
-    return () => { subscription.remove(); void supabase.removeChannel(channel); };
-  }, []);
   const branchLabel = branch?.name ?? (branches.length > 1 ? "All branches" : branches[0]?.name ?? "Select branch");
   const title = TITLES[routeName] ?? "PharmAxis";
   return (

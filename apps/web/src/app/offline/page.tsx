@@ -12,7 +12,7 @@ export default function OfflinePage() {
         </div>
         <h1 className="display text-2xl">You&apos;re offline</h1>
         <p className="mt-2 text-sm text-muted">
-          This page needs a connection. The Point of Sale keeps working offline on registered devices and syncs automatically when the connection returns.
+          This page hasn't been opened on this device yet, so there is no saved copy. Pages you have opened before still work offline. The Point of Sale keeps selling offline and syncs automatically when the connection returns.
         </p>
         <Link href="/pos" className="mt-5 inline-flex h-9 items-center rounded-md bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">
           Open Point of Sale

@@ -1,4 +1,5 @@
 "use client";
+import { clearSavedPages } from "@/components/sw-register";
 import { useTransition } from "react";
 import { ActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export function OtherPharmacies({ orgs }: { orgs: { id: string; name: string }[]
     <nav aria-label="Your other pharmacies" className="ml-auto flex items-center gap-1 text-sm">
       <span className="hidden text-muted sm:inline">Switch to</span>
       {orgs.map((o) => (
-        <button key={o.id} type="button" disabled={pending} onClick={() => start(() => selectOrganisation(o.id))} className="rounded-md px-2 py-1 font-medium text-brand-700 hover:bg-brand-50 disabled:opacity-50">
+        <button key={o.id} type="button" disabled={pending} onClick={() => start(() => { clearSavedPages(); return selectOrganisation(o.id); })} className="rounded-md px-2 py-1 font-medium text-brand-700 hover:bg-brand-50 disabled:opacity-50">
           {o.name}
         </button>
       ))}

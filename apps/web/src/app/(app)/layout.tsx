@@ -5,6 +5,7 @@ import { NAV } from "@/components/shell/nav";
 import { Sidebar, type VisibleNavItem } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { SaleNotifier } from "@/components/shell/sale-notifier";
+import { OfflineBanner } from "@/components/sw-register";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireContext();
@@ -30,6 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           branchId={ctx.branch?.id ?? null}
           allowAllBranches={ctx.isOwner || ctx.grants.some((g) => g.branch_id === null)}
         />
+        <OfflineBanner />
         {(ctx.canAnywhere("reports.view") || ctx.canAnywhere("finance.view")) && (
           <SaleNotifier orgId={ctx.org.id} userId={ctx.user.id} branchId={ctx.branch?.id ?? null} currency={ctx.org.currency_code} branchNames={Object.fromEntries(ctx.branches.map((b) => [b.id, b.name]))} />
         )}

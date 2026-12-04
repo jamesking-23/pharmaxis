@@ -1,4 +1,5 @@
 import * as SQLite from "expo-sqlite";
+import { isOnline } from "./network";
 
 /**
  * Read-only offline cache. The Android app shows the last data it fetched when
@@ -48,6 +49,11 @@ export async function cacheList<T>(prefix: string): Promise<{ key: string; value
 
 /** Fetch with cache fallback: returns live data when possible, otherwise the last cached copy. */
 export async function fetchCached<T>(key: string, load: () => Promise<T>): Promise<{ value: T; fetchedAt: string; live: boolean }> {
+  // Known offline: answer from the cache at once instead of waiting for requests to time out.
+  if (!isOnline()) {
+    const cached = await cacheGet<T>(key);
+    if (cached) return { ...cached, live: false };
+  }
   try {
     const value = await load();
     await cachePut(key, value);

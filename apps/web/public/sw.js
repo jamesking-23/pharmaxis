@@ -1,16 +1,24 @@
-/* PharmAxis service worker — keeps the Point of Sale available without a network.
+/* PharmAxis service worker — keeps the web app readable without a network.
  *
- * - Navigations: network first (8 s timeout). The POS shell (/pos) is cached on every
- *   successful load; when the network fails, /pos is served from cache and other
- *   pages fall back to /offline.
- * - Next.js static assets (/_next/static, content-hashed): cache first.
- * - API / Supabase requests and all non-GET requests: never cached. Sales made offline
- *   are stored by the POS in IndexedDB, not by this worker.
+ * - Navigations: network first (8 s timeout). Every successful signed-in page load is saved
+ *   (the newest PAGE_LIMIT pages). Offline, the saved copy of that exact URL is served, then
+ *   the same page without its query, and only then /offline. Pages are read-only copies;
+ *   the POS keeps its own offline sale queue in IndexedDB.
+ * - Client-side navigations whose data request fails fall back to a full navigation, which
+ *   this worker answers from the saved pages.
+ * - Next.js static assets (/_next/static, content-hashed), fonts and images: cache first.
+ * - API, auth and all non-GET requests: never cached.
+ * - Saved pages are per user and per pharmacy: they are deleted on sign-out (a navigation that
+ *   lands on /login) and when the page posts { type: "clear-pages" } (pharmacy switch).
  */
-const VERSION = "pharmaxis-sw-v1";
+const VERSION = "pharmaxis-sw-v2";
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
+const PAGES = `${VERSION}-pages`;
+const PAGE_LIMIT = 60;
 const PRECACHE = ["/offline", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
+// Public or one-off pages that must never be served from a saved copy.
+const NEVER_SAVE = ["/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/auth", "/onboarding", "/legal"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -30,11 +38,34 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "clear-pages") event.waitUntil(caches.delete(PAGES));
+});
+
 function timeout(ms) {
   return new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms));
 }
 
-const CACHEABLE_PAGES = ["/pos"];
+const isSavable = (path) => path !== "/" && !NEVER_SAVE.some((p) => path === p || path.startsWith(`${p}/`));
+
+async function savePage(url, res) {
+  const cache = await caches.open(PAGES);
+  await cache.put(url, res);
+  const keys = await cache.keys();
+  // Cache keys are kept in insertion order; drop the oldest beyond the limit.
+  for (const k of keys.slice(0, Math.max(0, keys.length - PAGE_LIMIT))) await cache.delete(k);
+}
+
+async function savedPage(url) {
+  const cache = await caches.open(PAGES);
+  const exact = await cache.match(url.href);
+  if (exact) return exact;
+  const bare = await cache.match(url.origin + url.pathname, { ignoreSearch: true });
+  if (bare) return bare;
+  // Legacy POS shell from v1 and any other page under the same section (e.g. /inventory/abc → /inventory).
+  const section = `/${url.pathname.split("/")[1]}`;
+  return (await cache.match(url.origin + section, { ignoreSearch: true })) ?? null;
+}
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -43,7 +74,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return; // Supabase and other APIs: network only.
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) return;
 
-  if (url.pathname.startsWith("/_next/static/") || /\.(?:woff2?|svg|png|ico)$/.test(url.pathname)) {
+  if (url.pathname.startsWith("/_next/static/") || /\.(?:woff2?|svg|png|ico|webp|jpg)$/.test(url.pathname)) {
     event.respondWith(
       caches.open(ASSETS).then(async (cache) => {
         const hit = await cache.match(req);
@@ -57,27 +88,28 @@ self.addEventListener("fetch", (event) => {
   }
 
   const isRsc = req.headers.get("RSC") === "1" || url.searchParams.has("_rsc");
-  if (req.mode === "navigate" && !isRsc) {
-    const page = CACHEABLE_PAGES.find((p) => url.pathname === p);
-    event.respondWith(
-      (async () => {
-        try {
-          const res = await Promise.race([fetch(req), timeout(8000)]);
-          // Only cache a real, signed-in POS page (not a redirect to /login).
-          if (page && res.ok && !res.redirected) {
-            const cache = await caches.open(SHELL);
-            await cache.put(page, res.clone());
-          }
-          return res;
-        } catch {
-          const cache = await caches.open(SHELL);
-          if (page || url.pathname.startsWith("/pos")) {
-            const shell = await cache.match("/pos");
-            if (shell) return shell;
-          }
-          return (await cache.match("/offline")) ?? new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
+  if (req.mode !== "navigate" || isRsc) return;
+
+  event.respondWith(
+    (async () => {
+      try {
+        const res = await Promise.race([fetch(req), timeout(8000)]);
+        const landed = new URL(res.url || req.url);
+        if (landed.pathname === "/login") {
+          // Signed out (or session expired): saved pages belong to the previous user.
+          await caches.delete(PAGES);
+        } else if (res.ok && !res.redirected && isSavable(url.pathname) && (res.headers.get("Content-Type") || "").includes("text/html")) {
+          await savePage(url.href, res.clone());
         }
-      })(),
-    );
-  }
+        return res;
+      } catch {
+        if (isSavable(url.pathname)) {
+          const saved = await savedPage(url);
+          if (saved) return saved;
+        }
+        const shell = await caches.open(SHELL);
+        return (await shell.match("/offline")) ?? new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
+      }
+    })(),
+  );
 });

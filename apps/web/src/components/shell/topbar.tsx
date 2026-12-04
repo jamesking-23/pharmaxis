@@ -7,6 +7,7 @@ import { cn } from "@/components/ui/cn";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { getOperationalAlerts, selectBranch, selectOrganisation, signOut } from "@/app/(app)/shell-actions";
 import { openNavDrawer, useNavDrawerOpen } from "./sidebar";
+import { clearSavedPages } from "@/components/sw-register";
 import { Logo } from "./logo";
 import { Avatar } from "@/components/ui/avatar";
 
@@ -116,7 +117,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
                 className={cn("flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-cloud", o.id === orgId && "font-semibold text-brand-700")}
                 onClick={() => {
                   close();
-                  if (o.id !== orgId) start(() => selectOrganisation(o.id));
+                  if (o.id !== orgId) start(() => { clearSavedPages(); return selectOrganisation(o.id); });
                 }}
               >
                 <span className="min-w-0 flex-1 truncate">{o.name}</span>
@@ -149,12 +150,12 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
           <>
             <p className="eyebrow px-3 pb-1 pt-2">Branch</p>
             {allowAllBranches && branches.length > 1 && (
-              <button role="menuitem" className={cn("block w-full px-3 py-2 text-left text-sm hover:bg-cloud", !branchId && "font-semibold text-brand-700")} onClick={() => { close(); start(() => selectBranch(null)); }}>
+              <button role="menuitem" className={cn("block w-full px-3 py-2 text-left text-sm hover:bg-cloud", !branchId && "font-semibold text-brand-700")} onClick={() => { close(); start(() => { clearSavedPages(); return selectBranch(null); }); }}>
                 All branches <span className="text-xs font-normal text-muted">(organisation view)</span>
               </button>
             )}
             {branches.map((b) => (
-              <button key={b.id} role="menuitem" className={cn("flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-cloud", b.id === branchId && "font-semibold text-brand-700")} onClick={() => { close(); start(() => selectBranch(b.id)); }}>
+              <button key={b.id} role="menuitem" className={cn("flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-cloud", b.id === branchId && "font-semibold text-brand-700")} onClick={() => { close(); start(() => { clearSavedPages(); return selectBranch(b.id); }); }}>
                 {b.name}
                 <span className="text-2xs text-muted">{b.code}</span>
               </button>
@@ -225,7 +226,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
               <Link href="/account" role="menuitem" className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-cloud">
                 <User className="size-4 text-muted" /> My account
               </Link>
-              <form action={signOut}>
+              <form action={signOut} onSubmit={clearSavedPages}>
                 <button role="menuitem" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-danger-700 hover:bg-danger-50">
                   <LogOut className="size-4" /> Sign out
                 </button>
