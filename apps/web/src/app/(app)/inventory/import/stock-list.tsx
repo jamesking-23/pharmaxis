@@ -1,4 +1,5 @@
 "use client";
+import { fmtDate } from "@/lib/format";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Download, FileUp } from "lucide-react";
@@ -58,7 +59,7 @@ export function StockListImport({ branches, defaultBranch }: { branches: { id: s
                   <td className="px-3 py-2">{r.base_unit}</td>
                   <td className="px-3 py-2 text-muted">{r.units.map((u) => `${u.name} = ${u.factor}`).join(", ") || "—"}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{r.selling_price.toLocaleString()}</td>
-                  <td className="px-3 py-2">{r.stock ? `${r.stock.entered} → ${packBreakdown(r.stock.qty_base, r.units, r.base_unit)} · ${r.stock.batch_number}${r.stock.expiry_date ? ` · exp ${r.stock.expiry_date}` : ""}` : "—"}</td>
+                  <td className="px-3 py-2">{r.stock ? `${r.stock.entered} → ${packBreakdown(r.stock.qty_base, r.units, r.base_unit)} · ${r.stock.batch_number}${r.stock.expiry_date ? ` · exp ${fmtDate(r.stock.expiry_date)}` : ""}` : "—"}</td>
                 </tr>
               ))}</tbody>
             </table>

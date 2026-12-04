@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/ui/date-input";
 import Link from "next/link";
 import { formatMoney, reportHighlights, type BusinessReport } from "@pharmaxis/core";
 import { requireContext } from "@/lib/session";
@@ -49,9 +50,9 @@ export default async function BusinessReportPage({ searchParams }: { searchParam
       <div className="no-print mb-4 flex flex-wrap items-center gap-2">
         {PERIODS.map(([k, label]) => <Link key={k} href={`/reports/business?period=${k}`} className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset ${period === k ? "bg-brand-700 text-white ring-brand-700" : "ring-line hover:bg-cloud"}`}>{label}</Link>)}
         <form className="flex items-center gap-1 text-sm" action="/reports/business">
-          <input type="date" name="from" defaultValue={from} className="rounded-md border border-line px-2 py-1" aria-label="From" />
+          <DateInput name="from" defaultValue={from} className="w-40" aria-label="From" />
           <span className="text-muted">to</span>
-          <input type="date" name="to" defaultValue={to} className="rounded-md border border-line px-2 py-1" aria-label="To" />
+          <DateInput name="to" defaultValue={to} className="w-40" aria-label="To" />
           <button className="rounded-md border border-line px-2 py-1 font-medium hover:bg-cloud">Show</button>
         </form>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/ui/date-input";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Trash2 } from "lucide-react";
@@ -47,8 +48,8 @@ export function ReceiptForm({ orgId, currency, branches, suppliers, today, initi
           <Field label="Receiving branch" required><Select value={h.branch_id} disabled={!!h.po_id} onChange={(e) => setH({ ...h, branch_id: e.target.value })}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
           <Field label="Purchase order"><Input value={poLabel ?? "Direct receipt (no PO)"} disabled /></Field>
           <Field label="Supplier invoice / delivery note no."><Input value={h.invoice_number} onChange={(e) => setH({ ...h, invoice_number: e.target.value })} /></Field>
-          <Field label="Invoice date"><Input type="date" value={h.invoice_date} max={today} onChange={(e) => setH({ ...h, invoice_date: e.target.value })} /></Field>
-          <Field label="Date received" required><Input type="date" value={h.received_date} max={today} onChange={(e) => setH({ ...h, received_date: e.target.value })} /></Field>
+          <Field label="Invoice date"><DateInput value={h.invoice_date} max={today} onChange={(e) => setH({ ...h, invoice_date: e.target.value })} /></Field>
+          <Field label="Date received" required><DateInput value={h.received_date} max={today} onChange={(e) => setH({ ...h, received_date: e.target.value })} /></Field>
           {!h.po_id && (
             <Field label="Add product" className="sm:col-span-3">
               <ProductPicker orgId={orgId} onPick={(p) => setLines((ls) => [...ls, { key: crypto.randomUUID(), product_id: p.id, name: p.name, sku: p.sku, unit: p.base_unit, requires_expiry: p.requires_expiry, batch_number: "", expiry_date: null, qty_received: 1, qty_free: 0, unit_cost: 0 }])} />
@@ -67,7 +68,7 @@ export function ReceiptForm({ orgId, currency, branches, suppliers, today, initi
                   <tr key={l.key}>
                     <td className="min-w-48"><span className="font-medium">{l.name}</span><span className="block text-xs text-muted">{l.sku} · {l.unit}{l.ordered !== undefined ? ` · ordered ${l.ordered}` : ""}</span></td>
                     <td><Input className="w-32 font-mono" value={l.batch_number} onChange={(e) => upd(l.key, { batch_number: e.target.value })} aria-label="Batch number" /></td>
-                    <td><Input type="date" className="w-40" value={l.expiry_date ?? ""} min={h.received_date} onChange={(e) => upd(l.key, { expiry_date: e.target.value || null })} aria-label="Expiry date" /></td>
+                    <td><DateInput className="w-40" value={l.expiry_date ?? ""} min={h.received_date} onChange={(e) => upd(l.key, { expiry_date: e.target.value || null })} aria-label="Expiry date" /></td>
                     <td className="text-right"><Input type="number" min={1} className="ml-auto w-24 text-right" value={l.qty_received} onChange={(e) => upd(l.key, { qty_received: Math.max(0, Math.floor(Number(e.target.value))) })} aria-label="Quantity received" /></td>
                     <td className="text-right"><Input type="number" min={0} className="ml-auto w-20 text-right" value={l.qty_free} onChange={(e) => upd(l.key, { qty_free: Math.max(0, Math.floor(Number(e.target.value))) })} aria-label="Free quantity" /></td>
                     <td className="text-right"><Input type="number" min={0} step="any" className="ml-auto w-28 text-right" value={l.unit_cost} onChange={(e) => upd(l.key, { unit_cost: Math.max(0, Number(e.target.value)) })} aria-label="Unit cost" /></td>

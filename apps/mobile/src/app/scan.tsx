@@ -119,7 +119,7 @@ export default function Scan() {
         if (product) {
           success();
           // Return to the existing screen (or replace this one) instead of stacking new screens on top of the camera.
-          if (mode === "pos") leave(() => router.dismissTo({ pathname: "/(tabs)/pos", params: { barcode: code, unitId: product.unitId ?? "" } }));
+          if (mode === "pos") leave(() => router.dismissTo({ pathname: "/(tabs)/pos", params: { barcode: code, unitId: product.unitId ?? "", scanId: String(Date.now()) } }));
           else leave(() => router.replace(`/product/${product.id}`));
         } else {
           warning();

@@ -5,7 +5,7 @@ import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from 
 import { Icon } from "@/components/icons";
 import { s } from "@/components/ui";
 import { tap } from "@/lib/feedback";
-import { colors, radius } from "@/lib/theme";
+import { colors, radius, fmtDate } from "@/lib/theme";
 
 export interface Option<T extends string> { value: T; label: string; detail?: string }
 
@@ -56,8 +56,7 @@ const fromIsoDate = (v: string) => {
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
 };
 const displayDate = (v: string) => {
-  const d = fromIsoDate(v);
-  return d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  return fromIsoDate(v) ? fmtDate(v) : "";
 };
 
 function PickerField({ label, text, placeholder, icon, onPress, onClear, accessibilityLabel, style }: { label?: string; text: string; placeholder: string; icon: "calendar" | "clock"; onPress: () => void; onClear?: () => void; accessibilityLabel: string; style?: ViewStyle }) {

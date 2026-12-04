@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
 import { Banner, Button, Empty, s } from "@/components/ui";
-import { colors } from "@/lib/theme";
+import { colors, fmtDateTime } from "@/lib/theme";
 
 type Item = { key: string; title: string; detail: string; tone: "danger" | "warning" | "info" };
 type Section = { title: string; data: Item[] };
@@ -49,7 +49,7 @@ export default function Alerts() {
     refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.accent} />}
     sections={sections}
     keyExtractor={(i) => i.key}
-    ListHeaderComponent={<View style={{ gap: 8 }}>{error ? <Banner text={error} tone={meta && !meta.live ? "info" : "danger"} /> : null}{meta && !meta.live ? <Banner text={`Cached ${new Date(meta.fetchedAt).toLocaleString("en-GB")}`} tone="info" /> : null}{loading && !meta ? <ActivityIndicator color={colors.accent} /> : null}{error && (!meta || meta.live) ? <Button title="Retry" variant="secondary" onPress={() => void load()} /> : null}</View>}
+    ListHeaderComponent={<View style={{ gap: 8 }}>{error ? <Banner text={error} tone={meta && !meta.live ? "info" : "danger"} /> : null}{meta && !meta.live ? <Banner text={`Cached ${fmtDateTime(meta.fetchedAt)}`} tone="info" /> : null}{loading && !meta ? <ActivityIndicator color={colors.accent} /> : null}{error && (!meta || meta.live) ? <Button title="Retry" variant="secondary" onPress={() => void load()} /> : null}</View>}
     renderSectionHeader={({ section }) => <Text style={[s.title, { marginTop: 16, marginBottom: 8 }]}>{section.title} ({section.data.length})</Text>}
     renderSectionFooter={({ section }) => (section.data.length === 0 ? <Empty text="Nothing to report" /> : null)}
     renderItem={({ item }) => <View style={{ backgroundColor: colors.card, padding: 12, borderBottomWidth: 1, borderBottomColor: colors.line, borderLeftWidth: 3, borderLeftColor: item.tone === "danger" ? colors.danger : colors.warning }}><Text style={{ fontWeight: "700", color: colors.fg }}>{item.title}</Text><Text style={s.small}>{item.detail}</Text></View>}

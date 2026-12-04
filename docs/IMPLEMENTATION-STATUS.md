@@ -157,6 +157,7 @@ Built on 2026-12-03 and removed at the owner's request (Meta business verificati
 - **Dropdowns:** inventory filter (All first, default), report table selector and prescription status filter.
 - **Feedback:** light haptic on navigation pills, buttons (including Charge/Confirm payment) and New sale. A 0.12 s beep and a vibration tick play the moment the scanner captures a code (`expo-audio`, `assets/sounds/scan-beep.wav`).
 - These changes add native modules (expo-network, expo-audio, datetimepicker), so they need a new Android build (APK), not an over-the-air update.
+- **Follow-up (same day):** one scan adds exactly one item on web and Android. Web ignores a scanner's second Enter (CR + LF); Android handles each scan once (`scanId`). The POS reloads products and stock when opened, when the tab or window regains focus, and after each online sale, so new products and sales show without a page reload; the Android inventory tab reloads on focus. Dates display DD/MM/YYYY everywhere: web `fmtDate`, the new `DateInput` (DD/MM/YYYY field that opens the browser calendar; the value stays ISO), and Android `fmtDate`/`fmtDateTime` and `DateField`.
 
 ## Required manual actions from the owner
 1. ~~Dedicated Supabase project~~ — done. Set Auth → URL Configuration: Site URL and redirect URLs (`https://<preview-or-prod-host>/auth/callback`, `/auth/confirm`) in the Supabase dashboard.

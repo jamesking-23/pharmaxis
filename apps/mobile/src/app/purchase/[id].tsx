@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, Empty, Pill, s } from "@/components/ui";
 import { DateField } from "@/components/pickers";
-import { colors, spacing } from "@/lib/theme";
+import { colors, spacing, fmtDate } from "@/lib/theme";
 
 type Line = { id: string; product_id: string; qty_ordered: number; qty_received: number; unit_cost_estimate: number; products: { name: string; sku: string; base_unit: string; requires_expiry: boolean } };
 type Order = { id: string; org_id: string; branch_id: string; supplier_id: string; po_number: string; status: string; order_date: string; expected_date: string | null; notes: string | null; created_by: string; suppliers: { name: string; payment_terms_days: number } | null; purchase_order_lines: Line[] };
@@ -76,7 +76,7 @@ export default function PurchaseDetail() {
   const canReceive = can("inventory.receive", order.branch_id);
   return <ScrollView contentContainerStyle={{ padding: spacing.screen, paddingBottom: 36, gap: 12 }}>
     {error ? <Banner text={error} tone="danger"/> : null}
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><View style={{ flex: 1 }}><Text style={s.title}>{order.po_number}</Text><Text style={s.small}>{order.suppliers?.name} · {order.order_date}</Text></View><Pill tone={order.status === "approved" || order.status === "received" ? "success" : order.status === "pending_approval" || order.status === "partially_received" ? "warning" : "neutral"}>{order.status.replace(/_/g, " ")}</Pill></View>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><View style={{ flex: 1 }}><Text style={s.title}>{order.po_number}</Text><Text style={s.small}>{order.suppliers?.name} · {fmtDate(order.order_date)}</Text></View><Pill tone={order.status === "approved" || order.status === "received" ? "success" : order.status === "pending_approval" || order.status === "partially_received" ? "warning" : "neutral"}>{order.status.replace(/_/g, " ")}</Pill></View>
     {!branchAllowed ? <Banner text="This branch is outside your current access scope." tone="danger"/> : null}
     {order.status === "draft" && can("purchasing.create_po", order.branch_id) ? <Button title="Edit draft order" variant="secondary" onPress={() => router.push(`/purchase/new?id=${order.id}`)}/> : null}
     <Card><Text style={s.sectionTitle}>Order summary</Text><View style={s.row}><Text style={s.muted}>Supplier</Text><Text style={{ color: colors.fg }}>{order.suppliers?.name ?? "—"}</Text></View><View style={s.row}><Text style={s.muted}>Expected</Text><Text style={{ color: colors.fg }}>{order.expected_date ?? "Not set"}</Text></View>{order.notes ? <Text style={[s.small, { marginTop: 8 }]}>{order.notes}</Text> : null}</Card>

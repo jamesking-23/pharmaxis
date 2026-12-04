@@ -2,19 +2,20 @@ import { businessDate, formatMoney, formatNumber } from "@pharmaxis/core";
 
 export { formatMoney, formatNumber };
 
+/** Dates are shown DD/MM/YYYY everywhere. */
 export function fmtDate(value: string | Date | null | undefined, timeZone = "Africa/Kampala"): string {
   if (!value) return "—";
   // Plain dates (YYYY-MM-DD) are calendar dates: never shift them by timezone.
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const [y, m, d] = value.split("-").map(Number);
-    return new Date(Date.UTC(y!, m! - 1, d!)).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+    return new Date(Date.UTC(y!, m! - 1, d!)).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
   }
-  return new Date(value).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone });
+  return new Date(value).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone });
 }
 
 export function fmtDateTime(value: string | Date | null | undefined, timeZone = "Africa/Kampala"): string {
   if (!value) return "—";
-  return new Date(value).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone });
+  return new Date(value).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone });
 }
 
 export function fmtTime(value: string | Date | null | undefined, timeZone = "Africa/Kampala"): string {

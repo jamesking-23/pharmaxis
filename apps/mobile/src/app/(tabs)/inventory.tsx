@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { packBreakdown, type PackUnit } from "@pharmaxis/core";
 import { Icon } from "@/components/icons";
 import { supabase } from "@/lib/supabase";
@@ -8,7 +8,7 @@ import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
 import { Banner, Card, Empty, Pill, s } from "@/components/ui";
 import { Dropdown } from "@/components/pickers";
-import { colors, spacing } from "@/lib/theme";
+import { colors, spacing, fmtDate, fmtDateTime } from "@/lib/theme";
 
 type Row = { packs?: PackUnit[]; product_id: string; branch_id: string; name: string; sku: string; generic_name: string | null; base_unit: string; qty_sellable: number; qty_restricted: number; reorder_level: number; next_expiry: string | null; expired: boolean; expiring: boolean };
 type Filter = "All" | "Low stock" | "Out of stock" | "Expiring" | "Expired";
@@ -55,6 +55,11 @@ export default function Inventory() {
     } finally { setLoading(false); }
   }, [q, org, scope, can]);
   useEffect(() => { const timer = setTimeout(() => void load(), 220); return () => clearTimeout(timer); }, [load]);
+  // Coming back to this tab (e.g. after adding a product or a sale) shows current stock.
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const firstFocus = useRef(true);
+  useFocusEffect(useCallback(() => { if (firstFocus.current) { firstFocus.current = false; return; } void loadRef.current(); }, []));
   const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
   const visible = useMemo(() => rows.filter((r) => {
     if (filter === "Low stock") return r.reorder_level > 0 && r.qty_sellable > 0 && r.qty_sellable <= r.reorder_level;
@@ -69,7 +74,7 @@ export default function Inventory() {
         <TextInput style={[s.input, { flex: 1, minWidth: 0, height: 42, borderRadius: 24, paddingHorizontal: 14 }]} placeholder="Search products" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search inventory" returnKeyType="search" />
       </View>
       <Dropdown value={filter} options={FILTERS} onChange={setFilter} style={{ paddingVertical: 10 }} />
-      {meta && !meta.live ? <Banner text={`Offline · cached ${new Date(meta.fetchedAt).toLocaleString("en-GB")}. Quantities may be out of date.`} /> : null}
+      {meta && !meta.live ? <Banner text={`Offline · cached ${fmtDateTime(meta.fetchedAt)}. Quantities may be out of date.`} /> : null}
       {error ? <Banner text={error} tone="danger" /> : null}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}><Text style={[s.small, { marginTop: 0 }]}>{branch?.name ?? "All branches"}</Text>{loading ? <ActivityIndicator size="small" color={colors.accent} /> : null}</View>
       <FlatList
@@ -86,7 +91,7 @@ export default function Inventory() {
           const out = item.qty_sellable <= 0;
           return <Pressable accessibilityRole="button" accessibilityLabel={`${item.name}, ${item.qty_sellable} ${item.base_unit} sellable`} onPress={() => router.push(`/product/${item.product_id}`)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ fontWeight: "600", color: colors.fg, fontSize: 15 }}>{item.name}</Text><Text numberOfLines={1} style={[s.small, { marginTop: 2, fontSize: 12.5 }]}>{out ? "None in stock" : packBreakdown(item.qty_sellable, item.packs ?? [], item.base_unit)}{branches.length > 1 && !branch ? ` · ${branchName.get(item.branch_id) ?? "Branch"}` : ""}{item.next_expiry ? ` · exp ${item.next_expiry}` : ""}</Text></View>
+              <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ fontWeight: "600", color: colors.fg, fontSize: 15 }}>{item.name}</Text><Text numberOfLines={1} style={[s.small, { marginTop: 2, fontSize: 12.5 }]}>{out ? "None in stock" : packBreakdown(item.qty_sellable, item.packs ?? [], item.base_unit)}{branches.length > 1 && !branch ? ` · ${branchName.get(item.branch_id) ?? "Branch"}` : ""}{item.next_expiry ? ` · exp ${fmtDate(item.next_expiry)}` : ""}</Text></View>
               <Pill tone={out || expired ? "danger" : expiring || low ? "warning" : "success"}>{out ? "Out of stock" : expired ? "Expired" : expiring ? "Expiring" : low ? "Low stock" : "In stock"}</Pill>
             </View>
           </Pressable>;

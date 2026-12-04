@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/ui/date-input";
 import { ActionForm } from "@/components/ui/action-form";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
@@ -17,7 +18,7 @@ export function CustomerForm({ action, initial, cancelHref, canClinical, canCred
             <Field label="Full name" required error={s.fieldErrors?.full_name} className="sm:col-span-2"><Input name="full_name" defaultValue={v.full_name} autoFocus={!initial} invalid={!!s.fieldErrors?.full_name} /></Field>
             <Field label="Phone"><Input name="phone" type="tel" defaultValue={v.phone ?? ""} /></Field>
             <Field label="Email" error={s.fieldErrors?.email}><Input name="email" type="email" defaultValue={v.email ?? ""} /></Field>
-            <Field label="Date of birth"><Input name="date_of_birth" type="date" defaultValue={v.date_of_birth ?? ""} /></Field>
+            <Field label="Date of birth"><DateInput name="date_of_birth" defaultValue={v.date_of_birth ?? ""} /></Field>
             <Field label="Sex"><Select name="sex" defaultValue={v.sex ?? ""}><option value="">—</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option><option value="unspecified">Prefer not to say</option></Select></Field>
             <Field label="Address" className="sm:col-span-2"><Input name="address" defaultValue={v.address ?? ""} /></Field>
             {canClinical && <Field label="Known allergies" className="sm:col-span-2" hint="Visible to staff with patient access"><Textarea name="allergies" rows={2} defaultValue={v.allergies ?? ""} /></Field>}

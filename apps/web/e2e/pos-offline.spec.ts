@@ -82,3 +82,16 @@ test("POS: prescription-only product cannot be sold without a verified prescript
   await expect(page.locator("text=Prescription required: Amoxicillin")).toBeVisible();
   await expect(page.locator("text=No verified prescription found")).toBeVisible();
 });
+
+test("POS: one scan adds one item even when the scanner sends Enter twice", async ({ page }) => {
+  await login(page, OWNER);
+  await page.goto("/pos");
+  const input = page.locator(search);
+  await expect(input).toBeEnabled();
+  await input.fill("6009880000066");
+  // Scanners often end a code with CR + LF: two Enter key presses in quick succession.
+  await input.press("Enter");
+  await input.press("Enter");
+  await expect(page.locator("aside").getByText("Oral rehydration salts sachet")).toBeVisible();
+  await expect(page.locator("aside input[aria-label='Quantity']").first()).toHaveValue("1");
+});

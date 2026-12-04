@@ -1,4 +1,5 @@
 "use client";
+import { fmtDate } from "@/lib/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AlertTriangle, Banknote, CheckCircle2, Clock, CreditCard, Landmark, Printer, RefreshCw, Smartphone, Trash2, X } from "lucide-react";
@@ -256,7 +257,7 @@ export function RxPicker({ product, customer, canView, onClose, onPick }: {
               <button className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left hover:bg-cloud" onClick={() => onPick({ id: r.id, label: `${r.prescriptions.prescription_number} · ${r.prescriptions.prescriber_name}` }, { id: r.prescriptions.customers.id, name: r.prescriptions.customers.full_name, phone: r.prescriptions.customers.phone })}>
                 <span>
                   <span className="block text-sm font-medium">{r.prescriptions.customers.full_name} · {r.prescriptions.prescription_number}</span>
-                  <span className="block text-xs text-muted">{r.prescriptions.prescriber_name} · {r.prescriptions.prescription_date} · {r.dosage_instructions}</span>
+                  <span className="block text-xs text-muted">{r.prescriptions.prescriber_name} · {fmtDate(r.prescriptions.prescription_date)} · {r.dosage_instructions}</span>
                 </span>
                 <Badge tone="brand">{r.qty_prescribed - r.qty_dispensed} remaining</Badge>
               </button>

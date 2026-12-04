@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/ui/date-input";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
@@ -27,7 +28,7 @@ export function PaymentButton({ supplierId, branches, defaultBranch, methods, in
             <>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Amount" required error={s.fieldErrors?.amount}><Input name="amount" type="number" min="0" step="any" autoFocus /></Field>
-                <Field label="Payment date" required><Input name="payment_date" type="date" defaultValue={today} max={today} /></Field>
+                <Field label="Payment date" required><DateInput name="payment_date" defaultValue={today} max={today} /></Field>
                 <Field label="Paid from" required><Select name="payment_method_id">{methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
                 <Field label="Branch" required><Select name="branch_id" defaultValue={defaultBranch}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
               </div>

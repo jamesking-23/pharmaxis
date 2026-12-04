@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
 import { Banner, Card, Empty, Pill, s } from "@/components/ui";
-import { colors } from "@/lib/theme";
+import { colors, fmtDate, fmtDateTime } from "@/lib/theme";
 
 type Row = { id: string; stocktake_number: string; title: string; status: string; started_at: string; branches: { name: string } | null };
 const TONE: Record<string, "success" | "warning" | "danger" | "neutral"> = { counting: "warning", submitted: "warning", approved: "success", posted: "success", cancelled: "neutral" };
@@ -43,7 +43,7 @@ export default function Stocktakes() {
       ListHeaderComponent={<View style={{ gap: 10, marginBottom: 4 }}>
         <Text style={s.small}>Counts are entered, approved and posted on the PharmAxis web app. This list shows progress at a glance.</Text>
         {!scope.length ? <Banner text="Your role does not include inventory in this branch." /> : null}
-        {meta && !meta.live ? <Banner text={`Offline · showing data from ${new Date(meta.fetchedAt).toLocaleString("en-GB")}`} /> : null}
+        {meta && !meta.live ? <Banner text={`Offline · showing data from ${fmtDateTime(meta.fetchedAt)}`} /> : null}
         {error ? <Banner text={error} tone="danger" /> : null}
       </View>}
       ListEmptyComponent={loading ? undefined : <Card><Empty text="No stocktakes yet." /></Card>}
@@ -54,7 +54,7 @@ export default function Stocktakes() {
             <Pill tone={TONE[item.status] ?? "neutral"}>{item.status}</Pill>
           </View>
           <Text style={{ color: colors.fg, fontSize: 16, fontWeight: "600" }}>{item.title}</Text>
-          <Text style={s.small}>{item.branches?.name ?? ""} · started {new Date(item.started_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</Text>
+          <Text style={s.small}>{item.branches?.name ?? ""} · started {fmtDate(item.started_at)}</Text>
         </Card>
       )}
     />

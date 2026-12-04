@@ -73,7 +73,7 @@ export function usePosEngine(orgId: string, branchId: string) {
           if (res.applied + res.duplicates > 0) opts = { ...opts, snapshot: true };
         }
         const snapAt = await getMeta<string>(db, "snapshot_at");
-        const stale = !snapAt || Date.now() - Date.parse(snapAt) > 10 * 60_000;
+        const stale = !snapAt || Date.now() - Date.parse(snapAt) > 2 * 60_000;
         if (opts.snapshot || stale) {
           const counts = await outboxCounts(db);
           // Only replace the local stock picture once local sales are confirmed, so estimates stay correct.
@@ -101,14 +101,15 @@ export function usePosEngine(orgId: string, branchId: string) {
       if (!alive) return;
       patch({ ready: true, snapshotAt: snapshotAt ?? null, device: device ?? null, storage, online: navigator.onLine });
       await refreshCounts();
-      await sync({ snapshot: !snapshotAt });
+      // Always fetch fresh product and stock data when the POS opens (new products, receipts, sales elsewhere).
+      await sync({ snapshot: true });
     })();
     const onOnline = () => sync({ force: true });
     const onOffline = () => patch({ online: false });
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     const interval = setInterval(() => sync(), 30_000);
-    const onVisible = () => document.visibilityState === "visible" && sync();
+    const onVisible = () => document.visibilityState === "visible" && sync({ snapshot: true });
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;

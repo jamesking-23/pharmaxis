@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
 import { Banner, Button, Card, Empty, Pill, s } from "@/components/ui";
-import { colors, spacing } from "@/lib/theme";
+import { colors, spacing, fmtDate, fmtDateTime } from "@/lib/theme";
 
 type Product = { id: string; name: string; sku: string; generic_name: string | null; strength: string | null; base_unit: string; selling_price: number; prescription_class: string; status: string };
 type Batch = { id: string; batch_number: string; expiry_date: string | null; qty_on_hand: number; status: "available" | "quarantined" | "recalled" | "damaged" | "disposed"; branch_id: string; received_at: string };
@@ -52,7 +52,7 @@ export default function ProductScreen() {
   const canManage = scope.some((branchId) => can("inventory.manage_batches", branchId));
   return <ScrollView contentContainerStyle={{ padding: spacing.screen, paddingBottom: 30, gap: 12 }}>
     {error ? <Banner text={error} tone="danger"/> : null}
-    {!live && fetchedAt ? <Banner text={`Offline · showing cached product and batch data from ${new Date(fetchedAt).toLocaleString("en-GB")}. Stock may have changed.`}/> : null}
+    {!live && fetchedAt ? <Banner text={`Offline · showing cached product and batch data from ${fmtDateTime(fetchedAt)}. Stock may have changed.`}/> : null}
     <Card style={{ backgroundColor: colors.cardSolid }}><Text style={s.title}>{p.name}</Text><Text style={s.small}>{[p.sku, p.generic_name, p.strength].filter(Boolean).join(" · ")}</Text><Text style={[s.value, { color: colors.accent, fontSize: 24 }]}>{formatMoney(p.selling_price, org?.currency_code ?? "UGX")} / {p.base_unit}</Text>{p.prescription_class !== "none" ? <View style={{ marginTop: 10, alignSelf: "flex-start" }}><Pill tone="warning">{p.prescription_class.replace(/_/g, " ")}</Pill></View> : null}</Card>
     <View style={{ flexDirection: "row", gap: 8 }}><Card style={{ flex: 1, padding: 13 }}><Text style={s.small}>Sellable</Text><Text style={[s.value, { color: colors.success }]}>{sellable}</Text></Card><Card style={{ flex: 1, padding: 13 }}><Text style={s.small}>Restricted</Text><Text style={[s.value, { color: restricted ? colors.warning : colors.muted }]}>{restricted}</Text></Card></View>
     <Card><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text style={s.sectionTitle}>Batches · FEFO order</Text><Pressable accessibilityRole="button" onPress={() => void load()}><Text style={{ color: colors.accent }}>Refresh</Text></Pressable></View><Text style={[s.small, { marginBottom: 4 }]}>Expired, quarantined, recalled and damaged quantities are excluded from sale.</Text>{detail.batches.length ? detail.batches.map((b, index) => {
@@ -60,7 +60,7 @@ export default function ProductScreen() {
       const blocked = !isSellable(b, today, detail.minDaysToExpiry);
       const tone = blocked || state === "critical" ? "danger" : state === "approaching" ? "warning" : "success";
       const label = blocked ? (state === "expired" ? "Expired" : state === "critical" || state === "approaching" ? "Near expiry · blocked" : b.status) : state === "critical" ? "Expiring soon" : state === "approaching" ? "Expiring" : b.status;
-      return <View key={b.id} style={s.row}><View style={{ flex: 1, gap: 4 }}><Text style={{ color: colors.fg, fontWeight: "700" }}>{b.batch_number}{index === 0 && !blocked ? " · Sell first" : ""}</Text><Text style={s.small}>{b.expiry_date ? `Expiry ${b.expiry_date}` : "No expiry date"} · {branchNames.get(b.branch_id) ?? "Branch"}</Text></View><View style={{ alignItems: "flex-end", gap: 5 }}><Text style={{ color: blocked ? colors.muted : colors.fg, fontWeight: "800" }}>{b.qty_on_hand} {p.base_unit}</Text><Pill tone={tone}>{label}</Pill></View></View>;
+      return <View key={b.id} style={s.row}><View style={{ flex: 1, gap: 4 }}><Text style={{ color: colors.fg, fontWeight: "700" }}>{b.batch_number}{index === 0 && !blocked ? " · Sell first" : ""}</Text><Text style={s.small}>{b.expiry_date ? `Expiry ${fmtDate(b.expiry_date)}` : "No expiry date"} · {branchNames.get(b.branch_id) ?? "Branch"}</Text></View><View style={{ alignItems: "flex-end", gap: 5 }}><Text style={{ color: blocked ? colors.muted : colors.fg, fontWeight: "800" }}>{b.qty_on_hand} {p.base_unit}</Text><Pill tone={tone}>{label}</Pill></View></View>;
     }) : <Empty text="No batches with stock in your accessible branches."/>}</Card>
     <View style={{ flexDirection: "row", gap: 8 }}><View style={{ flex: 1 }}><Button title="Back to inventory" variant="secondary" onPress={() => router.dismissTo("/(tabs)/inventory")}/></View><View style={{ flex: 1 }}><Button title="Scan another" onPress={() => router.replace("/scan")}/></View></View>
     {canManage ? <Text style={s.small}>Batch status changes require a reason and can be performed by authorised staff in the batch management workflow.</Text> : null}

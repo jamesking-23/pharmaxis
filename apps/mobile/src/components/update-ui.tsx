@@ -1,11 +1,11 @@
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { colors } from "@/lib/theme";
+import { colors, fmtDate } from "@/lib/theme";
 import { Button, Card, s } from "@/components/ui";
 import { currentBuild, currentVersion, useUpdates } from "@/lib/updates";
 import { formatBytes, type AvailableUpdate } from "@/lib/update-feed";
 
 function when(iso: string | null) {
-  return iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  return iso ? fmtDate(iso) : "";
 }
 
 function Notes({ update }: { update: AvailableUpdate }) {

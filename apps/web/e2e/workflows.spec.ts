@@ -19,7 +19,7 @@ test("purchasing: create, submit, approve and receive an order (with short deliv
   await page.waitForURL(/receipts\/new\?po=/);
   const row = page.locator("tbody tr").first();
   await row.locator("input[aria-label='Batch number']").fill(`E2E-${Date.now()}`);
-  await row.locator("input[aria-label='Expiry date']").fill("2028-06-30");
+  await row.locator("input[type=date]").fill("2028-06-30");
   await row.locator("input[aria-label='Quantity received']").fill("60");
   await expect(page.locator("text=Short delivery")).toBeVisible();
   await page.click("button:has-text('Post receipt')");

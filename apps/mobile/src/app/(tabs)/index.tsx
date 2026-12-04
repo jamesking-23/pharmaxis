@@ -8,7 +8,7 @@ import { fetchCached } from "@/lib/cache";
 import { Banner, Empty, Pill, s } from "@/components/ui";
 import { Icon, type IconName } from "@/components/icons";
 import { useAttention } from "@/lib/attention";
-import { colors, spacing } from "@/lib/theme";
+import { colors, spacing, fmtDateTime } from "@/lib/theme";
 import { tap } from "@/lib/feedback";
 
 interface Day { day: string; sales: number; transactions: number }
@@ -101,7 +101,7 @@ export default function Home() {
             <Text style={{ color: colors.fg, fontSize: 14, fontWeight: "600" }}>{c.title}</Text>
           </Pressable>)}
         </ScrollView> : null}
-        {data && !data.live ? <Banner text={`Offline · showing cached data from ${new Date(data.fetchedAt).toLocaleString("en-GB")}`} /> : null}
+        {data && !data.live ? <Banner text={`Offline · showing cached data from ${fmtDateTime(data.fetchedAt)}`} /> : null}
         {error && !summary ? <Banner text={error} tone="danger" /> : null}
 
         <View style={{ backgroundColor: colors.accentSoft, borderRadius: 24, padding: 18 }}>

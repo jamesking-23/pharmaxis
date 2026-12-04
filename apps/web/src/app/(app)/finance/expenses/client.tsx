@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/ui/date-input";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { ActionForm } from "@/components/ui/action-form";
@@ -18,7 +19,7 @@ export function ExpenseButton({ branches, defaultBranch, accounts, methods, toda
           {(s, pending) => (
             <>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Date" required error={s.fieldErrors?.expense_date}><Input name="expense_date" type="date" defaultValue={today} max={today} /></Field>
+                <Field label="Date" required error={s.fieldErrors?.expense_date}><DateInput name="expense_date" defaultValue={today} max={today} /></Field>
                 <Field label="Amount" required error={s.fieldErrors?.amount}><Input name="amount" type="number" min={0} step="any" autoFocus /></Field>
                 <Field label="Category" required error={s.fieldErrors?.account_id}><Select name="account_id" defaultValue=""><option value="">Choose…</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</Select></Field>
                 <Field label="Paid from" required error={s.fieldErrors?.payment_method_id}><Select name="payment_method_id">{methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>

@@ -8,7 +8,7 @@ import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
 import { Banner, Button, Card, s } from "@/components/ui";
 import { Icon } from "@/components/icons";
-import { colors } from "@/lib/theme";
+import { colors, fmtDate, fmtDateTime } from "@/lib/theme";
 
 type Period = "today" | "yesterday" | "7d" | "30d" | "month";
 const PERIODS: { key: Period; label: string }[] = [
@@ -69,7 +69,7 @@ export default function Reports() {
         {PERIODS.map((p) => <Pressable key={p.key} accessibilityRole="radio" accessibilityState={{ checked: period === p.key }} onPress={() => setPeriod(p.key)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 8, justifyContent: "center", borderWidth: 1, borderColor: period === p.key ? colors.accentSoft : colors.outline, backgroundColor: period === p.key ? colors.accentSoft : "transparent" }}><Text style={{ color: period === p.key ? colors.onAccentSoft : colors.fg, fontWeight: "600" }}>{p.label}</Text></Pressable>)}
       </ScrollView>
       <Text style={s.small}>{branch?.name ?? "All branches"}{r ? ` · ${r.from === r.to ? r.from : `${r.from} to ${r.to}`}` : ""}</Text>
-      {data && !data.live ? <Banner text={`Offline · showing the report saved ${new Date(data.fetchedAt).toLocaleString("en-GB")}`} /> : null}
+      {data && !data.live ? <Banner text={`Offline · showing the report saved ${fmtDateTime(data.fetchedAt)}`} /> : null}
       {error ? <Banner text={error} tone="danger" /> : null}
       {!r ? (loading ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : null) : (
         <>
@@ -90,9 +90,9 @@ export default function Reports() {
           <Section title="Stock">
             {r.stock.value != null ? <Line left="Stock value (cost)" right={m(r.stock.value)} /> : null}
             <Line left="Out of stock" right={String(n(r.stock.out_of_stock))} tone={n(r.stock.out_of_stock) ? colors.warning : undefined} />
-            {r.stock.expired.map((b) => <Line key={`x${b.batch_number}${b.name}`} left={`Expired: ${b.name}`} sub={`Batch ${b.batch_number} · ${b.expiry_date}`} right={`${n(b.qty)} ${b.unit}`} tone={colors.danger} />)}
+            {r.stock.expired.map((b) => <Line key={`x${b.batch_number}${b.name}`} left={`Expired: ${b.name}`} sub={`Batch ${b.batch_number} · ${fmtDate(b.expiry_date)}`} right={`${n(b.qty)} ${b.unit}`} tone={colors.danger} />)}
             {r.stock.low.slice(0, 8).map((p) => <Line key={p.product_id} left={p.name} sub={`Reorder at ${n(p.reorder_level)}`} right={`${n(p.qty)} ${p.unit}`} tone={colors.warning} />)}
-            {r.stock.expiring.slice(0, 8).map((b) => <Line key={`e${b.batch_number}${b.name}`} left={b.name} sub={`Batch ${b.batch_number} · expires ${b.expiry_date}`} right={`${n(b.qty)} ${b.unit}`} />)}
+            {r.stock.expiring.slice(0, 8).map((b) => <Line key={`e${b.batch_number}${b.name}`} left={b.name} sub={`Batch ${b.batch_number} · expires ${fmtDate(b.expiry_date)}`} right={`${n(b.qty)} ${b.unit}`} />)}
             {r.slow_movers.length ? <Text style={[s.small, { marginTop: 6 }]}>Not selling: {r.slow_movers.slice(0, 6).map((p) => p.name).join(", ")}</Text> : null}
           </Section>
           <Section title="Losses & purchasing">

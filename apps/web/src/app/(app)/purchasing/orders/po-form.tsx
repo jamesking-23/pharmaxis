@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/ui/date-input";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
@@ -36,7 +37,7 @@ export function PurchaseOrderForm({ id, orgId, currency, branches, suppliers, in
             <Select value={h.supplier_id} onChange={(e) => setH({ ...h, supplier_id: e.target.value })}><option value="">Choose supplier…</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
           </Field>
           <Field label="Deliver to branch" required><Select value={h.branch_id} onChange={(e) => setH({ ...h, branch_id: e.target.value })}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
-          <Field label="Expected delivery"><Input type="date" value={h.expected_date} onChange={(e) => setH({ ...h, expected_date: e.target.value })} /></Field>
+          <Field label="Expected delivery"><DateInput value={h.expected_date} onChange={(e) => setH({ ...h, expected_date: e.target.value })} /></Field>
           <Field label="Add product" className="sm:col-span-3">
             <ProductPicker orgId={orgId} onPick={(p) => setLines((ls) => (ls.some((l) => l.product_id === p.id) ? ls : [...ls, { product_id: p.id, name: p.name, sku: p.sku, unit: p.base_unit, qty_ordered: 1, unit_cost_estimate: 0 }]))} />
           </Field>

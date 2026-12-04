@@ -104,6 +104,8 @@ export function PosApp({ context }: { context: PosContext }) {
   const [lastReceipt, setLastReceipt] = useState<LocalReceipt | null>(null);
   const [completing, setCompleting] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const enterBusy = useRef(false);
+  const cameraBusy = useRef(false);
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setClock(Date.now()), 60_000);
@@ -367,6 +369,8 @@ export function PosApp({ context }: { context: PosContext }) {
           await db.receipts.put(receipt);
           await applyLocalAllocations(db, localAllocs);
           finishSale(receipt);
+          // Pull the server's stock picture so quantities shown match what was just sold.
+          void engine.sync({ snapshot: true });
           return;
         } catch (e) {
           if (!isNetworkError(e)) {
@@ -463,13 +467,22 @@ export function PosApp({ context }: { context: PosContext }) {
                 if (e.key === "ArrowUp") { e.preventDefault(); setActiveIdx((i) => Math.max(i - 1, 0)); }
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  // Barcode scanners type the code then Enter.
-                  if (query.trim() && (await scan(query))) { setQuery(""); return; }
-                  // Never act on results computed for an earlier query (fast typing / scanners).
-                  const list = resultsFor === query ? results : await runSearch(query);
-                  const p = list[resultsFor === query ? activeIdx : 0];
-                  if (p) await addProduct(p);
-                  else if (query.trim()) toast.error("Not found", `No product or barcode matches “${query}”.`);
+                  // One scan = one item. Scanners can send Enter twice (CR + LF) before React re-renders,
+                  // so read the field itself and ignore Enter while the previous one is still being handled.
+                  const q = e.currentTarget.value;
+                  if (enterBusy.current || !q.trim()) return;
+                  enterBusy.current = true;
+                  try {
+                    // Barcode scanners type the code then Enter.
+                    if (await scan(q)) { setQuery(""); return; }
+                    // Never act on results computed for an earlier query (fast typing / scanners).
+                    const list = resultsFor === q ? results : await runSearch(q);
+                    const p = list[resultsFor === q ? activeIdx : 0];
+                    if (p) await addProduct(p);
+                    else toast.error("Not found", `No product or barcode matches “${q}”.`);
+                  } finally {
+                    enterBusy.current = false;
+                  }
                 }
                 if (e.key === "Escape") setQuery("");
               }}
@@ -607,7 +620,7 @@ export function PosApp({ context }: { context: PosContext }) {
       )}
       {modal === "held" && <HeldDrawer db={db} currency={cur} onClose={() => setModal(null)} onResume={resumeHeld} />}
       {modal === "sync" && <SyncDrawer engine={engine} perms={perms} branch={branch} onClose={() => setModal(null)} />}
-      {modal === "scan" && <CameraScanner onClose={() => setModal(null)} onDetect={async (code) => { setModal(null); if (!(await scan(code))) toast.error("Unknown barcode", code); }} />}
+      {modal === "scan" && <CameraScanner onClose={() => setModal(null)} onDetect={async (code) => { setModal(null); if (cameraBusy.current) return; cameraBusy.current = true; try { if (!(await scan(code))) toast.error("Unknown barcode", code); } finally { setTimeout(() => { cameraBusy.current = false; }, 800); } }} />}
       {rxFor && (
         <RxPicker
           product={rxFor}

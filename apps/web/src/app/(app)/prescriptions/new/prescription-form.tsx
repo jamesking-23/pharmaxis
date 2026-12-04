@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/ui/date-input";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
@@ -59,7 +60,7 @@ export function PrescriptionForm({ orgId, branches, defaultBranch, today, initia
           <Field label="Prescriber registration no."><Input value={h.prescriber_registration_no} onChange={(e) => setH({ ...h, prescriber_registration_no: e.target.value })} /></Field>
           <Field label="Facility"><Input value={h.prescriber_facility} onChange={(e) => setH({ ...h, prescriber_facility: e.target.value })} /></Field>
           <Field label="Prescriber phone"><Input value={h.prescriber_phone} onChange={(e) => setH({ ...h, prescriber_phone: e.target.value })} /></Field>
-          <Field label="Prescription date" required><Input type="date" max={today} value={h.prescription_date} onChange={(e) => setH({ ...h, prescription_date: e.target.value })} /></Field>
+          <Field label="Prescription date" required><DateInput max={today} value={h.prescription_date} onChange={(e) => setH({ ...h, prescription_date: e.target.value })} /></Field>
         </CardBody>
       </Card>
       <Card>

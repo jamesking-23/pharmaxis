@@ -6,7 +6,7 @@ import { formatMoney } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, Empty, Pill, s } from "@/components/ui";
-import { colors, spacing } from "@/lib/theme";
+import { colors, spacing, fmtDate } from "@/lib/theme";
 
 type Order = { id: string; po_number: string; status: string; order_date: string; expected_date: string | null; notes: string | null; suppliers: { name: string } | null; purchase_order_lines: { qty_ordered: number; qty_received: number; unit_cost_estimate?: number }[] };
 const tone = (status: string): "success" | "warning" | "danger" | "neutral" => status === "approved" || status === "received" ? "success" : status === "pending_approval" || status === "partially_received" ? "warning" : status === "cancelled" ? "danger" : "neutral";
@@ -41,7 +41,7 @@ export default function Orders() {
       const total = item.purchase_order_lines.reduce((sum, line) => sum + (line.qty_ordered * Number(line.unit_cost_estimate ?? 0)), 0);
       const quantity = item.purchase_order_lines.reduce((sum, line) => sum + line.qty_ordered, 0);
       const received = item.purchase_order_lines.reduce((sum, line) => sum + line.qty_received, 0);
-      return <Pressable accessibilityRole="button" onPress={() => router.push(`/purchase/${item.id}`)}><Card style={{ paddingVertical: 12, paddingHorizontal: 13, borderRadius: 16 }}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}><Text numberOfLines={1} style={{ flex: 1, color: colors.fg, fontSize: 13, fontWeight: "800" }}>{item.po_number}</Text><Pill tone={tone(item.status)}>{item.status.replace(/_/g, " ")}</Pill></View><Text numberOfLines={1} style={{ color: colors.fg, marginTop: 6, fontSize: 12 }}>{item.suppliers?.name ?? "Supplier"}</Text><View style={{ flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: 4, marginTop: 6 }}><Text style={[s.small, { marginTop: 0, fontSize: 10 }]}>{received}/{quantity} units · {item.expected_date ? `Due ${item.expected_date}` : `Ordered ${item.order_date}`}</Text>{mayViewCosts ? <Text style={{ color: colors.fg, fontWeight: "700", fontSize: 11 }}>{formatMoney(total, org?.currency_code ?? "UGX")}</Text> : null}</View></Card></Pressable>;
+      return <Pressable accessibilityRole="button" onPress={() => router.push(`/purchase/${item.id}`)}><Card style={{ paddingVertical: 12, paddingHorizontal: 13, borderRadius: 16 }}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}><Text numberOfLines={1} style={{ flex: 1, color: colors.fg, fontSize: 13, fontWeight: "800" }}>{item.po_number}</Text><Pill tone={tone(item.status)}>{item.status.replace(/_/g, " ")}</Pill></View><Text numberOfLines={1} style={{ color: colors.fg, marginTop: 6, fontSize: 12 }}>{item.suppliers?.name ?? "Supplier"}</Text><View style={{ flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: 4, marginTop: 6 }}><Text style={[s.small, { marginTop: 0, fontSize: 10 }]}>{received}/{quantity} units · {item.expected_date ? `Due ${fmtDate(item.expected_date)}` : `Ordered ${fmtDate(item.order_date)}`}</Text>{mayViewCosts ? <Text style={{ color: colors.fg, fontWeight: "700", fontSize: 11 }}>{formatMoney(total, org?.currency_code ?? "UGX")}</Text> : null}</View></Card></Pressable>;
     }}/>
   </View>;
 }

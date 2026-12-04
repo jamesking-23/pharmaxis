@@ -1,4 +1,5 @@
 "use client";
+import { DateInput } from "@/components/ui/date-input";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
@@ -81,9 +82,9 @@ export function DateRangeFilter({ from, to }: { from: string; to: string }) {
           </button>
         ))}
       </div>
-      <input type="date" className="input w-auto" value={from} max={to} onChange={(e) => update({ from: e.target.value })} aria-label="From date" />
+      <DateInput className="w-40" value={from} max={to} onChange={(e) => update({ from: e.target.value })} aria-label="From date" />
       <span className="text-muted">–</span>
-      <input type="date" className="input w-auto" value={to} min={from} onChange={(e) => update({ to: e.target.value })} aria-label="To date" />
+      <DateInput className="w-40" value={to} min={from} onChange={(e) => update({ to: e.target.value })} aria-label="To date" />
     </div>
   );
 }

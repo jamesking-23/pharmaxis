@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
 import { Banner, Button, Card, Empty, Pill, s } from "@/components/ui";
-import { colors } from "@/lib/theme";
+import { colors, fmtDateTime } from "@/lib/theme";
 
 type Row = { id: string; opened_by: string; session_number: string; status: string; opened_at: string; closed_at: string | null; opening_float: number; expected_cash: number | null; counted_cash: number | null; variance: number | null; opener: { full_name: string } | null };
 
@@ -44,7 +44,7 @@ export default function CashTill() {
       contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[colors.accent]} />}
       ListHeaderComponent={<View style={{ gap: 10, marginBottom: 4 }}>
-        {meta && !meta.live ? <Banner text={`Offline · showing data from ${new Date(meta.fetchedAt).toLocaleString("en-GB")}`} /> : null}
+        {meta && !meta.live ? <Banner text={`Offline · showing data from ${fmtDateTime(meta.fetchedAt)}`} /> : null}
         {error ? <Banner text={error} tone="danger" /> : null}
         {can("cash.manage_session", branch?.id ?? null) ? <Card style={{ backgroundColor: colors.accentSoft, borderColor: colors.accentSoft, gap: 10 }}>
           <Text style={{ color: colors.onAccentSoft, fontSize: 16, fontWeight: "600" }}>{mineOpen ? `Till open · ${mineOpen.session_number}` : "No till open"}</Text>
@@ -61,7 +61,7 @@ export default function CashTill() {
             <Pill tone={item.status === "open" ? "warning" : "success"}>{item.status}</Pill>
           </View>
           <Text style={{ color: colors.fg, fontSize: 15, fontWeight: "600" }}>{item.opener?.full_name ?? "Staff"}</Text>
-          <Text style={s.small}>Opened {new Date(item.opened_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{item.closed_at ? ` · closed ${new Date(item.closed_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}</Text>
+          <Text style={s.small}>Opened {fmtDateTime(item.opened_at)}{item.closed_at ? ` · closed ${new Date(item.closed_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}</Text>
           <View style={{ flexDirection: "row", gap: 16, marginTop: 4 }}>
             <View><Text style={s.small}>Float</Text><Text style={{ color: colors.fg, fontWeight: "600" }}>{money(item.opening_float)}</Text></View>
             <View><Text style={s.small}>Expected</Text><Text style={{ color: colors.fg, fontWeight: "600" }}>{money(item.expected_cash)}</Text></View>
