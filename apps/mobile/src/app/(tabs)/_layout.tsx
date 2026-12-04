@@ -7,6 +7,7 @@ import { AttentionProvider, useAttention } from "@/lib/attention";
 import { colors, radius } from "@/lib/theme";
 import { useOnline } from "@/lib/network";
 import { Icon, type IconName } from "@/components/icons";
+import { tap } from "@/lib/feedback";
 
 /** The four destinations in the pill navigation; everything else lives under Others. */
 const NAV: { name: string; label: string; icon: IconName }[] = [
@@ -64,6 +65,7 @@ function PillTabBar({ state, navigation }: TabBarProps) {
           return (
             <PillItem key={n.name} label={n.label} icon={n.icon} focused={active === n.name} dot={n.name === "more" && alerts + approvals > 0}
               onPress={() => {
+                tap();
                 const ev = navigation?.emit?.({ type: "tabPress", target: route.key, canPreventDefault: true });
                 if (!ev?.defaultPrevented) router.navigate(HREF[n.name] as never);
               }} />
@@ -118,7 +120,7 @@ function Header({ routeName }: { routeName: string }) {
           <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.fg, fontSize: 20, fontWeight: "600", letterSpacing: -0.2 }}>{title} · {branchLabel}</Text>
           {branches.length > 1 ? <Icon name="down" size={18} color={colors.fg} /> : null}
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={alerts ? `Alerts, ${alerts} need attention` : "Alerts"} onPress={() => router.push("/alerts")} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={alerts ? `Alerts, ${alerts} need attention` : "Alerts"} onPress={() => { tap(); router.push("/alerts"); }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" }}>
           <Icon name="bell" color={colors.onAccentSoft} size={21} />
           {alerts > 0 ? <View style={{ position: "absolute", right: -2, bottom: -2, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.bg, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontSize: 10, fontWeight: "800" }}>{alerts > 99 ? "99+" : alerts}</Text></View> : null}
         </Pressable>

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStable } from "@/lib/use-stable";
-import { ActivityIndicator, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { businessDate, formatMoney, parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Card, Empty, s } from "@/components/ui";
+import { DateField, Dropdown } from "@/components/pickers";
 import { colors, spacing } from "@/lib/theme";
 
 type ReportKey = "sales" | "valuation" | "expiry" | "low_stock" | "profit" | "trial_balance" | "staff";
@@ -59,8 +60,8 @@ export default function Reports() {
   const allPermitted = allowedBranches.length > 0 && branches.every((b) => allowedBranches.includes(b.id));
   return <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 88 }}>
     <Text style={s.title}>Reports</Text><Text style={s.small}>Live reports from existing PharmAxis report RPCs · {branch?.name ?? (allPermitted ? "All branches" : "Permitted branches")}</Text>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingVertical: 10 }}>{options.map((item) => <Text key={item.key} onPress={() => setReport(item.key)} style={{ color: item.key === report ? colors.onAccent : colors.muted, backgroundColor: item.key === report ? colors.accent : colors.cardSolid, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 999, overflow: "hidden", fontWeight: "700", fontSize: 11 }}>{item.title}</Text>)}</ScrollView>
-    <Card style={{ marginBottom: 10 }}><Text style={s.sectionTitle}>{selected.title}</Text><Text style={s.small}>{selected.detail}</Text>{["sales", "profit", "staff"].includes(report) ? <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}><View style={{ flex: 1 }}><Text style={s.small}>From</Text><TextInput style={s.input} value={from} onChangeText={setFrom} accessibilityLabel="Report from date"/></View><View style={{ flex: 1 }}><Text style={s.small}>To</Text><TextInput style={s.input} value={to} onChangeText={setTo} accessibilityLabel="Report to date"/></View></View> : null}</Card>
+    <Dropdown label="Report" value={report} options={options.map((o) => ({ value: o.key, label: o.title, detail: o.detail }))} onChange={setReport} style={{ paddingVertical: 10 }} />
+    <Card style={{ marginBottom: 10 }}><Text style={s.sectionTitle}>{selected.title}</Text><Text style={s.small}>{selected.detail}</Text>{["sales", "profit", "staff"].includes(report) ? <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}><DateField label="From" value={from} onChange={setFrom} maximumDate={new Date(`${to || today}T00:00:00`)} accessibilityLabel="Report from date" style={{ flex: 1 }}/><DateField label="To" value={to} onChange={setTo} maximumDate={new Date()} accessibilityLabel="Report to date" style={{ flex: 1 }}/></View> : null}</Card>
     {error ? <Banner text={error} tone="danger"/> : null}
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}><Text style={s.muted}>{rows.length} rows</Text>{loading ? <ActivityIndicator color={colors.accent}/> : null}</View>
     <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 14 }}>{rows.length ? rows.map((row, index) => <Card key={String(row.group_key ?? row.product_id ?? row.batch_id ?? row.account_code ?? row.user_id ?? index)} style={{ paddingVertical: 12 }}>{columns.map(([key, title]) => row[key] != null ? <View key={key} style={[s.row, { paddingVertical: 7 }]}><Text style={[s.muted, { flex: 1 }]}>{title}</Text><Text style={{ color: colors.fg, flex: 1.2, textAlign: "right", fontWeight: key.includes("sales") || key.includes("value") || key === "amount" ? "700" : "500" }}>{cell(row[key], org?.currency_code ?? "UGX")}</Text></View> : null)}</Card>) : <Card><Empty text={loading ? "Loading report…" : error ? "This report could not be loaded." : "No rows for this selection."}/></Card>}</ScrollView>

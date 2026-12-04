@@ -1,4 +1,5 @@
-import { Stack } from "expo-router";
+import { Stack, router, type ErrorBoundaryProps } from "expo-router";
+import { Pressable, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "@/lib/session";
@@ -51,5 +52,21 @@ export default function RootLayout() {
         </UpdateProvider>
       </SessionProvider>
     </SafeAreaProvider>
+  );
+}
+
+/** A screen that throws shows this instead of closing the app. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12, backgroundColor: colors.bg }}>
+      <Text style={{ fontSize: 20, fontWeight: "600", color: colors.fg }}>Something went wrong on this screen</Text>
+      <Text style={{ color: colors.muted, textAlign: "center" }}>{error.message}</Text>
+      <Pressable accessibilityRole="button" onPress={() => void retry()} style={{ minHeight: 48, paddingHorizontal: 24, borderRadius: 24, backgroundColor: colors.accent, justifyContent: "center" }}>
+        <Text style={{ color: colors.onAccent, fontWeight: "700" }}>Try again</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.dismissTo("/(tabs)")} style={{ minHeight: 44, justifyContent: "center" }}>
+        <Text style={{ color: colors.accent, fontWeight: "600" }}>Go to Home</Text>
+      </Pressable>
+    </View>
   );
 }

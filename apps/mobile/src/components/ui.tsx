@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from "react-native";
 import { colors, radius, spacing } from "@/lib/theme";
+import { tap } from "@/lib/feedback";
 
 export function Screen({ children }: { children: ReactNode }) {
   return <View style={s.screen}>{children}</View>;
@@ -25,7 +26,7 @@ export function Button({ title, onPress, variant = "primary", disabled, loading 
   const bg = variant === "primary" ? colors.accent : variant === "danger" ? "#FFDAD6" : colors.cardSolid;
   const fg = variant === "primary" ? colors.onAccent : variant === "danger" ? colors.danger : colors.fg;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled || loading} style={({ pressed }) => [s.button, { backgroundColor: bg, borderColor: variant === "primary" ? colors.accent : variant === "danger" ? "#FFDAD6" : colors.outline, borderWidth: 1, opacity: disabled ? 0.5 : pressed ? 0.82 : 1 }]}>
+    <Pressable accessibilityRole="button" onPress={() => { tap(); onPress(); }} disabled={disabled || loading} style={({ pressed }) => [s.button, { backgroundColor: bg, borderColor: variant === "primary" ? colors.accent : variant === "danger" ? "#FFDAD6" : colors.outline, borderWidth: 1, opacity: disabled ? 0.5 : pressed ? 0.82 : 1 }]}>
       {loading ? <ActivityIndicator color={fg} /> : <Text style={[s.buttonText, { color: fg }]}>{title}</Text>}
     </Pressable>
   );

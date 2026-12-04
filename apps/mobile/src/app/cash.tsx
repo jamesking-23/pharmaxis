@@ -49,7 +49,7 @@ export default function CashTill() {
         {can("cash.manage_session", branch?.id ?? null) ? <Card style={{ backgroundColor: colors.accentSoft, borderColor: colors.accentSoft, gap: 10 }}>
           <Text style={{ color: colors.onAccentSoft, fontSize: 16, fontWeight: "600" }}>{mineOpen ? `Till open · ${mineOpen.session_number}` : "No till open"}</Text>
           <Text style={{ color: colors.onAccentSoft, fontSize: 13 }}>Open or close your till, with the opening float or counted cash, from the Sell screen.</Text>
-          <Button title="Go to Sell" onPress={() => router.navigate("/(tabs)/pos")} />
+          <Button title="Go to Sell" onPress={() => router.dismissTo("/(tabs)/pos")} />
         </Card> : null}
         <Text style={s.small}>Signed in as {session?.user.email}. Variances are recorded when a till is closed.</Text>
       </View>}

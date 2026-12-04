@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { packBreakdown, type PackUnit } from "@pharmaxis/core";
 import { Icon } from "@/components/icons";
@@ -7,11 +7,12 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
 import { Banner, Card, Empty, Pill, s } from "@/components/ui";
+import { Dropdown } from "@/components/pickers";
 import { colors, spacing } from "@/lib/theme";
 
 type Row = { packs?: PackUnit[]; product_id: string; branch_id: string; name: string; sku: string; generic_name: string | null; base_unit: string; qty_sellable: number; qty_restricted: number; reorder_level: number; next_expiry: string | null; expired: boolean; expiring: boolean };
 type Filter = "All" | "Low stock" | "Out of stock" | "Expiring" | "Expired";
-const FILTERS: Filter[] = ["All", "Low stock", "Out of stock", "Expiring", "Expired"];
+const FILTERS = (["All", "Low stock", "Out of stock", "Expiring", "Expired"] as Filter[]).map((f) => ({ value: f, label: f === "All" ? "All products" : f === "Expiring" ? "Expiring (30 days)" : f }));
 
 export default function Inventory() {
   const { org, branch, branches, can, canAnywhere } = useSession();
@@ -67,9 +68,7 @@ export default function Inventory() {
       <View style={{ flexDirection: "row", gap: 8 }}>
         <TextInput style={[s.input, { flex: 1, minWidth: 0, height: 42, borderRadius: 24, paddingHorizontal: 14 }]} placeholder="Search products" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search inventory" returnKeyType="search" />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 10 }}>
-        {FILTERS.map((f) => <Pressable key={f} onPress={() => setFilter(f)} accessibilityRole="button" accessibilityState={{ selected: filter === f }} style={{ paddingHorizontal: 14, minHeight: 36, justifyContent: "center", borderRadius: 8, backgroundColor: filter === f ? colors.accent : "transparent", borderColor: filter === f ? colors.accent : colors.line, borderWidth: 1 }}><Text style={{ color: filter === f ? colors.onAccent : colors.fg, fontWeight: "600", fontSize: 13 }}>{f}</Text></Pressable>)}
-      </ScrollView>
+      <Dropdown value={filter} options={FILTERS} onChange={setFilter} style={{ paddingVertical: 10 }} />
       {meta && !meta.live ? <Banner text={`Offline · cached ${new Date(meta.fetchedAt).toLocaleString("en-GB")}. Quantities may be out of date.`} /> : null}
       {error ? <Banner text={error} tone="danger" /> : null}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}><Text style={[s.small, { marginTop: 0 }]}>{branch?.name ?? "All branches"}</Text>{loading ? <ActivityIndicator size="small" color={colors.accent} /> : null}</View>

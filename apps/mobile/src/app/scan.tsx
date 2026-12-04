@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Keyboard, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
-import * as Haptics from "expo-haptics";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { ScanGuard } from "@/lib/scan-guard";
+import { failure, preloadBeep, scanBeep, success, warning } from "@/lib/feedback";
 import { colors } from "@/lib/theme";
 import { Button, s } from "@/components/ui";
 
@@ -46,6 +46,9 @@ export default function Scan() {
   const [showHelp, setShowHelp] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [manualCode, setManualCode] = useState("");
+  // Set when a result navigates away: the camera is released first, then the screen changes.
+  // Navigating while the camera is still streaming frames can freeze Android ("app isn't responding").
+  const [leaving, setLeaving] = useState(false);
   const guard = useMemo(() => new ScanGuard(), []);
   const helpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { width } = useWindowDimensions();
@@ -62,6 +65,8 @@ export default function Scan() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
+      setLeaving(false);
+      preloadBeep();
       guard.reset();
       setStatus({ kind: "scanning" });
       setDetected(false);
@@ -90,6 +95,12 @@ export default function Scan() {
     return () => loop.stop();
   }, [scanning, line]);
 
+  const leave = useCallback((go: () => void) => {
+    setLeaving(true);
+    setTorch(false);
+    setTimeout(go, 120);
+  }, []);
+
   const lookup = useCallback(
     async (code: string) => {
       if (!org) return;
@@ -99,34 +110,35 @@ export default function Scan() {
       setStatus({ kind: "looking-up", code });
       if (mode === "capture") {
         // Filling a barcode field (Add product): hand the code straight back.
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        router.navigate({ pathname: "/product/new", params: { barcode: code } });
+        success();
+        leave(() => router.dismissTo({ pathname: "/product/new", params: { barcode: code } }));
         return;
       }
       try {
         const product = await findProduct(org.id, code);
         if (product) {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          if (mode === "pos") router.navigate({ pathname: "/(tabs)/pos", params: { barcode: code, unitId: product.unitId ?? "" } });
-          else router.push(`/product/${product.id}`);
+          success();
+          // Return to the existing screen (or replace this one) instead of stacking new screens on top of the camera.
+          if (mode === "pos") leave(() => router.dismissTo({ pathname: "/(tabs)/pos", params: { barcode: code, unitId: product.unitId ?? "" } }));
+          else leave(() => router.replace(`/product/${product.id}`));
         } else {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          warning();
           setStatus({ kind: "not-found", code });
         }
       } catch {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        failure();
         setStatus({ kind: "error", code, message: "Couldn't look this up — check your internet connection and try again." });
       }
     },
-    [org, guard, mode],
+    [org, guard, mode, leave],
   );
 
   const onBarcode = useCallback(
     (r: BarcodeScanningResult) => {
       const code = guard.offer(r.data, r.type);
       if (!code) return;
+      scanBeep();
       setDetected(true);
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       void lookup(code);
     },
     [guard, lookup],
@@ -171,7 +183,7 @@ export default function Scan() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#000" }}>
-      {focused && !mountError ? (
+      {focused && !leaving && !mountError ? (
         <CameraView
           style={StyleSheet.absoluteFill}
           facing="back"
@@ -241,10 +253,10 @@ export default function Scan() {
           <>
             <Text style={styles.sheetTitle}>No product with this code</Text>
             <Text style={styles.sheetBody}><Text style={{ fontFamily: "monospace" }}>{status.code}</Text> isn't linked to any product in {org?.name ?? "this pharmacy"} yet. Add it as a new product, or find the product and scan again.</Text>
-            {canAnywhere("products.manage") ? <Button title="Add as new product" onPress={() => router.push({ pathname: "/product/new", params: { barcode: status.code } })} /> : null}
+            {canAnywhere("products.manage") ? <Button title="Add as new product" onPress={() => { const code = status.code; leave(() => router.replace({ pathname: "/product/new", params: { barcode: code } })); }} /> : null}
             <View style={styles.row}>
               <View style={{ flex: 1 }}><Button title="Scan again" variant="secondary" onPress={scanAgain} /></View>
-              <View style={{ flex: 1 }}><Button title="Search products" variant="secondary" onPress={() => router.push("/inventory")} /></View>
+              <View style={{ flex: 1 }}><Button title="Search products" variant="secondary" onPress={() => leave(() => router.dismissTo("/(tabs)/inventory"))} /></View>
             </View>
           </>
         ) : status.kind === "error" ? (

@@ -6,6 +6,7 @@ import { businessDate, formatMoney, parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, Empty, Pill, s } from "@/components/ui";
+import { DateField } from "@/components/pickers";
 import { colors, spacing } from "@/lib/theme";
 
 type PlRow = { section: string; account_code: string; account_name: string; amount: number };
@@ -65,7 +66,7 @@ export default function Finance() {
   const canSee = visibleBranches.length > 0;
   return <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 92 }}>
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}><View><Text style={s.title}>Finance</Text><Text style={s.small}>Journal-based results · {branch?.name ?? "All permitted branches"}</Text></View>{expenseBranches.length ? <Button title="Expense" onPress={() => setOpen(true)}/> : null}</View>
-    <Text style={s.small}>From · YYYY-MM-DD</Text><TextInput style={s.input} value={from} onChangeText={setFrom} accessibilityLabel="Finance report start date"/><Text style={s.small}>To · YYYY-MM-DD</Text><TextInput style={s.input} value={to} onChangeText={setTo} accessibilityLabel="Finance report end date"/>
+    <DateField label="From" value={from} onChange={setFrom} maximumDate={new Date()} accessibilityLabel="Finance report start date"/><DateField label="To" value={to} onChange={setTo} maximumDate={new Date()} accessibilityLabel="Finance report end date"/>
     {error ? <Banner text={error} tone="danger"/> : null}
     {!canSee ? <Card><Empty text="Your role does not have finance access at the selected branch."/></Card> : <>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 10 }}><Card style={{ minWidth: "47%", flex: 1 }}><Text style={s.muted}>Revenue</Text><Text style={s.value}>{formatMoney(sections.revenue, org?.currency_code ?? "UGX")}</Text></Card><Card style={{ minWidth: "47%", flex: 1 }}><Text style={s.muted}>Cost of sales</Text><Text style={s.value}>{formatMoney(sections.cogs, org?.currency_code ?? "UGX")}</Text></Card><Card style={{ minWidth: "47%", flex: 1 }}><Text style={s.muted}>Expenses</Text><Text style={s.value}>{formatMoney(sections.expenses, org?.currency_code ?? "UGX")}</Text></Card><Card style={{ minWidth: "47%", flex: 1 }}><Text style={s.muted}>Net result</Text><Text style={[s.value, { color: sections.revenue - sections.cogs - sections.expenses < 0 ? colors.danger : colors.success }]}>{formatMoney(sections.revenue - sections.cogs - sections.expenses, org?.currency_code ?? "UGX")}</Text></Card></View>

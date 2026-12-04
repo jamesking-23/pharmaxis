@@ -149,6 +149,15 @@ See `docs/STAFF-LOGINS.md`. Web: Add staff, Reset PIN, Login as staff, remembere
 ## WhatsApp stock bot — removed 2026-12-04
 Built on 2026-12-03 and removed at the owner's request (Meta business verification was blocking delivery). Migration 0019 drops its tables, functions and Vault token; 0018 stays in history.
 
+## Offline, pickers and Android stability — 2026-12-04
+- **Web offline:** service worker v2 saves every signed-in page that is opened (newest 60) and serves the saved copy offline (exact URL → same page without query → section → `/offline`). An offline banner shows across the app. Saved pages are deleted on sign-out and on pharmacy or branch switch. E2E: `e2e/offline-pages.spec.ts`.
+- **Android offline:** the session restores the cached pharmacy context (org, permissions, branches) whenever the network is unavailable. Before, `getUser()` returned no user offline and every screen stayed empty. The stored session is kept when the token cannot refresh offline. Sign-out works offline (local). `expo-network` gives instant Online/Offline detection; the cache answers immediately while offline, and data reloads when the connection returns.
+- **Android stability:** "Back to inventory", scan results, "Open POS" and similar buttons return to the existing screen (`dismissTo` / `replace`) instead of stacking new copies of the tab layout and camera, which piled up memory and caused "app isn't responding". The camera is released before navigating away from a scan. Realtime channel topics are unique per subscription. A root error boundary shows "Try again" instead of closing the app.
+- **Pickers:** Android date and time fields open the system calendar/clock (`@react-native-community/datetimepicker`): receiving expiry, invoice date, expected delivery, opening-stock expiry, prescription date, compliance follow-up, finance and report ranges, business hours. On the web, clicking anywhere on a date/time field opens the browser picker.
+- **Dropdowns:** inventory filter (All first, default), report table selector and prescription status filter.
+- **Feedback:** light haptic on navigation pills, buttons (including Charge/Confirm payment) and New sale. A 0.12 s beep and a vibration tick play the moment the scanner captures a code (`expo-audio`, `assets/sounds/scan-beep.wav`).
+- These changes add native modules (expo-network, expo-audio, datetimepicker), so they need a new Android build (APK), not an over-the-air update.
+
 ## Required manual actions from the owner
 1. ~~Dedicated Supabase project~~ — done. Set Auth → URL Configuration: Site URL and redirect URLs (`https://<preview-or-prod-host>/auth/callback`, `/auth/confirm`) in the Supabase dashboard.
 2. Vercel: change the production branch (Settings → Environments → Production → Branch Tracking, e.g. `main`) so the dev branch builds as a preview; then redeploy. Production only after review.

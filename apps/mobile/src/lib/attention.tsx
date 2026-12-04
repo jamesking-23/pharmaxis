@@ -51,7 +51,8 @@ export function AttentionProvider({ children }: { children: ReactNode }) {
   // Live sale notifications for owners/managers (Realtime applies the sales RLS).
   useEffect(() => {
     if (!org || !watchSales) return;
-    const ch = supabase.channel(`sales-feed-${org.id}`)
+    // Unique topic per subscription: reusing a subscribed topic makes supabase-js throw when callbacks are added.
+    const ch = supabase.channel(`sales-feed-${org.id}-${Math.random().toString(36).slice(2, 10)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "sales", filter: `org_id=eq.${org.id}` }, (payload) => {
         const sale = payload.new as { id: string; sale_number: string; total: number; cashier_id: string; branch_id: string };
         if (sale.cashier_id === session?.user.id) return;

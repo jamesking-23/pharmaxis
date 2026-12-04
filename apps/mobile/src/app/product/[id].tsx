@@ -62,7 +62,7 @@ export default function ProductScreen() {
       const label = blocked ? (state === "expired" ? "Expired" : state === "critical" || state === "approaching" ? "Near expiry · blocked" : b.status) : state === "critical" ? "Expiring soon" : state === "approaching" ? "Expiring" : b.status;
       return <View key={b.id} style={s.row}><View style={{ flex: 1, gap: 4 }}><Text style={{ color: colors.fg, fontWeight: "700" }}>{b.batch_number}{index === 0 && !blocked ? " · Sell first" : ""}</Text><Text style={s.small}>{b.expiry_date ? `Expiry ${b.expiry_date}` : "No expiry date"} · {branchNames.get(b.branch_id) ?? "Branch"}</Text></View><View style={{ alignItems: "flex-end", gap: 5 }}><Text style={{ color: blocked ? colors.muted : colors.fg, fontWeight: "800" }}>{b.qty_on_hand} {p.base_unit}</Text><Pill tone={tone}>{label}</Pill></View></View>;
     }) : <Empty text="No batches with stock in your accessible branches."/>}</Card>
-    <View style={{ flexDirection: "row", gap: 8 }}><View style={{ flex: 1 }}><Button title="Back to inventory" variant="secondary" onPress={() => router.push("/(tabs)/inventory")}/></View><View style={{ flex: 1 }}><Button title="Scan another" onPress={() => router.push("/scan")}/></View></View>
+    <View style={{ flexDirection: "row", gap: 8 }}><View style={{ flex: 1 }}><Button title="Back to inventory" variant="secondary" onPress={() => router.dismissTo("/(tabs)/inventory")}/></View><View style={{ flex: 1 }}><Button title="Scan another" onPress={() => router.replace("/scan")}/></View></View>
     {canManage ? <Text style={s.small}>Batch status changes require a reason and can be performed by authorised staff in the batch management workflow.</Text> : null}
   </ScrollView>;
 }

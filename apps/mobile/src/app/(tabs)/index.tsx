@@ -9,6 +9,7 @@ import { Banner, Empty, Pill, s } from "@/components/ui";
 import { Icon, type IconName } from "@/components/icons";
 import { useAttention } from "@/lib/attention";
 import { colors, spacing } from "@/lib/theme";
+import { tap } from "@/lib/feedback";
 
 interface Day { day: string; sales: number; transactions: number }
 interface Summary {
@@ -88,7 +89,7 @@ export default function Home() {
         contentContainerStyle={{ paddingHorizontal: spacing.screen, paddingTop: 6, paddingBottom: 150, gap: 14 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { void load(); att.refresh(); }} tintColor={colors.accent} colors={[colors.accent]} />}
       >
-        <Pressable accessibilityRole="search" accessibilityLabel="Search medicines" onPress={() => router.push("/(tabs)/inventory")} style={{ height: 54, borderRadius: 28, backgroundColor: colors.surface2, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 18, paddingRight: 8 }}>
+        <Pressable accessibilityRole="search" accessibilityLabel="Search medicines" onPress={() => router.navigate("/(tabs)/inventory")} style={{ height: 54, borderRadius: 28, backgroundColor: colors.surface2, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 18, paddingRight: 8 }}>
           <Icon name="search" color={colors.muted} size={20} />
           <Text style={{ flex: 1, color: colors.muted, fontSize: 16 }}>Search medicines</Text>
           <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontWeight: "700", fontSize: 13 }}>{initials}</Text></View>
@@ -134,7 +135,7 @@ export default function Home() {
         </View>
         {!days.length && !loading ? <Empty text="No sales data for this week." /> : null}
       </ScrollView>
-      {canSell ? <Pressable accessibilityRole="button" accessibilityLabel="New sale" onPress={() => router.navigate("/(tabs)/pos")} style={({ pressed }) => ({ position: "absolute", right: 16, bottom: 96, height: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, borderRadius: 16, backgroundColor: pressed ? "#B4E2CA" : colors.accentSoft, elevation: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } })}>
+      {canSell ? <Pressable accessibilityRole="button" accessibilityLabel="New sale" onPress={() => { tap(); router.navigate("/(tabs)/pos"); }} style={({ pressed }) => ({ position: "absolute", right: 16, bottom: 96, height: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, borderRadius: 16, backgroundColor: pressed ? "#B4E2CA" : colors.accentSoft, elevation: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } })}>
         <Icon name="cart" color={colors.onAccentSoft} size={20} />
         <Text style={{ color: colors.onAccentSoft, fontSize: 15, fontWeight: "600" }}>New sale</Text>
       </Pressable> : null}

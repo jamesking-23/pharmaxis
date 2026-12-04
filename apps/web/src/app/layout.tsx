@@ -7,6 +7,7 @@ import "@fontsource/cormorant-garamond/500-italic.css";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { ServiceWorkerRegistration } from "@/components/sw-register";
+import { PickerOpener } from "@/components/picker-opener";
 
 export const metadata: Metadata = {
   title: { default: "PharmAxis", template: "%s · PharmAxis" },
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <ToastProvider>{children}</ToastProvider>
         <ServiceWorkerRegistration />
+        <PickerOpener />
       </body>
     </html>
   );

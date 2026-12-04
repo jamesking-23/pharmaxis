@@ -5,6 +5,7 @@ import { buildPackLadder, formatMoney, parseDbError, toBaseQty } from "@pharmaxi
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, s } from "@/components/ui";
+import { DateField } from "@/components/pickers";
 import { Icon } from "@/components/icons";
 import { colors, radius } from "@/lib/theme";
 
@@ -79,7 +80,7 @@ export default function NewProduct() {
     setError(null);
     if (name.trim().length < 2) return setError("Enter the product name.");
     if (!(base >= 0) || price.trim() === "") return setError(`Enter the selling price per ${form.unit}.`);
-    if (qty && (!batch.trim() || (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) && form.unit !== "piece"))) return setError("For opening stock, enter the batch number and expiry date (YYYY-MM-DD).");
+    if (qty && (!batch.trim() || (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) && form.unit !== "piece"))) return setError("For opening stock, enter the batch number and choose the expiry date.");
     setBusy(true);
     const units = ladder.map((u) => ({ name: u.name, factor: u.factor, selling_price: u.name === "Strip" ? num(stripPrice) ?? suggest(u.factor) : num(boxPrice) ?? suggest(u.factor) }));
     const { data: id, error: e } = await supabase.rpc("create_product", {
@@ -167,7 +168,7 @@ export default function NewProduct() {
             {baseQty > 0 ? <Text style={{ color: colors.accent, fontWeight: "600" }}>= {baseQty} {form.unit}s in stock</Text> : null}
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Field label="Batch number"><TextInput style={[s.input, { fontFamily: "monospace" }]} value={batch} onChangeText={setBatch} autoCapitalize="characters" placeholderTextColor={colors.muted} /></Field>
-              <Field label="Expiry (YYYY-MM-DD)"><TextInput style={s.input} value={expiry} onChangeText={setExpiry} placeholder="2027-06-30" placeholderTextColor={colors.muted} keyboardType="numbers-and-punctuation" /></Field>
+              <Field label="Expiry date"><DateField value={expiry} onChange={setExpiry} minimumDate={new Date()} clearable accessibilityLabel="Expiry date" /></Field>
             </View>
           </Card>
         ) : null}
