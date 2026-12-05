@@ -3124,6 +3124,9 @@ isOneToOne: false
 "create_product":
 { Args: { "p_org": string,"p_product": Json,"p_units"?: Json }; Returns: string
                            },
+"create_product_with_stock":
+{ Args: { "p_org": string,"p_product": Json,"p_stock"?: Json,"p_units"?: Json }; Returns: string
+                           },
 "create_purchase_return":
 { Args: { "p_branch": string,"p_invoice"?: string,"p_lines": Json,"p_reason": string,"p_supplier": string }; Returns: string
                            },

@@ -21,10 +21,25 @@ export async function saveProduct(productId: string | null, _: ActionState, form
     const perStrip = numOf("per_strip"); const second = numOf("strips_per_box");
     const ladder = buildPackLadder(perStrip ? { perStrip, stripsPerBox: second } : { perBox: second });
     const units = ladder.map((u) => { const price = numOf(u.name === "Strip" ? "strip_price" : "box_price"); return { name: u.name, factor: u.factor, ...(price != null ? { selling_price: price } : {}) }; });
-    const { data: newId, error } = await supabase.rpc("create_product", { p_org: ctx.org.id, p_product: { ...fields, barcode: barcode ?? null }, p_units: units });
+    // Stock being added now, counted in base units, strips or boxes → base units (opening stock, same transaction).
+    const qtyRaw = String(formData.get("stock_qty") ?? "").trim();
+    let stock: { branch_id: string; qty: number } | null = null;
+    if (qtyRaw !== "") {
+      const qty = Number(qtyRaw);
+      if (!Number.isInteger(qty) || qty < 0) return { ok: false, message: "Enter the stock quantity as a whole number.", fieldErrors: { stock_qty: "Whole number, 0 or more" } };
+      const countedIn = String(formData.get("stock_unit") ?? "unit");
+      const factor = countedIn === "unit" ? 1 : ladder.find((u) => u.name === countedIn)?.factor;
+      if (!factor) return { ok: false, message: "Choose what the quantity is counted in.", fieldErrors: { stock_qty: "Choose units, strips or boxes" } };
+      const branchId = String(formData.get("stock_branch_id") ?? "");
+      if (qty > 0) {
+        if (!branchId) return { ok: false, message: "Choose the branch the stock is in.", fieldErrors: { stock_qty: "Choose a branch" } };
+        stock = { branch_id: branchId, qty: qty * factor };
+      }
+    }
+    const { data: newId, error } = await supabase.rpc("create_product_with_stock", { p_org: ctx.org.id, p_product: { ...fields, barcode: barcode ?? null }, p_units: units, p_stock: stock });
     if (error) return fail(error.code === "23505" && !/barcode/.test(error.message) ? "Another product already uses this product code." : parseDbError(error).message);
     revalidatePath("/inventory", "layout");
-    return { ok: true, message: "Product created", redirectTo: `/inventory/products/${newId}` };
+    return { ok: true, message: stock ? `Product created with ${stock.qty} ${fields.base_unit ?? "units"} in stock` : "Product created", redirectTo: `/inventory/products/${newId}` };
   }
   {
     const { error } = await supabase.from("products").update(row).eq("id", productId).eq("org_id", ctx.org.id);

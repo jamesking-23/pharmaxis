@@ -68,6 +68,10 @@ test("add product matches the Android app: how it is sold, packs, batch and expi
   await page.fill("#initial_batch_number", "AMX-77");
   await page.locator("input[name=initial_expiry_date]").fill("2029-03-31");
   await expect(page.getByText("31/03/2029")).toBeVisible();
+  // Stock being added, counted in boxes → stored in capsules
+  await page.fill("#stock_qty", "2");
+  await page.selectOption("#stock_unit", "Box");
+  await expect(page.getByText(/Adds 200 capsules to stock/)).toBeVisible();
   await page.click("button:has-text('Create product')");
   await page.waitForURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
   await expect(page.getByText("AMX-77")).toBeVisible();
@@ -75,6 +79,8 @@ test("add product matches the Android app: how it is sold, packs, batch and expi
   expect([p!.base_unit, p!.dosage_form, p!.b, p!.e]).toEqual(["capsule", "Capsule", "AMX-77", "2029-03-31"]);
   const units = await db<{ name: string; factor: number; selling_price: string }>("select name, factor, selling_price from public.product_units where product_id = $1 order by factor", [p!.id]);
   expect(units.map((u) => [u.name, u.factor, Number(u.selling_price)])).toEqual([["Strip", 10, 3000], ["Box", 100, 27000]]);
+  const stock = await db<{ qty: number; batch_number: string; e: string }>("select qty_on_hand qty, batch_number, expiry_date::text e from public.batches where product_id = $1", [p!.id]);
+  expect(stock).toEqual([{ qty: 200, batch_number: "AMX-77", e: "2029-03-31" }]);
   expect(errors).toEqual([]);
 });
 

@@ -29,7 +29,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 /** Add a product with its pack sizes (Strip / Box), barcode and optional opening stock. */
 export default function NewProduct() {
-  const { org, canAnywhere } = useSession();
+  const { org, canAnywhere, can, branch, branches } = useSession();
   const params = useLocalSearchParams<{ barcode?: string }>();
   const [name, setName] = useState("");
   const [generic, setGeneric] = useState("");
@@ -50,6 +50,10 @@ export default function NewProduct() {
   const [expiry, setExpiry] = useState("");
   const [category, setCategory] = useState("");
   const [categories, setCategories] = useState<{ value: string; label: string }[]>([{ value: "", label: "Uncategorised" }]);
+  const [stockQty, setStockQty] = useState("");
+  const [countedIn, setCountedIn] = useState("unit");
+  const stockBranches = useMemo(() => branches.filter((b) => can("inventory.receive", b.id)), [branches, can]);
+  const [stockBranch, setStockBranch] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,6 +68,11 @@ export default function NewProduct() {
   const ladder = useMemo(() => (form.packs ? buildPackLadder({ perStrip: num(perStrip), stripsPerBox: num(stripsPerBox) }) : []), [form, perStrip, stripsPerBox]);
   const strip = ladder.find((u) => u.name === "Strip");
   const box = ladder.find((u) => u.name === "Box");
+  useEffect(() => { if (countedIn !== "unit" && !ladder.some((u) => u.name === countedIn)) setCountedIn("unit"); }, [ladder, countedIn]);
+  const branchForStock = stockBranch || (branch && stockBranches.some((b) => b.id === branch.id) ? branch.id : stockBranches[0]?.id ?? "");
+  const qtyN = num(stockQty);
+  const factorNow = countedIn === "unit" ? 1 : ladder.find((u) => u.name === countedIn)?.factor ?? 1;
+  const baseQty = qtyN != null && Number.isInteger(qtyN) && qtyN > 0 ? qtyN * factorNow : 0;
   const currency = org?.currency_code ?? "UGX";
   const seeCost = canAnywhere("inventory.view_costs");
   // Profit % mode: the selling price is the purchase price plus the profit percentage.
@@ -84,12 +93,16 @@ export default function NewProduct() {
     if (name.trim().length < 2) return setError("Enter the product name.");
     if (priceMode === "profit" && fromProfit == null) return setError(`Enter the purchase price per ${form.unit} and the profit %.`);
     if (!(base >= 0) || priceText.trim() === "") return setError(`Enter the selling price per ${form.unit}.`);
+    if (stockQty.trim() !== "" && (qtyN == null || !Number.isInteger(qtyN) || qtyN < 0)) return setError("Enter the stock quantity as a whole number.");
+    if (baseQty > 0 && !branchForStock) return setError("Choose the branch the stock is in.");
+    if (baseQty > 0 && form.expiry && !expiry) return setError("Enter the expiry date of the stock being added.");
     setBusy(true);
     const units = ladder.map((u) => ({ name: u.name, factor: u.factor, selling_price: u.name === "Strip" ? num(stripPrice) ?? suggest(u.factor) : num(boxPrice) ?? suggest(u.factor) }));
-    const { data: id, error: e } = await supabase.rpc("create_product", {
+    const { data: id, error: e } = await supabase.rpc("create_product_with_stock", {
       p_org: org.id,
       p_product: { name, generic_name: generic, strength, dosage_form: form.dosageForm, base_unit: form.unit, prescription_class: rx, selling_price: base, category_id: category || null, initial_batch_number: batch.trim() || null, initial_expiry_date: expiry || null, default_purchase_price: seeCost ? num(purchase) : null, reorder_level: num(reorder) ?? 0, barcode: barcode.trim() || null, requires_expiry: form.expiry },
       p_units: units,
+      p_stock: baseQty > 0 ? { branch_id: branchForStock, qty: baseQty } : null,
     });
     if (e || !id) { setBusy(false); return setError(parseDbError(e).message); }
     setBusy(false);
@@ -176,6 +189,27 @@ export default function NewProduct() {
             <Field label="Expiry date"><DateField value={expiry} onChange={setExpiry} minimumDate={new Date()} clearable accessibilityLabel="Expiry date" /></Field>
           </View>
         </Card>
+
+        {stockBranches.length ? (
+          <Card style={{ gap: 12 }}>
+            <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>Stock being added</LabelText>
+            <Text style={s.small}>How much of this product you have now. Leave empty to add stock later.</Text>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Field label="Quantity"><Input style={s.input} value={stockQty} onChangeText={setStockQty} keyboardType="number-pad" placeholder="0" placeholderTextColor={colors.muted} accessibilityLabel="Stock quantity" /></Field>
+            </View>
+            <View>
+              <Label>Counted in</Label>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                <Chip on={countedIn === "unit"} label={form.packs ? form.label : `${form.unit}s`} onPress={() => setCountedIn("unit")} />
+                {ladder.map((u) => <Chip key={u.name} on={countedIn === u.name} label={`${u.name}s (${u.factor})`} onPress={() => setCountedIn(u.name)} />)}
+              </View>
+            </View>
+            {stockBranches.length > 1 ? <Dropdown label="Branch" value={branchForStock} options={stockBranches.map((b) => ({ value: b.id, label: b.name }))} onChange={setStockBranch} /> : null}
+            <Text style={{ color: baseQty ? colors.accent : colors.muted, fontWeight: "600" }}>
+              {baseQty ? `Adds ${baseQty} ${form.unit}s to stock${form.expiry ? ", using the batch and expiry above" : ""}.` : "No stock will be added now."}
+            </Text>
+          </Card>
+        ) : null}
 
         <Button title="Save product" onPress={save} loading={busy} disabled={!name.trim() || priceText.trim() === ""} />
       </ScrollView>

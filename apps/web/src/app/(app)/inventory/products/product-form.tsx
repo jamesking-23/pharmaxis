@@ -4,7 +4,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
 import type { ActionState } from "@/lib/action-state";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { buildPackLadder, formatMoney, helpFor, markupFromPrice, priceFromMarkup, SELL_FORMS } from "@pharmaxis/core";
 import { DateInput } from "@/components/ui/date-input";
 import { AutoInfo } from "@/components/ui/info-tip";
@@ -46,6 +46,8 @@ export function ProductForm({
   canSeeCost,
   currency,
   cancelHref,
+  stockBranches = [],
+  defaultBranch,
 }: {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
   initial?: ProductFormValues;
@@ -56,9 +58,13 @@ export function ProductForm({
   canSeeCost: boolean;
   currency: string;
   cancelHref: string;
+  /** Branches where this user may put stock in (new products only); empty hides the stock section. */
+  stockBranches?: Option[];
+  defaultBranch?: string;
 }) {
   const v = initial ?? {};
   const isNew = !initial;
+  const [sell, setSell] = useState<SellInfo>({ unit: "tablet", unitLabel: "tablets", packs: [{ name: "Strip", factor: 10 }, { name: "Box", factor: 100 }] });
   return (
     <ActionForm action={action} className="space-y-4">
       {(s, pending) => {
@@ -116,7 +122,7 @@ export function ProductForm({
             </Card>
 
             {isNew ? (
-              <SoldAndPriced canSeeCost={canSeeCost} currency={currency} errors={e} />
+              <SoldAndPriced canSeeCost={canSeeCost} currency={currency} errors={e} onSell={setSell} />
             ) : (
               <>
                 <Card>
@@ -165,18 +171,6 @@ export function ProductForm({
             </Card>
 
             <Card>
-              <CardHeader title="Batch and expiry" description="The batch number and expiry date printed on the pack. They are filled in for you when this product's stock is received." />
-              <CardBody className="grid gap-4 sm:grid-cols-2">
-                <Field label="Batch number" htmlFor="initial_batch_number" error={e.initial_batch_number}>
-                  <Input id="initial_batch_number" name="initial_batch_number" defaultValue={v.initial_batch_number ?? ""} className="font-mono uppercase placeholder:normal-case" placeholder="e.g. BN2025-118" />
-                </Field>
-                <Field label="Expiry date" htmlFor="initial_expiry_date" error={e.initial_expiry_date}>
-                  <DateInput id="initial_expiry_date" name="initial_expiry_date" defaultValue={v.initial_expiry_date ?? ""} min={isNew ? todayIso() : undefined} aria-label="Expiry date" invalid={!!e.initial_expiry_date} />
-                </Field>
-              </CardBody>
-            </Card>
-
-            <Card>
               <CardHeader title="Dispensing controls" description="Classifications are business configuration. Confirm legal classifications against current NDA guidance." />
               <CardBody className="grid gap-4 sm:grid-cols-2">
                 <Field label="Classification" htmlFor="prescription_class">
@@ -197,6 +191,20 @@ export function ProductForm({
                 </Field>
               </CardBody>
             </Card>
+
+            <Card>
+              <CardHeader title="Batch and expiry" description="The batch number and expiry date printed on the pack. They are filled in for you when this product's stock is received." />
+              <CardBody className="grid gap-4 sm:grid-cols-2">
+                <Field label="Batch number" htmlFor="initial_batch_number" error={e.initial_batch_number}>
+                  <Input id="initial_batch_number" name="initial_batch_number" defaultValue={v.initial_batch_number ?? ""} className="font-mono uppercase placeholder:normal-case" placeholder="e.g. BN2025-118" />
+                </Field>
+                <Field label="Expiry date" htmlFor="initial_expiry_date" error={e.initial_expiry_date}>
+                  <DateInput id="initial_expiry_date" name="initial_expiry_date" defaultValue={v.initial_expiry_date ?? ""} min={isNew ? todayIso() : undefined} aria-label="Expiry date" invalid={!!e.initial_expiry_date} />
+                </Field>
+              </CardBody>
+            </Card>
+
+            {isNew && stockBranches.length > 0 ? <StockBeingAdded sell={sell} branches={stockBranches} defaultBranch={defaultBranch} errors={e} canSeeCost={canSeeCost} /> : null}
 
             <div className="flex justify-end gap-2">
               <LinkButton href={cancelHref}>Cancel</LinkButton>
@@ -271,7 +279,7 @@ const n = (v: string) => (v.trim() === "" ? null : Number(v));
  * New product: "How is it sold?" (the same choices as the Android app), the pack ladder it implies,
  * and the prices for the base unit, strip and box.
  */
-function SoldAndPriced({ canSeeCost, currency, errors }: { canSeeCost: boolean; currency: string; errors: Record<string, string | undefined> }) {
+function SoldAndPriced({ canSeeCost, currency, errors, onSell }: { canSeeCost: boolean; currency: string; errors: Record<string, string | undefined>; onSell: (s: SellInfo) => void }) {
   const [choice, setChoice] = useState<FormChoice>("tablet");
   const [customUnit, setCustomUnit] = useState("");
   const [customForm, setCustomForm] = useState("");
@@ -289,6 +297,11 @@ function SoldAndPriced({ canSeeCost, currency, errors }: { canSeeCost: boolean; 
   const suggest = (factor: number) => (price != null && price > 0 ? Math.round(price * factor * 100) / 100 : null);
   const plural = (w: string) => (/s$/.test(w) ? w : `${w}s`);
   const pick = (c: FormChoice) => { setChoice(c); const f = SELL_FORMS.find((x) => x.unit === c); setRequiresExpiry(f ? f.expiry : true); };
+  const unitLabel = form && form.packs ? form.label.toLowerCase() : plural(unit);
+  const ladderKey = ladder.map((u) => `${u.name}:${u.factor}`).join(",");
+  useEffect(() => {
+    onSell({ unit, unitLabel, packs: ladderKey ? ladderKey.split(",").map((x) => { const [name, f] = x.split(":"); return { name: name!, factor: Number(f) }; }) : [] });
+  }, [unit, unitLabel, ladderKey, onSell]);
 
   return (
     <Card>
@@ -343,6 +356,48 @@ function SoldAndPriced({ canSeeCost, currency, errors }: { canSeeCost: boolean; 
           )}
         </div>
         <Checkbox name="requires_expiry" checked={requiresExpiry} onChange={(ev) => setRequiresExpiry(ev.target.checked)} label="Batches require an expiry date" hint="Recommended for all medicines; devices usually have none" />
+      </CardBody>
+    </Card>
+  );
+}
+
+type SellInfo = { unit: string; unitLabel: string; packs: { name: string; factor: number }[] };
+
+/** New products: the quantity already on the shelf, counted in units, strips or boxes. Posted as opening stock with the batch and expiry below. */
+function StockBeingAdded({ sell, branches, defaultBranch, errors, canSeeCost }: { sell: SellInfo; branches: Option[]; defaultBranch?: string; errors: Record<string, string | undefined>; canSeeCost: boolean }) {
+  const [qty, setQty] = useState("");
+  const [countedIn, setCountedIn] = useState("unit");
+  const pack = sell.packs.find((p) => p.name === countedIn);
+  const factor = pack?.factor ?? 1;
+  const q = Number(qty);
+  const total = qty !== "" && Number.isFinite(q) && q > 0 ? q * factor : 0;
+  const plural = (w: string) => (/s$/.test(w) ? w : `${w}s`);
+  const branchDefault = branches.some((b) => b.id === defaultBranch) ? defaultBranch : branches[0]?.id;
+  return (
+    <Card>
+      <CardHeader title="Stock being added" description="How much of this product you are putting on the shelf now. Leave empty to add stock later by receiving goods." />
+      <CardBody className="grid gap-4 sm:grid-cols-3">
+        <Field label="Quantity" htmlFor="stock_qty" error={errors.stock_qty}>
+          <Input id="stock_qty" name="stock_qty" type="number" min="0" step="1" inputMode="numeric" value={qty} onChange={(ev) => setQty(ev.target.value)} placeholder="e.g. 5" />
+        </Field>
+        <Field label="Counted in" htmlFor="stock_unit">
+          <Select id="stock_unit" name="stock_unit" value={pack ? countedIn : "unit"} onChange={(ev) => setCountedIn(ev.target.value)}>
+            <option value="unit">{sell.unitLabel}</option>
+            {sell.packs.map((p) => <option key={p.name} value={p.name}>{plural(p.name.toLowerCase())} ({p.factor} {sell.unitLabel} each)</option>)}
+          </Select>
+        </Field>
+        {branches.length > 1 ? (
+          <Field label="Branch" htmlFor="stock_branch_id">
+            <Select id="stock_branch_id" name="stock_branch_id" defaultValue={branchDefault}>
+              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </Select>
+          </Field>
+        ) : <input type="hidden" name="stock_branch_id" value={branchDefault ?? ""} />}
+        <p className="text-sm text-muted sm:col-span-3" aria-live="polite">
+          {total > 0
+            ? <>Adds <strong className="text-ink">{total.toLocaleString()} {sell.unitLabel}</strong> to stock{branches.length === 1 ? ` at ${branches[0]!.name}` : ""}, with the batch number and expiry date above.{canSeeCost ? " Valued at the purchase price above." : ""}</>
+            : "No stock will be added now."}
+        </p>
       </CardBody>
     </Card>
   );

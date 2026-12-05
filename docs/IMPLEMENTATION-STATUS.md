@@ -189,3 +189,9 @@ Built on 2026-12-03 and removed at the owner's request (Meta business verificati
 
 ## Next-step checklist
 See `ROADMAP.md` → "Next — to reach commercial release".
+
+## Stock quantity when adding a product (web + Android)
+- Migration 0022 `create_product_with_stock`: creates the product and, when a quantity is given, posts it as opening stock (batch + ledger movement + journal) in the same transaction. Quantity arrives in the smallest unit; cost is the product's purchase price (0 when none was entered). Needs `products.manage` and `inventory.receive` on the branch; an expiry date is required when the product needs one.
+- Web Add product: last card "Stock being added": quantity, "Counted in" (smallest unit / strips / boxes, following "How is it sold"), branch when more than one. The server action converts to the smallest unit.
+- Android Add product: same section at the end (quantity, counted-in chips, branch dropdown when needed).
+- Tests: `db-tests/test/product-with-stock.test.ts`; E2E `price-variations.spec.ts` (2 boxes of capsules → 200 in stock).
