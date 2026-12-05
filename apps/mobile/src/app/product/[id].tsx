@@ -14,8 +14,8 @@ type Batch = { id: string; batch_number: string; expiry_date: string | null; qty
 type Detail = { product: Product | null; batches: Batch[]; minDaysToExpiry: number };
 
 export default function ProductScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { org, branches, branch, can } = useSession();
+  const { id, saved } = useLocalSearchParams<{ id: string; saved?: string }>();
+  const { org, branches, branch, can, canAnywhere } = useSession();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [live, setLive] = useState(true);
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
@@ -53,6 +53,8 @@ export default function ProductScreen() {
   const canManage = scope.some((branchId) => can("inventory.manage_batches", branchId));
   return <ScrollView contentContainerStyle={{ padding: spacing.screen, paddingBottom: 30, gap: 12 }}>
     {error ? <Banner text={error} tone="danger"/> : null}
+    {saved ? <Banner text={saved} tone="info"/> : null}
+    {canAnywhere("products.manage") ? <Button title="Edit product and stock" variant="secondary" onPress={() => router.push({ pathname: "/product/edit", params: { id: p.id } })}/> : null}
     {!live && fetchedAt ? <Banner text={`Offline · showing cached product and batch data from ${fmtDateTime(fetchedAt)}. Stock may have changed.`}/> : null}
     <Card style={{ backgroundColor: colors.cardSolid }}><Text style={s.title}>{p.name}</Text><Text style={s.small}>{[p.sku, p.generic_name, p.strength].filter(Boolean).join(" · ")}</Text><Text style={[s.value, { color: colors.accent, fontSize: 24 }]}>{formatMoney(p.selling_price, org?.currency_code ?? "UGX")} / {p.base_unit}</Text>{p.initial_batch_number || p.initial_expiry_date ? <Text style={[s.small, { marginTop: 6 }]}>{[p.initial_batch_number ? `Batch ${p.initial_batch_number}` : null, p.initial_expiry_date ? `Expiry ${fmtDate(p.initial_expiry_date)}` : null].filter(Boolean).join(" · ")}</Text> : null}{p.prescription_class !== "none" ? <View style={{ marginTop: 10, alignSelf: "flex-start" }}><Pill tone="warning">{p.prescription_class.replace(/_/g, " ")}</Pill></View> : null}</Card>
     <View style={{ flexDirection: "row", gap: 8 }}><Card style={{ flex: 1, padding: 13 }}><LabelText style={s.small}>Sellable</LabelText><Text style={[s.value, { color: colors.success }]}>{sellable}</Text></Card><Card style={{ flex: 1, padding: 13 }}><LabelText style={s.small}>Restricted</LabelText><Text style={[s.value, { color: restricted ? colors.warning : colors.muted }]}>{restricted}</Text></Card></View>

@@ -195,3 +195,9 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - Web Add product: last card "Stock being added": quantity, "Counted in" (smallest unit / strips / boxes, following "How is it sold"), branch when more than one. The server action converts to the smallest unit.
 - Android Add product: same section at the end (quantity, counted-in chips, branch dropdown when needed).
 - Tests: `db-tests/test/product-with-stock.test.ts`; E2E `price-variations.spec.ts` (2 boxes of capsules → 200 in stock).
+
+## Edit a saved product, including its stock (web + Android)
+- Migration 0023 `edit_product_stock(product, batches, add, note)`: one transaction. A changed quantity becomes a "count correction" stock adjustment per branch (ledger + journal), never a direct edit. The approval rule still applies: it posts at once when the editor could approve it themselves (owner, or self-approval allowed, with `inventory.approve_adjustment`), otherwise it waits in Adjustments. Batch number / expiry corrections need `inventory.manage_batches` and are audited. "Add more stock" posts a new opening-balance batch (`inventory.receive`). A quantity that changed since the screen loaded is refused (`stock_changed_since_loaded`).
+- Web Edit product: new "Stock" card (each batch's number, expiry, quantity; reason; add more stock counted in units/strips/boxes).
+- Android: new `product/edit` screen (details, prices, pack prices, extra barcode, purchase price, default batch/expiry, and the same stock editing), opened from the product screen's "Edit product and stock" button.
+- Tests: `db-tests/test/edit-product-stock.test.ts`; E2E in `price-variations.spec.ts`.

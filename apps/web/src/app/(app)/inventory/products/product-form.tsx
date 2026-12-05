@@ -48,6 +48,7 @@ export function ProductForm({
   cancelHref,
   stockBranches = [],
   defaultBranch,
+  stock,
 }: {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
   initial?: ProductFormValues;
@@ -61,6 +62,8 @@ export function ProductForm({
   /** Branches where this user may put stock in (new products only); empty hides the stock section. */
   stockBranches?: Option[];
   defaultBranch?: string;
+  /** Edit only: batches with stock that this user may change, and the product's pack sizes. */
+  stock?: StockEditInfo;
 }) {
   const v = initial ?? {};
   const isNew = !initial;
@@ -204,6 +207,7 @@ export function ProductForm({
               </CardBody>
             </Card>
 
+            {!isNew && stock ? <StockOnHandEditor stock={stock} branches={stockBranches} defaultBranch={defaultBranch} errors={e} requiresExpiry={v.requires_expiry ?? true} /> : null}
             {isNew && stockBranches.length > 0 ? <StockBeingAdded sell={sell} branches={stockBranches} defaultBranch={defaultBranch} errors={e} canSeeCost={canSeeCost} /> : null}
 
             <div className="flex justify-end gap-2">
@@ -398,6 +402,88 @@ function StockBeingAdded({ sell, branches, defaultBranch, errors, canSeeCost }: 
             ? <>Adds <strong className="text-ink">{total.toLocaleString()} {sell.unitLabel}</strong> to stock{branches.length === 1 ? ` at ${branches[0]!.name}` : ""}, with the batch number and expiry date above.{canSeeCost ? " Valued at the purchase price above." : ""}</>
             : "No stock will be added now."}
         </p>
+      </CardBody>
+    </Card>
+  );
+}
+
+export type StockEditInfo = {
+  unitLabel: string;
+  packs: { name: string; factor: number }[];
+  batches: { id: string; branch: string; batch_number: string; expiry_date: string | null; qty_on_hand: number; canAdjust: boolean; canEditDetails: boolean }[];
+};
+
+/** Edit product: change each batch's quantity, batch number and expiry, and add more stock. */
+function StockOnHandEditor({ stock, branches, defaultBranch, errors, requiresExpiry }: { stock: StockEditInfo; branches: Option[]; defaultBranch?: string; errors: Record<string, string | undefined>; requiresExpiry: boolean }) {
+  const [qty, setQty] = useState("");
+  const [countedIn, setCountedIn] = useState("unit");
+  const factor = stock.packs.find((p) => p.name === countedIn)?.factor ?? 1;
+  const q = Number(qty);
+  const total = qty !== "" && Number.isInteger(q) && q > 0 ? q * factor : 0;
+  const plural = (w: string) => (/s$/.test(w) ? w : `${w}s`);
+  const branchDefault = branches.some((b) => b.id === defaultBranch) ? defaultBranch : branches[0]?.id;
+  const ladder = stock.packs.length ? ` (${stock.packs.map((p) => `1 ${p.name.toLowerCase()} = ${p.factor}`).join(", ")})` : "";
+  return (
+    <Card>
+      <CardHeader title="Stock" description={`Quantities are in ${stock.unitLabel}${ladder}. A changed quantity is saved as a stock adjustment (count correction), so the history and stock value stay correct.`} />
+      <CardBody className="space-y-4">
+        {stock.batches.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead><tr className="text-left text-muted"><th className="pb-2 pr-3 font-medium">Batch number</th><th className="pb-2 pr-3 font-medium">Expiry date</th><th className="pb-2 pr-3 font-medium">Quantity ({stock.unitLabel})</th><th className="pb-2 font-medium">Branch</th></tr></thead>
+              <tbody>
+                {stock.batches.map((b) => (
+                  <tr key={b.id} className="align-top">
+                    <td className="py-1 pr-3">
+                      <input type="hidden" name={`batch.${b.id}.was`} value={b.qty_on_hand} />
+                      <input type="hidden" name={`batch.${b.id}.orig_number`} value={b.batch_number} />
+                      <input type="hidden" name={`batch.${b.id}.orig_expiry`} value={b.expiry_date ?? ""} />
+                      <Input name={`batch.${b.id}.batch_number`} defaultValue={b.batch_number} aria-label={`Batch number of ${b.batch_number}`} className="font-mono uppercase" readOnly={!b.canEditDetails} />
+                    </td>
+                    <td className="py-1 pr-3"><DateInput name={`batch.${b.id}.expiry_date`} defaultValue={b.expiry_date ?? ""} aria-label={`Expiry date of ${b.batch_number}`} disabled={!b.canEditDetails} /></td>
+                    <td className="py-1 pr-3"><Input name={`batch.${b.id}.qty`} type="number" min="0" step="1" inputMode="numeric" defaultValue={b.qty_on_hand} aria-label={`Quantity of ${b.batch_number}`} readOnly={!b.canAdjust} /></td>
+                    <td className="py-3 text-muted">{b.branch}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="text-sm text-muted">No stock on hand in your branches.</p>}
+        {stock.batches.some((b) => b.canAdjust) ? (
+          <Field label="Reason for the change" htmlFor="stock_note" hint="Optional. Saved with the adjustment.">
+            <Input id="stock_note" name="stock_note" placeholder="e.g. Recount on shelf" />
+          </Field>
+        ) : null}
+        {branches.length ? (
+          <div className="space-y-3 border-t border-line pt-4">
+            <p className="font-medium text-ink">Add more stock</p>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Quantity" htmlFor="add_qty" error={errors.add_qty}>
+                <Input id="add_qty" name="add_qty" type="number" min="0" step="1" inputMode="numeric" value={qty} onChange={(ev) => setQty(ev.target.value)} placeholder="e.g. 5" />
+              </Field>
+              <Field label="Counted in" htmlFor="add_unit">
+                <Select id="add_unit" name="add_unit" value={countedIn} onChange={(ev) => setCountedIn(ev.target.value)}>
+                  <option value="unit">{stock.unitLabel}</option>
+                  {stock.packs.map((p) => <option key={p.name} value={p.name}>{plural(p.name.toLowerCase())} ({p.factor} {stock.unitLabel} each)</option>)}
+                </Select>
+              </Field>
+              {branches.length > 1 ? (
+                <Field label="Branch" htmlFor="add_branch_id">
+                  <Select id="add_branch_id" name="add_branch_id" defaultValue={branchDefault}>
+                    {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </Select>
+                </Field>
+              ) : <input type="hidden" name="add_branch_id" value={branchDefault ?? ""} />}
+              <Field label="Batch number" htmlFor="add_batch_number">
+                <Input id="add_batch_number" name="add_batch_number" className="font-mono uppercase placeholder:normal-case" placeholder="As printed on the pack" />
+              </Field>
+              <Field label="Expiry date" htmlFor="add_expiry_date" required={requiresExpiry && total > 0} error={errors.add_expiry_date}>
+                <DateInput id="add_expiry_date" name="add_expiry_date" aria-label="Expiry date of the stock being added" />
+              </Field>
+            </div>
+            <p className="text-sm text-muted" aria-live="polite">{total > 0 ? <>Adds <strong className="text-ink">{total.toLocaleString()} {stock.unitLabel}</strong> as a new batch.</> : "No new stock will be added."}</p>
+          </div>
+        ) : null}
       </CardBody>
     </Card>
   );

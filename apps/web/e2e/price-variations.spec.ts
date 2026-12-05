@@ -117,3 +117,36 @@ test("info icons explain inputs on hover and on click", async ({ page }) => {
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   expect(await page.locator("[data-info-tip]").count()).toBeGreaterThan(15);
 });
+
+test("edit product: change a batch's quantity, batch number and expiry, and add more stock", async ({ page }) => {
+  const errors = collectErrors(page);
+  await login(page, OWNER);
+  await page.goto("/inventory/products/new");
+  const name = `E2E Edit Stock ${Date.now()}`;
+  await page.fill("#name", name);
+  await page.fill("#selling_price", "300");
+  await page.fill("#initial_batch_number", "ED-1");
+  await page.locator("input[name=initial_expiry_date]").fill("2030-05-31");
+  await page.fill("#stock_qty", "1");
+  await page.selectOption("#stock_unit", "Box");
+  await page.click("button:has-text('Create product')");
+  await page.waitForURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
+  const id = page.url().split("/").pop()!;
+  await page.goto(`/inventory/products/${id}/edit`);
+  await page.getByLabel("Quantity of ED-1").fill("90");
+  await page.getByLabel("Batch number of ED-1").fill("ED-1B");
+  await page.locator(`input[name^="batch."][name$=".expiry_date"]`).fill("2030-06-30");
+  await page.fill("#stock_note", "Recount");
+  await page.fill("#add_qty", "2");
+  await page.selectOption("#add_unit", "Strip");
+  await page.fill("#add_batch_number", "ED-2");
+  await page.locator("input[name=add_expiry_date]").fill("2031-01-31");
+  await expect(page.getByText(/Adds 20 tablets as a new batch/)).toBeVisible();
+  await page.click("button:has-text('Save changes')");
+  await page.waitForURL(new RegExp(`/inventory/products/${id}$`));
+  const stock = await db<{ batch_number: string; qty: number; e: string }>("select batch_number, qty_on_hand qty, expiry_date::text e from public.batches where product_id = $1 order by batch_number", [id]);
+  expect(stock).toEqual([{ batch_number: "ED-1B", qty: 90, e: "2030-06-30" }, { batch_number: "ED-2", qty: 20, e: "2031-01-31" }]);
+  const [adj] = await db<{ status: string; notes: string }>("select a.status, a.notes from public.stock_adjustments a join public.stock_adjustment_lines l on l.adjustment_id = a.id join public.batches b on b.id = l.batch_id where b.product_id = $1", [id]);
+  expect(adj).toEqual({ status: "posted", notes: "Recount" });
+  expect(errors).toEqual([]);
+});

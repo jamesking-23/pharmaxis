@@ -3154,6 +3154,9 @@ isOneToOne: false
 "dispose_stock":
 { Args: { "p_authority_reference"?: string,"p_batch": string,"p_method": string,"p_qty": number,"p_reason": string,"p_witness"?: string }; Returns: string
                            },
+"edit_product_stock":
+{ Args: { "p_add"?: Json,"p_batches"?: Json,"p_note"?: string,"p_product": string }; Returns: Json
+                           },
 "get_pos_snapshot":
 { Args: { "p_branch": string }; Returns: Json
                            },

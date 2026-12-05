@@ -32,6 +32,8 @@ const MESSAGES: Record<string, string> = {
   receipt_already_posted: "This receipt has already been posted.",
   purchase_order_not_approved: "The purchase order must be approved before receiving goods.",
   cannot_receive_expired_stock: "Expired stock cannot be received.",
+  stock_changed_since_loaded: "The stock changed while you were editing (a sale or delivery). Reopen the page and try again.",
+  invalid_batch: "That batch does not belong to this product.",
   invalid_quantity: "Enter the quantity as a whole number, 0 or more.",
   invalid_cost: "The cost cannot be negative.",
   expiry_date_required: "An expiry date is required for this product.",

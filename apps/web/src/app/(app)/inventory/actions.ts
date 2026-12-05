@@ -45,6 +45,12 @@ export async function saveProduct(productId: string | null, _: ActionState, form
     const { error } = await supabase.from("products").update(row).eq("id", productId).eq("org_id", ctx.org.id);
     if (error) return fail(error.code === "23505" ? "Another product already uses this product code." : error.message);
   }
+  // Stock edits (quantities, batch numbers, expiry dates, more stock) — one database transaction.
+  const stockResult = await saveStockEdits(productId, formData);
+  if (stockResult && !stockResult.ok) {
+    revalidatePath("/inventory", "layout");
+    return { ...stockResult, message: `Product details saved, but the stock was not changed: ${stockResult.message}` };
+  }
   if (barcode) {
     const { error } = await supabase.from("product_barcodes").upsert({ org_id: ctx.org.id, product_id: id!, barcode }, { onConflict: "org_id,barcode", ignoreDuplicates: true });
     if (error) return fail(error.message);
@@ -52,7 +58,64 @@ export async function saveProduct(productId: string | null, _: ActionState, form
     if (owner && owner.product_id !== id) return fail(`Barcode ${barcode} already belongs to another product.`);
   }
   revalidatePath("/inventory", "layout");
-  return { ok: true, message: productId ? "Product updated" : "Product created", redirectTo: `/inventory/products/${id}` };
+  return { ok: true, message: stockResult?.message ? `Product updated. ${stockResult.message}` : productId ? "Product updated" : "Product created", redirectTo: `/inventory/products/${id}` };
+}
+
+/** Reads the edit form's stock fields and applies the changes through edit_product_stock. */
+async function saveStockEdits(productId: string, formData: FormData): Promise<ActionState | null> {
+  const lines: { batch_id: string; qty?: number; was?: number; batch_number?: string; expiry_date?: string | null }[] = [];
+  const ids = new Set<string>();
+  for (const k of formData.keys()) { const m = /^batch\.([0-9a-f-]{36})\.was$/.exec(k); if (m) ids.add(m[1]!); }
+  const get = (k: string) => String(formData.get(k) ?? "").trim();
+  for (const id of ids) {
+    const line: (typeof lines)[number] = { batch_id: id };
+    const qtyRaw = get(`batch.${id}.qty`);
+    const was = Number(get(`batch.${id}.was`));
+    if (qtyRaw !== "") {
+      const qty = Number(qtyRaw);
+      if (!Number.isInteger(qty) || qty < 0) return { ok: false, message: "Quantities must be whole numbers, 0 or more." };
+      if (qty !== was) Object.assign(line, { qty, was });
+    }
+    if (formData.has(`batch.${id}.batch_number`)) {
+      const num = get(`batch.${id}.batch_number`).toUpperCase();
+      if (num && num !== get(`batch.${id}.orig_number`)) line.batch_number = num;
+    }
+    if (formData.has(`batch.${id}.expiry_date`)) {
+      const exp = get(`batch.${id}.expiry_date`);
+      if (exp !== get(`batch.${id}.orig_expiry`)) line.expiry_date = exp || null;
+    }
+    if (Object.keys(line).length > 1) lines.push(line);
+  }
+  let add: { branch_id: string; qty: number; batch_number: string | null; expiry_date: string | null } | null = null;
+  const addRaw = get("add_qty");
+  if (addRaw !== "") {
+    const n = Number(addRaw);
+    if (!Number.isInteger(n) || n < 0) return { ok: false, message: "Enter the quantity to add as a whole number.", fieldErrors: { add_qty: "Whole number, 0 or more" } };
+    if (n > 0) {
+      const supabase = await getServerSupabase();
+      const unit = get("add_unit") || "unit";
+      let factor = 1;
+      if (unit !== "unit") {
+        const { data: u } = await supabase.from("product_units").select("factor").eq("product_id", productId).eq("name", unit).maybeSingle();
+        if (!u) return { ok: false, message: "Choose what the quantity is counted in.", fieldErrors: { add_qty: "Choose units, strips or boxes" } };
+        factor = u.factor;
+      }
+      if (!get("add_branch_id")) return { ok: false, message: "Choose the branch the stock is in.", fieldErrors: { add_qty: "Choose a branch" } };
+      add = { branch_id: get("add_branch_id"), qty: n * factor, batch_number: get("add_batch_number").toUpperCase() || null, expiry_date: get("add_expiry_date") || null };
+    }
+  }
+  if (!lines.length && !add) return null;
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("edit_product_stock", { p_product: productId, p_batches: lines, p_add: add, p_note: get("stock_note") || undefined });
+  if (error) return { ok: false, message: parseDbError(error).message };
+  const r = data as { posted: number; pending: number; details_changed: number; added: number };
+  const parts = [
+    r.posted ? "Stock quantities updated." : "",
+    r.pending ? "The quantity change was sent for approval (Inventory → Adjustments)." : "",
+    r.details_changed ? "Batch details updated." : "",
+    r.added ? `${r.added} added to stock.` : "",
+  ].filter(Boolean);
+  return { ok: true, message: parts.join(" ") };
 }
 
 export async function addPackUnit(productId: string, _: ActionState, formData: FormData): Promise<ActionState> {
