@@ -173,6 +173,10 @@ Built on 2026-12-03 and removed at the owner's request (Meta business verificati
 - **Crawl coverage:** every page as owner and as cashier, every page at phone width (no sideways scrolling), every internal link on every page (none broken), unknown-record pages, weird input (Unicode/emoji/quotes/HTML in names, negative prices, double-click).
 - Not verifiable in the build sandbox: the staff-login E2E (the local edge-function container cannot download its dependencies through the sandbox network). The Android UI was checked by typecheck and unit tests only — no emulator is available here.
 
+## Android: Roles screen removed, chip rows fixed — 2026-12-05
+- The Roles & permission matrix screen is removed from the Android app (More tile, Staff button and route). Roles are managed on the web app (Staff → Roles); Android still shows and assigns a member's roles on the Staff screen.
+- Horizontal chip rows (Compliance tabs, Reports, dashboard chips, branch hours) no longer get squashed by the list below them, which had cut off their text.
+
 ## Required manual actions from the owner
 1. ~~Dedicated Supabase project~~ — done. Set Auth → URL Configuration: Site URL and redirect URLs (`https://<preview-or-prod-host>/auth/callback`, `/auth/confirm`) in the Supabase dashboard.
 2. Vercel: change the production branch (Settings → Environments → Production → Branch Tracking, e.g. `main`) so the dev branch builds as a preview; then redeploy. Production only after review.

@@ -66,7 +66,7 @@ export default function Reports() {
   if (!allowed) return <View style={{ padding: 16 }}><Banner text="Reports are available to owners and managers." /></View>;
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[colors.accent]} />}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8 }}>
         {PERIODS.map((p) => <Pressable key={p.key} accessibilityRole="radio" accessibilityState={{ checked: period === p.key }} onPress={() => setPeriod(p.key)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 8, justifyContent: "center", borderWidth: 1, borderColor: period === p.key ? colors.accentSoft : colors.outline, backgroundColor: period === p.key ? colors.accentSoft : "transparent" }}><Text style={{ color: period === p.key ? colors.onAccentSoft : colors.fg, fontWeight: "600" }}>{p.label}</Text></Pressable>)}
       </ScrollView>
       <Text style={s.small}>{branch?.name ?? "All branches"}{r ? ` · ${r.from === r.to ? r.from : `${r.from} to ${r.to}`}` : ""}</Text>

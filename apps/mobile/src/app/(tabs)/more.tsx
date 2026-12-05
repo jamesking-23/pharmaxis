@@ -38,7 +38,6 @@ export default function Others() {
     { title: "Compliance", icon: "shield" as IconName, path: "/compliance", visible: canAnywhere("compliance.view") || canAnywhere("audit.view") },
     { title: "Branches", icon: "store" as IconName, path: "/branches", visible: canAnywhere("branches.manage") || branches.some((b) => can("dashboard.view", b.id)) },
     { title: "Staff", icon: "user" as IconName, path: "/staff", visible: canAnywhere("staff.view") },
-    { title: "Roles", icon: "key" as IconName, path: "/roles", visible: canAnywhere("roles.manage") },
     { title: "Devices", icon: "phone" as IconName, path: "/devices", visible: canAnywhere("devices.manage") },
   ].filter((m) => m.visible);
   useEffect(() => {

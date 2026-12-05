@@ -96,7 +96,7 @@ export default function Home() {
           <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontWeight: "700", fontSize: 13 }}>{initials}</Text></View>
         </Pressable>
         <Text style={{ color: colors.fg, fontSize: 26, fontWeight: "500", marginTop: 2 }}>{greet}{first ? `, ${first}` : ""}</Text>
-        {chips.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {chips.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8 }}>
           {chips.map((c) => <Pressable key={c.title} accessibilityRole="button" onPress={c.onPress} style={{ height: 36, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 14, borderRadius: 8, borderWidth: 1, borderColor: colors.outline }}>
             <Icon name={c.icon} color={colors.accent} size={18} />
             <Text style={{ color: colors.fg, fontSize: 14, fontWeight: "600" }}>{c.title}</Text>
