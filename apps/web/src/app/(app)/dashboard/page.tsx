@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PERMISSIONS, type Permission } from "@pharmaxis/core";
 import { AlertTriangle, CalendarClock, PackageX, ShieldAlert, Clock } from "lucide-react";
 import { requirePermission } from "@/lib/session";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -86,7 +87,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {sp.denied && (
         <div className="mb-4">
           <Notice tone="warning" title="Access restricted">
-            You don&apos;t have the “{sp.denied}” permission needed for that page.
+            Your role does not allow: {PERMISSIONS[sp.denied as Permission]?.label.toLowerCase() ?? sp.denied}. Ask the owner or an administrator if you need that page.
           </Notice>
         </div>
       )}

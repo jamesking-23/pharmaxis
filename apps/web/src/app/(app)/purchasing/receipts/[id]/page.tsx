@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Printer } from "lucide-react";
@@ -15,7 +16,7 @@ import { ReceiptActions } from "./receipt-actions";
 export const metadata = { title: "Goods receipt" };
 
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const ctx = await requireContext();
   const supabase = await getServerSupabase();
   const { data: g } = await supabase

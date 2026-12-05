@@ -8,6 +8,7 @@ import { Button, Card, s } from "@/components/ui";
 import { Icon, type IconName } from "@/components/icons";
 import { colors, radius } from "@/lib/theme";
 import { UpdatesCard } from "@/components/update-ui";
+import { AutoInfo, LabelText } from "@/components/info";
 
 type Tile = { title: string; icon: IconName; path: string; badge?: number; visible: boolean };
 
@@ -59,6 +60,7 @@ export default function Others() {
             style={({ pressed }) => ({ width: tile, height: tile, borderRadius: 18, backgroundColor: pressed ? "#DDF3E6" : colors.surface2, borderWidth: 1.5, borderColor: pressed ? "#A6DDBE" : colors.surface2, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 6 })}>
             <Icon name={t.icon} color={colors.onAccentSoft} size={24} />
             <Text numberOfLines={2} style={{ color: colors.onAccentSoft, fontSize: 12.5, fontWeight: "600", textAlign: "center" }}>{t.title}</Text>
+            <View style={{ position: "absolute", top: 7, left: 7 }}><AutoInfo label={t.title} style={{ marginLeft: 0, marginTop: 0 }} /></View>
             {t.badge ? <View style={{ position: "absolute", top: 8, right: 8, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: colors.onAccentSoft, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontSize: 11, fontWeight: "800" }}>{t.badge > 99 ? "99+" : t.badge}</Text></View> : null}
           </Pressable>
         ))}
@@ -92,8 +94,8 @@ export default function Others() {
 
       {orgs.length > 1 ? (
         <Card>
-          <Text style={[s.sectionTitle, { fontSize: 16 }]}>Pharmacy</Text>
-          <Text style={s.small}>Each pharmacy's staff, stock and sales are kept separate.</Text>
+          <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>Pharmacy</LabelText>
+          <LabelText style={s.small}>Each pharmacy's staff, stock and sales are kept separate.</LabelText>
           {orgs.map((o) => (
             <Pressable key={o.id} onPress={() => o.id !== org?.id && setOrg(o)} style={[s.row, { minHeight: 52 }]} accessibilityRole="radio" accessibilityState={{ checked: o.id === org?.id }}>
               <Text style={{ flex: 1, color: o.id === org?.id ? colors.accent : colors.fg, fontWeight: o.id === org?.id ? "600" : "400", fontSize: 15 }}>{o.name}</Text>

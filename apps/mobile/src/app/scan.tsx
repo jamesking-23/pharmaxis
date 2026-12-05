@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Keyboard, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Keyboard, Linking, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { supabase } from "@/lib/supabase";
@@ -8,6 +8,7 @@ import { ScanGuard } from "@/lib/scan-guard";
 import { failure, preloadBeep, scanBeep, success, warning } from "@/lib/feedback";
 import { colors } from "@/lib/theme";
 import { Button, s } from "@/components/ui";
+import { Input, LabelText } from "@/components/info";
 
 const BARCODE_TYPES = ["ean13", "ean8", "upc_a", "upc_e", "code128", "code39", "itf14", "qr", "datamatrix"] as const;
 // expo-camera zoom is a fraction (0–1) of the device's maximum zoom ratio, which differs per phone.
@@ -166,7 +167,7 @@ export default function Scan() {
     const blocked = !permission.canAskAgain;
     return (
       <View style={{ flex: 1, padding: 24, justifyContent: "center", gap: 12, backgroundColor: colors.bg }}>
-        <Text style={s.title}>Camera access needed</Text>
+        <LabelText style={s.title}>Camera access needed</LabelText>
         <Text style={s.muted}>
           PharmAxis uses the camera only to read product barcodes. Nothing is recorded or uploaded.
           {blocked ? " Camera access was turned off for PharmAxis — enable it in your phone's settings." : ""}
@@ -302,8 +303,8 @@ function ManualEntry({ open, value, onChange, onClose, onSubmit }: { open: boole
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }} onPress={onClose} accessibilityLabel="Close" />
       <View style={{ backgroundColor: colors.cardSolid, padding: 20, gap: 12, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, borderColor: colors.line }}>
-        <Text style={s.title}>Enter code</Text>
-        <TextInput
+        <LabelText style={s.title}>Enter code</LabelText>
+        <Input
           style={[s.input, { fontFamily: "monospace", fontSize: 18 }]}
           value={value}
           onChangeText={onChange}

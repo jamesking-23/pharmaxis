@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
+import { AutoInfo } from "./info-tip";
 
 export function Card({ className, children, id }: { className?: string; children: ReactNode; id?: string }) {
   return (
@@ -9,11 +10,11 @@ export function Card({ className, children, id }: { className?: string; children
   );
 }
 
-export function CardHeader({ title, description, actions, className }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; className?: string }) {
+export function CardHeader({ title, description, actions, className, info }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; className?: string; info?: string | false }) {
   return (
     <header className={cn("flex items-start justify-between gap-3 border-b border-line px-5 py-3.5", className)}>
       <div className="min-w-0">
-        <h2 className="text-[0.9375rem] font-bold tracking-tight text-ink">{title}</h2>
+        <div className="flex items-start"><h2 className="text-[0.9375rem] font-bold tracking-tight text-ink">{title}</h2><AutoInfo label={title} text={info} /></div>
         {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

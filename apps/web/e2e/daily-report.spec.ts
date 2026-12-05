@@ -3,6 +3,8 @@ import { collectErrors, db, login, OWNER } from "./helpers";
 
 test("owner sets business hours, turns on the daily report and previews today's figures", async ({ page }) => {
   const errors = collectErrors(page);
+  // Start from "off, no recipients" so the test does not depend on earlier runs.
+  await db("update public.organisation_settings s set daily_report_enabled = false, daily_report_recipients = '{}' from public.organisations o where o.id = s.org_id and o.name like 'DEMO%'");
   await login(page, OWNER);
   await page.goto("/settings");
   await page.getByRole("link", { name: "Hours & daily report" }).click();
@@ -16,7 +18,7 @@ test("owner sets business hours, turns on the daily report and previews today's 
   await expect(page.getByText("Business hours saved").first()).toBeVisible();
 
   // Turning it on without recipients is refused, and nothing typed is lost.
-  await page.getByLabel("Send the end-of-day report automatically").check();
+  await page.getByRole("checkbox", { name: /^Send the end-of-day report automatically/ }).check();
   await page.getByRole("button", { name: "Save report settings" }).click();
   await expect(page.getByText("Add at least one recipient").first()).toBeVisible();
   await page.getByPlaceholder("owner@pharmacy.ug, manager@pharmacy.ug").fill("Owner@Demo.Example, owner@demo.example");

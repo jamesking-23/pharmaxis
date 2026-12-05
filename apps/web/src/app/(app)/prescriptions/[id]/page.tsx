@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requirePermission } from "@/lib/session";
@@ -13,7 +14,7 @@ import { RxActions, MapItem } from "./rx-actions";
 export const metadata = { title: "Prescription" };
 
 export default async function PrescriptionPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const ctx = await requirePermission("patients.view");
   const supabase = await getServerSupabase();
   const { data: r } = await supabase

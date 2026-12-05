@@ -38,3 +38,18 @@ export function buildPackLadder(opts: { perStrip?: number | null; stripsPerBox?:
   if (box && box > (strip ?? 1)) units.push({ name: "Box", factor: box });
   return units;
 }
+
+/**
+ * "How is it sold?" choices when adding a product (web and Android use the same list).
+ * `unit` becomes the base unit stock is counted in; `packs` says whether strips/boxes apply.
+ */
+export const SELL_FORMS = [
+  { unit: "tablet", label: "Tablets", dosageForm: "Tablet", packs: true, expiry: true },
+  { unit: "capsule", label: "Capsules", dosageForm: "Capsule", packs: true, expiry: true },
+  { unit: "sachet", label: "Sachets", dosageForm: "Sachet", packs: true, expiry: true },
+  { unit: "bottle", label: "Bottle", dosageForm: "Bottle", packs: false, expiry: true },
+  { unit: "tube", label: "Tube", dosageForm: "Tube", packs: false, expiry: true },
+  { unit: "vial", label: "Vial / ampoule", dosageForm: "Vial / ampoule", packs: true, expiry: true },
+  { unit: "piece", label: "Piece / device", dosageForm: "Device", packs: false, expiry: false },
+] as const;
+export type SellForm = (typeof SELL_FORMS)[number];

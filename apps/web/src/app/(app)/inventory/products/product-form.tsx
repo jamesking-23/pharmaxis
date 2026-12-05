@@ -5,7 +5,11 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
 import type { ActionState } from "@/lib/action-state";
 import { useState } from "react";
-import { formatMoney, markupFromPrice, priceFromMarkup } from "@pharmaxis/core";
+import { buildPackLadder, formatMoney, helpFor, markupFromPrice, priceFromMarkup, SELL_FORMS } from "@pharmaxis/core";
+import { DateInput } from "@/components/ui/date-input";
+import { AutoInfo } from "@/components/ui/info-tip";
+
+const todayIso = () => new Date().toLocaleDateString("en-CA");
 
 type Option = { id: string; name: string };
 export interface ProductFormValues {
@@ -27,6 +31,8 @@ export interface ProductFormValues {
   default_purchase_price?: number | null;
   reorder_level?: number;
   reorder_quantity?: number;
+  initial_batch_number?: string | null;
+  initial_expiry_date?: string | null;
   notes?: string | null;
 }
 
@@ -97,53 +103,52 @@ export function ProductForm({
                   </Select>
                 </Field>
                 {isNew && (
+                  <Field label="Strength" htmlFor="strength">
+                    <Input id="strength" name="strength" placeholder="e.g. 500mg, 250mg/5ml" />
+                  </Field>
+                )}
+                {isNew && (
                   <Field label="Barcode" htmlFor="barcode" error={e.barcode} hint="Scan or type. More barcodes can be added later.">
-                    <Input id="barcode" name="barcode" className="font-mono" />
+                    <Input id="barcode" name="barcode" className="font-mono" placeholder="Scan or type" />
                   </Field>
                 )}
               </CardBody>
             </Card>
 
-            <Card>
-              <CardHeader title="Form, strength and units" description="Stock is counted in whole base units (tablets, capsules, bottles). Strips and boxes are worked out at the till." />
-              <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Field label="Strength" htmlFor="strength">
-                  <Input id="strength" name="strength" defaultValue={v.strength ?? ""} placeholder="e.g. 500mg, 250mg/5ml" />
-                </Field>
-                <Field label="Dosage form" htmlFor="dosage_form">
-                  <Input id="dosage_form" name="dosage_form" defaultValue={v.dosage_form ?? ""} list="dosage-forms" />
-                  <datalist id="dosage-forms">{dosageForms.map((d) => <option key={d} value={d} />)}</datalist>
-                </Field>
-                <Field label="Base unit" htmlFor="base_unit" required error={e.base_unit} hint="Smallest unit sold">
-                  <Input id="base_unit" name="base_unit" defaultValue={v.base_unit ?? "tablet"} />
-                </Field>
-                {isNew ? (
-                  <>
-                    <Field label="Base units per strip" htmlFor="per_strip" hint="Leave empty if not sold in strips">
-                      <Input id="per_strip" name="per_strip" type="number" min="2" step="1" placeholder="e.g. 10" />
+            {isNew ? (
+              <SoldAndPriced canSeeCost={canSeeCost} currency={currency} errors={e} />
+            ) : (
+              <>
+                <Card>
+                  <CardHeader title="Form, strength and units" description="Stock is counted in whole base units (tablets, capsules, bottles). Manage strips and boxes under Pack units on the product page." />
+                  <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <Field label="Strength" htmlFor="strength">
+                      <Input id="strength" name="strength" defaultValue={v.strength ?? ""} placeholder="e.g. 500mg, 250mg/5ml" />
                     </Field>
-                    <Field label="Strips per box" htmlFor="strips_per_box" hint="Or units per box if no strips">
-                      <Input id="strips_per_box" name="strips_per_box" type="number" min="1" step="1" placeholder="e.g. 10" />
+                    <Field label="Dosage form" htmlFor="dosage_form">
+                      <Input id="dosage_form" name="dosage_form" defaultValue={v.dosage_form ?? ""} list="dosage-forms" />
+                      <datalist id="dosage-forms">{dosageForms.map((d) => <option key={d} value={d} />)}</datalist>
                     </Field>
-                    <Field label="Strip price" htmlFor="strip_price" hint="Empty = unit price × units">
-                      <Input id="strip_price" name="strip_price" type="number" min="0" step="any" />
+                    <Field label="Base unit" htmlFor="base_unit" required error={e.base_unit} hint="Smallest unit sold">
+                      <Input id="base_unit" name="base_unit" defaultValue={v.base_unit ?? "tablet"} />
                     </Field>
-                    <Field label="Box price" htmlFor="box_price" hint="Set lower for a bulk discount">
-                      <Input id="box_price" name="box_price" type="number" min="0" step="any" />
+                    <Field label="Pack description" htmlFor="pack_size_description">
+                      <Input id="pack_size_description" name="pack_size_description" defaultValue={v.pack_size_description ?? ""} placeholder="e.g. 10 x 10 blister" />
                     </Field>
-                  </>
-                ) : (
-                  <Field label="Pack description" htmlFor="pack_size_description" hint="Manage strips and boxes under Pack units on the product page">
-                    <Input id="pack_size_description" name="pack_size_description" defaultValue={v.pack_size_description ?? ""} placeholder="e.g. 10 x 10 blister" />
-                  </Field>
-                )}
-              </CardBody>
-            </Card>
+                  </CardBody>
+                </Card>
+                <Card>
+                  <CardHeader title="Pricing" />
+                  <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <PricingFields initialPrice={v.selling_price} initialCost={v.default_purchase_price ?? null} canSeeCost={canSeeCost} currency={currency} error={e.selling_price} />
+                  </CardBody>
+                </Card>
+              </>
+            )}
 
             <Card>
-              <CardHeader title="Pricing and stock control" />
-              <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <PricingFields initialPrice={v.selling_price} initialCost={v.default_purchase_price ?? null} canSeeCost={canSeeCost} currency={currency} error={e.selling_price} />
+              <CardHeader title="Stock control" />
+              <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Field label="Reorder level" htmlFor="reorder_level" hint="Alert when sellable stock falls to this">
                   <Input id="reorder_level" name="reorder_level" type="number" min="0" step="1" defaultValue={v.reorder_level ?? 0} />
                 </Field>
@@ -160,6 +165,18 @@ export function ProductForm({
             </Card>
 
             <Card>
+              <CardHeader title="Batch and expiry" description="The batch number and expiry date printed on the pack. They are filled in for you when this product's stock is received." />
+              <CardBody className="grid gap-4 sm:grid-cols-2">
+                <Field label="Batch number" htmlFor="initial_batch_number" error={e.initial_batch_number}>
+                  <Input id="initial_batch_number" name="initial_batch_number" defaultValue={v.initial_batch_number ?? ""} className="font-mono uppercase placeholder:normal-case" placeholder="e.g. BN2025-118" />
+                </Field>
+                <Field label="Expiry date" htmlFor="initial_expiry_date" error={e.initial_expiry_date}>
+                  <DateInput id="initial_expiry_date" name="initial_expiry_date" defaultValue={v.initial_expiry_date ?? ""} min={isNew ? todayIso() : undefined} aria-label="Expiry date" invalid={!!e.initial_expiry_date} />
+                </Field>
+              </CardBody>
+            </Card>
+
+            <Card>
               <CardHeader title="Dispensing controls" description="Classifications are business configuration. Confirm legal classifications against current NDA guidance." />
               <CardBody className="grid gap-4 sm:grid-cols-2">
                 <Field label="Classification" htmlFor="prescription_class">
@@ -170,9 +187,11 @@ export function ProductForm({
                     <option value="controlled">Controlled — requires a verified prescription</option>
                   </Select>
                 </Field>
-                <div className="flex items-end pb-2">
-                  <Checkbox name="requires_expiry" defaultChecked={v.requires_expiry ?? true} label="Batches require an expiry date" hint="Recommended for all medicines" />
-                </div>
+                {!isNew && (
+                  <div className="flex items-end pb-2">
+                    <Checkbox name="requires_expiry" defaultChecked={v.requires_expiry ?? true} label="Batches require an expiry date" hint="Recommended for all medicines" />
+                  </div>
+                )}
                 <Field label="Notes" htmlFor="notes" className="sm:col-span-2">
                   <Textarea id="notes" name="notes" defaultValue={v.notes ?? ""} rows={2} />
                 </Field>
@@ -194,15 +213,16 @@ export function ProductForm({
  * Selling price, typed directly or worked out from a profit % on the purchase price
  * (selling price = purchase price × (1 + profit % / 100)). The form always submits the price.
  */
-function PricingFields({ initialPrice, initialCost, canSeeCost, currency, error }: { initialPrice?: number; initialCost: number | null; canSeeCost: boolean; currency: string; error?: string }) {
+function PricingFields({ initialPrice, initialCost, canSeeCost, currency, error, unit = "base unit", onPrice }: { initialPrice?: number; initialCost: number | null; canSeeCost: boolean; currency: string; error?: string; unit?: string; onPrice?: (price: number | null) => void }) {
   const [mode, setMode] = useState<"price" | "profit">("price");
   const [price, setPrice] = useState(initialPrice != null ? String(initialPrice) : "");
   const [cost, setCost] = useState(initialCost != null ? String(initialCost) : "");
   const [pct, setPct] = useState("");
   const costNum = Number(cost);
+  const report = (v: string) => { setPrice(v); onPrice?.(v.trim() === "" ? null : Number(v)); };
   const recompute = (c: string, p: string) => {
     const next = c.trim() && p.trim() ? priceFromMarkup(Number(c), Number(p), currency) : null;
-    setPrice(next != null ? String(next) : "");
+    report(next != null ? String(next) : "");
   };
   const currentProfit = cost.trim() && price.trim() ? markupFromPrice(costNum, Number(price)) : null;
   const choose = (m: "price" | "profit") => {
@@ -212,7 +232,7 @@ function PricingFields({ initialPrice, initialCost, canSeeCost, currency, error 
   return (
     <>
       <div className="sm:col-span-2 lg:col-span-4">
-        <span className="mb-1.5 block text-sm font-medium text-ink">Set the selling price by</span>
+        <span className="mb-1.5 flex items-start text-sm font-medium text-ink">Set the selling price by<AutoInfo label="Set the selling price by" /></span>
         <div role="radiogroup" aria-label="Set the selling price by" className="inline-flex rounded-lg border border-line p-0.5">
           {([["price", "Typing the price"], ["profit", "Profit %"]] as const).map(([k, label]) => (
             <button key={k} type="button" role="radio" aria-checked={mode === k} disabled={k === "profit" && !canSeeCost} onClick={() => choose(k)}
@@ -224,7 +244,7 @@ function PricingFields({ initialPrice, initialCost, canSeeCost, currency, error 
         {!canSeeCost && <p className="mt-1 text-xs text-muted">Profit % needs the purchase price, which your role cannot see.</p>}
       </div>
       {canSeeCost && (
-        <Field label="Default purchase price" htmlFor="default_purchase_price" required={mode === "profit"} hint="Guide only — actual cost comes from each batch">
+        <Field label={unit === "base unit" ? "Default purchase price" : `Purchase price per ${unit}`} info={helpFor("Default purchase price")} htmlFor="default_purchase_price" required={mode === "profit"} hint="Guide only — actual cost comes from each batch">
           <Input id="default_purchase_price" name="default_purchase_price" type="number" min="0" step="any" inputMode="decimal" value={cost}
             onChange={(ev) => { setCost(ev.target.value); if (mode === "profit") recompute(ev.target.value, pct); }} />
         </Field>
@@ -235,11 +255,95 @@ function PricingFields({ initialPrice, initialCost, canSeeCost, currency, error 
             onChange={(ev) => { setPct(ev.target.value); recompute(cost, ev.target.value); }} />
         </Field>
       )}
-      <Field label="Selling price per base unit" htmlFor="selling_price" required error={error}
+      <Field label={unit === "base unit" ? "Selling price per base unit" : `Price per ${unit}`} info={helpFor("Selling price per base unit")} htmlFor="selling_price" required error={error}
         hint={mode === "profit" ? (price ? `Worked out: ${formatMoney(Number(price), currency)}` : "Enter the purchase price and profit %") : currentProfit != null ? `Profit ${currentProfit}% on the purchase price` : undefined}>
         <Input id="selling_price" name="selling_price" type="number" min="0" step="any" inputMode="decimal" value={price} readOnly={mode === "profit"}
-          className={mode === "profit" ? "bg-cloud" : undefined} onChange={(ev) => setPrice(ev.target.value)} invalid={!!error} />
+          className={mode === "profit" ? "bg-cloud" : undefined} onChange={(ev) => report(ev.target.value)} invalid={!!error} />
       </Field>
     </>
+  );
+}
+
+type FormChoice = (typeof SELL_FORMS)[number]["unit"] | "other";
+const n = (v: string) => (v.trim() === "" ? null : Number(v));
+
+/**
+ * New product: "How is it sold?" (the same choices as the Android app), the pack ladder it implies,
+ * and the prices for the base unit, strip and box.
+ */
+function SoldAndPriced({ canSeeCost, currency, errors }: { canSeeCost: boolean; currency: string; errors: Record<string, string | undefined> }) {
+  const [choice, setChoice] = useState<FormChoice>("tablet");
+  const [customUnit, setCustomUnit] = useState("");
+  const [customForm, setCustomForm] = useState("");
+  const [perStrip, setPerStrip] = useState("10");
+  const [stripsPerBox, setStripsPerBox] = useState("10");
+  const [price, setPrice] = useState<number | null>(null);
+  const [requiresExpiry, setRequiresExpiry] = useState(true);
+  const form = SELL_FORMS.find((f) => f.unit === choice);
+  const unit = form ? form.unit : customUnit.trim().toLowerCase() || "unit";
+  const packs = form ? form.packs : true;
+  const ladder = packs ? buildPackLadder(n(perStrip) ? { perStrip: n(perStrip), stripsPerBox: n(stripsPerBox) } : { perBox: n(stripsPerBox) }) : [];
+  const strip = ladder.find((u) => u.name === "Strip");
+  const box = ladder.find((u) => u.name === "Box");
+  const money = (v: number) => formatMoney(v, currency);
+  const suggest = (factor: number) => (price != null && price > 0 ? Math.round(price * factor * 100) / 100 : null);
+  const plural = (w: string) => (/s$/.test(w) ? w : `${w}s`);
+  const pick = (c: FormChoice) => { setChoice(c); const f = SELL_FORMS.find((x) => x.unit === c); setRequiresExpiry(f ? f.expiry : true); };
+
+  return (
+    <Card>
+      <CardHeader title="How is it sold?" description="Stock is counted in the smallest unit. Larger packs (strips, boxes) are worked out for you at the till." />
+      <CardBody className="space-y-4">
+        <div role="radiogroup" aria-label="How is it sold?" className="flex flex-wrap gap-2">
+          {[...SELL_FORMS.map((f) => [f.unit, f.label] as const), ["other", "Other…"] as const].map(([k, label]) => (
+            <button key={k} type="button" role="radio" aria-checked={choice === k} onClick={() => pick(k)}
+              className={`h-9 rounded-lg border px-3.5 text-sm font-semibold ${choice === k ? "border-brand-700 bg-brand-700 text-paper" : "border-line-strong bg-white text-ink hover:border-brand-600/60"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <input type="hidden" name="base_unit" value={unit} />
+        <input type="hidden" name="dosage_form" value={form ? form.dosageForm : customForm} />
+        {choice === "other" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Base unit" htmlFor="custom_unit" required error={errors.base_unit} hint="The smallest unit you sell, e.g. ml, pair, roll">
+              <Input id="custom_unit" value={customUnit} onChange={(ev) => setCustomUnit(ev.target.value)} placeholder="e.g. roll" />
+            </Field>
+            <Field label="Dosage form" htmlFor="custom_form">
+              <Input id="custom_form" value={customForm} onChange={(ev) => setCustomForm(ev.target.value)} placeholder="e.g. Bandage" />
+            </Field>
+          </div>
+        )}
+        {packs && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={`${form ? form.label : plural(unit)} per strip`} info={helpFor("Base units per strip")} htmlFor="per_strip" hint="Leave empty if not sold in strips">
+                <Input id="per_strip" name="per_strip" type="number" min="2" step="1" value={perStrip} onChange={(ev) => setPerStrip(ev.target.value)} />
+              </Field>
+              <Field label={n(perStrip) ? "Strips per box" : `${form ? form.label : plural(unit)} per box`} info={helpFor("Strips per box")} htmlFor="strips_per_box" hint="Leave empty if not sold in boxes">
+                <Input id="strips_per_box" name="strips_per_box" type="number" min="1" step="1" value={stripsPerBox} onChange={(ev) => setStripsPerBox(ev.target.value)} />
+              </Field>
+            </div>
+            <p className="rounded-lg bg-brand-50 px-3.5 py-2.5 text-sm font-semibold text-brand-800" aria-live="polite">
+              {box && strip ? `1 Box = ${box.factor / strip.factor} Strips = ${box.factor} ${plural(unit)}` : strip ? `1 Strip = ${strip.factor} ${plural(unit)}` : box ? `1 Box = ${box.factor} ${plural(unit)}` : `Sold per ${unit} only`}
+            </p>
+          </>
+        )}
+        <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-4">
+          <PricingFields initialCost={null} canSeeCost={canSeeCost} currency={currency} error={errors.selling_price} unit={unit} onPrice={setPrice} />
+          {strip && (
+            <Field label="Price per strip" htmlFor="strip_price" hint={suggest(strip.factor) != null ? `Empty = ${money(suggest(strip.factor)!)}` : "Empty = unit price × units"}>
+              <Input id="strip_price" name="strip_price" type="number" min="0" step="any" inputMode="decimal" placeholder={suggest(strip.factor) != null ? String(suggest(strip.factor)) : "auto"} />
+            </Field>
+          )}
+          {box && (
+            <Field label="Price per box" htmlFor="box_price" hint="Set lower to give a bulk discount">
+              <Input id="box_price" name="box_price" type="number" min="0" step="any" inputMode="decimal" placeholder={suggest(box.factor) != null ? String(suggest(box.factor)) : "auto"} />
+            </Field>
+          )}
+        </div>
+        <Checkbox name="requires_expiry" checked={requiresExpiry} onChange={(ev) => setRequiresExpiry(ev.target.checked)} label="Batches require an expiry date" hint="Recommended for all medicines; devices usually have none" />
+      </CardBody>
+    </Card>
   );
 }

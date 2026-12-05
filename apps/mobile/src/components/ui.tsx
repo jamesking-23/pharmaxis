@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from "react-native";
 import { colors, radius, spacing } from "@/lib/theme";
 import { tap } from "@/lib/feedback";
+import { LabelText } from "./info";
 
 export function Screen({ children }: { children: ReactNode }) {
   return <View style={s.screen}>{children}</View>;
@@ -15,7 +16,7 @@ export function Stat({ label, value, sub, tone }: { label: string; value: string
   const color = tone === "danger" ? colors.danger : tone === "warning" ? colors.warning : tone === "success" ? colors.success : colors.fg;
   return (
     <Card style={{ flex: 1, minWidth: "46%" }}>
-      <Text style={s.muted}>{label}</Text>
+      <LabelText style={s.muted}>{label}</LabelText>
       <Text style={[s.value, { color }]}>{value}</Text>
       {sub ? <Text style={s.small}>{sub}</Text> : null}
     </Card>
@@ -43,7 +44,7 @@ export function Empty({ text }: { text: string }) {
 }
 
 export function SectionTitle({ children, style }: { children: ReactNode; style?: TextStyle }) {
-  return <Text style={[s.sectionTitle, style]}>{children}</Text>;
+  return <LabelText style={[s.sectionTitle, style]}>{children}</LabelText>;
 }
 
 export function Pill({ children, tone = "success" }: { children: ReactNode; tone?: "success" | "warning" | "danger" | "neutral" }) {

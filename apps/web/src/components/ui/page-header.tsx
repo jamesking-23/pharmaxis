@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
+import { AutoInfo } from "./info-tip";
 
 /**
  * Page title block. Titles use the display serif (the website's voice); the first breadcrumb
@@ -13,7 +14,9 @@ export function PageHeader({
   breadcrumbs,
   meta,
   eyebrow,
+  info,
 }: {
+  info?: string | false;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -43,7 +46,7 @@ export function PageHeader({
       ) : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="display text-[2rem] leading-[1.1] text-ink">{title}</h1>
+          <div className="flex items-start"><h1 className="display text-[2rem] leading-[1.1] text-ink">{title}</h1><span className="mt-1 text-base"><AutoInfo label={title} text={info} /></span></div>
           {description && <p className="mt-1.5 max-w-3xl text-sm text-muted">{description}</p>}
           {meta && <div className="mt-2.5 flex flex-wrap items-center gap-2">{meta}</div>}
         </div>

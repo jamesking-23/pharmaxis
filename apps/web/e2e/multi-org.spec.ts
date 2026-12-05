@@ -6,6 +6,12 @@ const DEMO_ORG = "select id from public.organisations where name like 'DEMO%' li
 test.afterEach(async () => {
   // Never leave the demo owner inside the new pharmacy, even if the test fails.
   await db(`update public.profiles set default_org_id = (${DEMO_ORG}) where email = $1`, [OWNER]);
+  // Leave the test pharmacy so repeated runs never hit the five-pharmacies-per-owner limit.
+  await db(
+    `delete from public.memberships m using public.organisations o
+      where o.id = m.org_id and o.name like 'E2E Second Pharmacy%' and m.user_id = (select id from public.profiles where email = $1)`,
+    [OWNER],
+  );
 });
 
 test("an owner creates a second pharmacy with the same account and switches between them", async ({ page }) => {

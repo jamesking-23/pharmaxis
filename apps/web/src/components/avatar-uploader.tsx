@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { setProfilePhoto } from "@/app/(app)/account/photo-actions";
+import { AutoInfo } from "@/components/ui/info-tip";
 
 const MAX_INPUT_BYTES = 10 * 1024 * 1024;
 
@@ -79,6 +80,7 @@ export function AvatarUploader({ userId, name, src, size = "lg" }: { userId: str
             Remove
           </Button>
         )}
+        <AutoInfo label="Profile photo" />
       </div>
     </div>
   );

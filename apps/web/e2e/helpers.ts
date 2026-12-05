@@ -43,6 +43,16 @@ export async function expectNoServerDbErrors() {
   const file = process.env.E2E_SERVER_LOG;
   if (!file) return;
   const { readFileSync } = await import("node:fs");
-  const lines = readFileSync(file, "utf8").split("\n").filter((l) => l.includes("[pharmaxis:db-error]"));
+  const lines = readFileSync(file, "utf8").split("\n").filter((l) => l.includes("[pharmaxis:db-error]") && !/ 409 duplicate key/.test(l)) // duplicates are expected user errors (shown as a friendly message);
   if (lines.length) throw new Error(`Server logged Data API errors:\n${lines.slice(0, 20).join("\n")}`);
 }
+
+/** Every top-level page of the web app (dynamic detail pages are reached from their lists). */
+export const ROUTES = [
+  "/dashboard", "/sales", "/cash-sessions", "/inventory", "/inventory?view=low", "/inventory/products", "/inventory/expiry", "/inventory/movements",
+  "/inventory/adjustments", "/inventory/adjustments/new", "/inventory/transfers", "/inventory/transfers/new", "/inventory/stocktakes", "/inventory/conflicts", "/inventory/import",
+  "/inventory/products/new", "/inventory/price-variations", "/purchasing", "/purchasing/orders", "/purchasing/orders/new", "/purchasing/suppliers/new", "/purchasing/receipts", "/purchasing/receipts/new", "/purchasing/suppliers", "/purchasing/payables",
+  "/customers", "/customers/new", "/prescriptions", "/prescriptions/new", "/finance", "/finance/expenses", "/finance/journal", "/finance/receivables", "/finance/accounts",
+  "/reports", "/compliance", "/compliance?register=prescriptions", "/compliance/inspections", "/compliance/requirements", "/compliance/audit", "/branches", "/staff", "/staff/roles",
+  "/settings", "/settings/devices", "/settings/daily-report", "/reports/business", "/pos", "/account",
+];

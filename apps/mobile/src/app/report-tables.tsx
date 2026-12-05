@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session";
 import { Banner, Card, Empty, s } from "@/components/ui";
 import { DateField, Dropdown } from "@/components/pickers";
 import { colors, spacing } from "@/lib/theme";
+import { LabelText } from "@/components/info";
 
 type ReportKey = "sales" | "valuation" | "expiry" | "low_stock" | "profit" | "trial_balance" | "staff";
 type Report = { key: ReportKey; title: string; detail: string; permission: "reports.view" | "inventory.view" | "inventory.view_costs" | "finance.view"; sensitive?: boolean };
@@ -59,7 +60,7 @@ export default function Reports() {
   const columns: Column[] = report === "sales" ? [["group_label", "Period"], ["transactions", "Transactions"], ["quantity", "Units"], ["net_sales", "Net sales"], ["refunds", "Refunds"], ["gross_profit", "Gross profit"]] : report === "valuation" ? [["product_name", "Product"], ["branch_name", "Branch"], ["qty_sellable", "Sellable"], ["qty_restricted", "Restricted"], ["stock_value", "Stock value"]] : report === "expiry" ? [["product_name", "Product"], ["batch_number", "Batch"], ["expiry_date", "Expiry"], ["days_to_expiry", "Days"], ["qty_on_hand", "On hand"]] : report === "low_stock" ? [["product_name", "Product"], ["branch_name", "Branch"], ["qty_sellable", "Sellable"], ["reorder_level", "Reorder at"], ["days_of_cover", "Days cover"]] : report === "profit" ? [["account_code", "Account"], ["account_name", "Name"], ["section", "Section"], ["amount", "Amount"]] : report === "trial_balance" ? [["account_code", "Account"], ["account_name", "Name"], ["debit", "Debit"], ["credit", "Credit"], ["balance", "Balance"]] : [["full_name", "Staff member"], ["sales_count", "Sales"], ["sales_total", "Sales total"], ["refunds_count", "Refunds"], ["cash_variance", "Cash variance"]];
   const allPermitted = allowedBranches.length > 0 && branches.every((b) => allowedBranches.includes(b.id));
   return <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 88 }}>
-    <Text style={s.title}>Reports</Text><Text style={s.small}>Live reports from existing PharmAxis report RPCs · {branch?.name ?? (allPermitted ? "All branches" : "Permitted branches")}</Text>
+    <LabelText style={s.title}>Reports</LabelText><Text style={s.small}>Live reports from existing PharmAxis report RPCs · {branch?.name ?? (allPermitted ? "All branches" : "Permitted branches")}</Text>
     <Dropdown label="Report" value={report} options={options.map((o) => ({ value: o.key, label: o.title, detail: o.detail }))} onChange={setReport} style={{ paddingVertical: 10 }} />
     <Card style={{ marginBottom: 10 }}><Text style={s.sectionTitle}>{selected.title}</Text><Text style={s.small}>{selected.detail}</Text>{["sales", "profit", "staff"].includes(report) ? <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}><DateField label="From" value={from} onChange={setFrom} maximumDate={new Date(`${to || today}T00:00:00`)} accessibilityLabel="Report from date" style={{ flex: 1 }}/><DateField label="To" value={to} onChange={setTo} maximumDate={new Date()} accessibilityLabel="Report to date" style={{ flex: 1 }}/></View> : null}</Card>
     {error ? <Banner text={error} tone="danger"/> : null}

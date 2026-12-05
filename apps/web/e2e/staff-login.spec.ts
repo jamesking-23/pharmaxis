@@ -16,7 +16,7 @@ test("admin creates a staff login with a PIN; staff sign in with the PIN", async
   await page.getByLabel("PIN", { exact: true }).fill("123456");
   await expect(page.getByText("Avoid repeated or sequential digits.")).toBeVisible();
   await page.getByLabel("PIN", { exact: true }).fill("482915");
-  await page.getByLabel("Confirm PIN").fill("482915");
+  await page.getByLabel("Confirm PIN", { exact: true }).fill("482915");
   await page.getByRole("button", { name: "Create login" }).click();
   await expect(page.getByTestId("created-email")).toHaveText(`${name}@pharmaxis.shop`);
   const [cred] = await db<{ pin_hash: string }>("select pin_hash from public.staff_credentials where login_email = $1", [`${name}@pharmaxis.shop`]);

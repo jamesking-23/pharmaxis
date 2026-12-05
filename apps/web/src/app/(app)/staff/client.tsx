@@ -115,6 +115,8 @@ export function CreateLoginButton({ roles, branches }: { roles: Opt[]; branches:
   const check = (v: string) => { setAvailable(null); if (!loginNameError(v)) void checkLoginName(v).then((r) => setAvailable(r.available)); };
   const [taken, setTaken] = useState<string | null>(null);
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const editedRef = useRef(false); // read inside the delayed suggestion, after the user may have typed a login
+
   // Suggest the full-name login, or the next free numbered one if it is already used anywhere.
   const suggest = (full: string) => {
     const base = suggestLoginName(full);
@@ -122,11 +124,11 @@ export function CreateLoginButton({ roles, branches }: { roles: Opt[]; branches:
     if (suggestTimer.current) clearTimeout(suggestTimer.current);
     if (base.length < 2) return;
     suggestTimer.current = setTimeout(() => void suggestStaffLogin(full).then((r) => {
-      if (!r.login) return;
+      if (!r.login || editedRef.current) return;
       setLogin(r.login); setAvailable(true); setTaken(r.login !== base ? base : null);
     }), 350);
   };
-  const reset = () => { setName(""); setLogin(""); setEdited(false); setTaken(null); setRoleId(""); setBranch(""); setPin(""); setPin2(""); setAvailable(null); setCreated(null); setCopied(false); };
+  const reset = () => { setName(""); setLogin(""); setEdited(false); editedRef.current = false; setTaken(null); setRoleId(""); setBranch(""); setPin(""); setPin2(""); setAvailable(null); setCreated(null); setCopied(false); };
   const close = () => { setOpen(false); reset(); };
   const valid = name.trim().length >= 2 && !loginNameError(login) && available !== false && roleId && !pinError(pin) && pin === pin2;
   return (
@@ -152,7 +154,7 @@ export function CreateLoginButton({ roles, branches }: { roles: Opt[]; branches:
             <div className="sm:col-span-2"><Field label="Full name" required><Input value={name} autoFocus onChange={(e) => { setName(e.target.value); if (!edited) suggest(e.target.value); }} placeholder="e.g. Ivan Kayanja" /></Field></div>
             <div className="sm:col-span-2"><Field label="Login" required error={loginErr ?? (available === false ? "Already taken. Try adding the surname initial." : undefined)} hint={!loginErr && available ? (taken ? `${taken} is already used, so ${login} was chosen. You can change it.` : "Available") : undefined}>
               <div className="flex items-stretch">
-                <Input aria-label="Login name" value={login} className="code rounded-r-none" onChange={(e) => { const v = normaliseLoginName(e.target.value); setEdited(true); setTaken(null); setLogin(v); check(v); }} />
+                <Input aria-label="Login name" value={login} className="code rounded-r-none" onChange={(e) => { const v = normaliseLoginName(e.target.value); setEdited(true); editedRef.current = true; if (suggestTimer.current) clearTimeout(suggestTimer.current); setTaken(null); setLogin(v); check(v); }} />
                 <span className="code flex items-center rounded-r-lg border border-l-0 border-line bg-paper px-2.5 text-sm text-muted" aria-hidden="true">@{STAFF_EMAIL_DOMAIN}</span>
               </div>
             </Field></div>

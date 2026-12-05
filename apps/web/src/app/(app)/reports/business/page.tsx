@@ -7,8 +7,9 @@ import { shiftDate, today } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
-import { ErrorState } from "@/components/ui/states";
+import { AccessDenied, ErrorState } from "@/components/ui/states";
 import { ReportExport } from "./export";
+import { AutoInfo } from "@/components/ui/info-tip";
 
 export const metadata = { title: "Business report" };
 
@@ -34,6 +35,7 @@ function Rows({ head, rows, right = [] }: { head: string[]; rows: (string | numb
 
 export default async function BusinessReportPage({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string }> }) {
   const ctx = await requireContext();
+  if (!ctx.canAnywhere("reports.view") && !ctx.canAnywhere("finance.view")) return <AccessDenied permission="reports.view" />;
   const sp = await searchParams;
   const period = sp.period ?? (sp.from ? "custom" : "today");
   const [from, to] = sp.from && sp.to ? [sp.from, sp.to] : range(period, today(ctx.org.timezone));
@@ -50,7 +52,7 @@ export default async function BusinessReportPage({ searchParams }: { searchParam
       <div className="no-print mb-4 flex flex-wrap items-center gap-2">
         {PERIODS.map(([k, label]) => <Link key={k} href={`/reports/business?period=${k}`} className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset ${period === k ? "bg-brand-700 text-white ring-brand-700" : "ring-line hover:bg-cloud"}`}>{label}</Link>)}
         <form className="flex items-center gap-1 text-sm" action="/reports/business">
-          <DateInput name="from" defaultValue={from} className="w-40" aria-label="From" />
+          <DateInput name="from" defaultValue={from} className="w-40" aria-label="From" /><AutoInfo label="Filter: Period" />
           <span className="text-muted">to</span>
           <DateInput name="to" defaultValue={to} className="w-40" aria-label="To" />
           <button className="rounded-md border border-line px-2 py-1 font-medium hover:bg-cloud">Show</button>

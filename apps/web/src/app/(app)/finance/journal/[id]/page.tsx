@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requirePermission } from "@/lib/session";
@@ -16,7 +17,7 @@ const SOURCE_HREF: Record<string, (id: string) => string> = {
 };
 
 export default async function JournalEntryPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const ctx = await requirePermission("finance.view");
   const supabase = await getServerSupabase();
   const { data: e } = await supabase.from("journal_entries").select("*, branches(name), poster:posted_by(full_name), journal_lines(id, debit, credit, memo, accounts(code, name))").eq("id", id).maybeSingle();

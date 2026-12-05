@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "./cn";
+import { AutoInfo } from "./info-tip";
 
 /** Key figure. A thin gold rule marks it; state tones colour the figure, never the whole card. */
 export function StatCard({
@@ -28,6 +29,7 @@ export function StatCard({
         <p className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-[0.1em] text-muted">
           {icon}
           {label}
+          <AutoInfo label={label} />
         </p>
         {href && <ArrowUpRight className="size-3.5 text-faint transition-[color,transform] group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-gold-600" aria-hidden />}
       </div>

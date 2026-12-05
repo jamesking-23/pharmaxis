@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, Vibration, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, Vibration, View } from "react-native";
 import { Redirect } from "expo-router";
 import { STAFF_EMAIL_DOMAIN, isStaffEmail, normaliseLoginName, parseDbError, toStaffEmail } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
@@ -8,6 +8,7 @@ import { forgetStaff, rememberedStaff, signInWithPin, takeLockReason } from "@/l
 import { colors, radius } from "@/lib/theme";
 import { Banner, Button, s } from "@/components/ui";
 import { Icon } from "@/components/icons";
+import { Input, LabelText } from "@/components/info";
 
 type Mode = "owner" | "staff";
 
@@ -105,21 +106,21 @@ export default function Login() {
 
         {mode === "owner" ? (
           <View style={{ gap: 12 }}>
-            <TextInput style={s.input} placeholder="Email" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} accessibilityLabel="Email" />
+            <Input style={s.input} placeholder="Email" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} accessibilityLabel="Email" />
             <View style={{ justifyContent: "center" }}>
-              <TextInput style={[s.input, { paddingRight: 56 }]} placeholder="Password" placeholderTextColor={colors.muted} secureTextEntry={!showPassword} autoComplete="password" autoCapitalize="none" value={password} onChangeText={setPassword} onSubmitEditing={() => email && password && submitOwner()} returnKeyType="go" accessibilityLabel="Password" />
+              <Input style={[s.input, { paddingRight: 56 }]} placeholder="Password" placeholderTextColor={colors.muted} secureTextEntry={!showPassword} autoComplete="password" autoCapitalize="none" value={password} onChangeText={setPassword} onSubmitEditing={() => email && password && submitOwner()} returnKeyType="go" accessibilityLabel="Password" />
               <Pressable onPress={() => setShowPassword((v) => !v)} style={{ position: "absolute", right: 0, padding: 14 }} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} hitSlop={8}>
                 <Icon name={showPassword ? "eyeOff" : "eye"} color={colors.muted} size={22} />
               </Pressable>
             </View>
             <Button title="Sign in" onPress={submitOwner} loading={busy} disabled={!email || !password} />
-            <Text style={[s.small, { textAlign: "center" }]}>New pharmacies are created on the PharmAxis web app.</Text>
+            <LabelText style={[s.small, { textAlign: "center" }]}>New pharmacies are created on the PharmAxis web app.</LabelText>
           </View>
         ) : staffStep === "login" || !staffEmail ? (
           <View style={{ gap: 12 }}>
             <Text style={{ color: colors.fg, fontSize: 15 }}>Enter the staff login your administrator gave you.</Text>
             <View style={{ flexDirection: "row", alignItems: "stretch" }}>
-              <TextInput style={[s.input, { flex: 1, borderTopRightRadius: 0, borderBottomRightRadius: 0, fontFamily: "monospace" }]} placeholder="ivankayanja" placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} value={staffName} onChangeText={(v) => setStaffName(normaliseLoginName(v))} accessibilityLabel="Staff login" returnKeyType="next" onSubmitEditing={() => toStaffEmail(staffName) && setStaffStep("pin")} />
+              <Input style={[s.input, { flex: 1, borderTopRightRadius: 0, borderBottomRightRadius: 0, fontFamily: "monospace" }]} placeholder="ivankayanja" placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} value={staffName} onChangeText={(v) => setStaffName(normaliseLoginName(v))} accessibilityLabel="Staff login" returnKeyType="next" onSubmitEditing={() => toStaffEmail(staffName) && setStaffStep("pin")} />
               <View style={{ justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderLeftWidth: 0, borderColor: colors.outline, borderTopRightRadius: radius.sm, borderBottomRightRadius: radius.sm, backgroundColor: colors.surface2 }}>
                 <Text style={{ color: colors.muted, fontFamily: "monospace", fontSize: 13 }}>@{STAFF_EMAIL_DOMAIN}</Text>
               </View>
@@ -136,7 +137,7 @@ export default function Login() {
               </Pressable>
             </View>
             <PinPad pin={pin} onChange={setPin} busy={busy} />
-            <Text style={[s.small, { textAlign: "center" }]}>Forgot your PIN? Ask your administrator to set a new one.</Text>
+            <LabelText style={[s.small, { textAlign: "center" }]}>Forgot your PIN? Ask your administrator to set a new one.</LabelText>
           </View>
         )}
       </ScrollView>

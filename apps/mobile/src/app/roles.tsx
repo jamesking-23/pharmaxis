@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { PERMISSIONS, parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, Empty, s } from "@/components/ui";
 import { colors, spacing } from "@/lib/theme";
+import { Input, LabelText } from "@/components/info";
 
 type Role = { id: string; name: string; description: string | null; is_system: boolean; template_code: string | null; role_permissions: { permission_code: string }[] };
 const permissions = Object.entries(PERMISSIONS).map(([code, value]) => ({ code, module: value.module, label: value.label }));
@@ -59,11 +60,11 @@ export default function Roles() {
     setBusy(false); await load();
   };
   return <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 90 }}>
-    <Text style={s.title}>Roles & permissions</Text><Text style={s.small}>Permissions are enforced by the server. Changes affect every member assigned this role.</Text>
+    <LabelText style={s.title}>Roles & permissions</LabelText><LabelText style={s.small}>Permissions are enforced by the server. Changes affect every member assigned this role.</LabelText>
     {error ? <Banner text={error} tone="danger"/> : null}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingVertical: 10 }}>{roles.map((item) => <Text key={item.id} onPress={() => choose(item)} style={{ color: selected === item.id ? colors.onAccent : colors.fg, backgroundColor: selected === item.id ? colors.accent : colors.cardSolid, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 18, overflow: "hidden", fontWeight: "700" }}>{item.name}{item.is_system ? " · System" : ""}</Text>)}{canEdit ? <Text onPress={newRole} style={{ color: colors.accent, backgroundColor: colors.cardSolid, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 18, overflow: "hidden", fontWeight: "700" }}>+ New role</Text> : null}</ScrollView>
     <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 16 }}>{loading && !role ? <Card><Empty text="Loading roles…"/></Card> : !role && !isNew ? <Card><Empty text="No roles are configured."/></Card> : <>
-      <Card><Text style={s.sectionTitle}>{isNew ? "Create custom role" : role?.name}{role?.is_system ? " · Locked system role" : ""}</Text><Text style={s.small}>{role?.is_system ? "System roles, including Owner, cannot be changed." : `${selectedPermissions.size} selected permission(s)`}</Text><TextInput style={[s.input, { marginTop: 10 }]} editable={canEdit && !role?.is_system} placeholder="Role name" placeholderTextColor={colors.muted} value={name} onChangeText={setName}/><TextInput style={[s.input, { marginTop: 8 }]} editable={canEdit && !role?.is_system} placeholder="Description (optional)" placeholderTextColor={colors.muted} value={description} onChangeText={setDescription}/>{canEdit && !role?.is_system ? <View style={{ marginTop: 10 }}><Button title={busy ? "Saving…" : "Save role"} onPress={() => void save()} loading={busy} disabled={!name.trim()}/></View> : null}</Card>
+      <Card><Text style={s.sectionTitle}>{isNew ? "Create custom role" : role?.name}{role?.is_system ? " · Locked system role" : ""}</Text><Text style={s.small}>{role?.is_system ? "System roles, including Owner, cannot be changed." : `${selectedPermissions.size} selected permission(s)`}</Text><Input style={[s.input, { marginTop: 10 }]} editable={canEdit && !role?.is_system} placeholder="Role name" placeholderTextColor={colors.muted} value={name} onChangeText={setName}/><Input style={[s.input, { marginTop: 8 }]} editable={canEdit && !role?.is_system} placeholder="Description (optional)" placeholderTextColor={colors.muted} value={description} onChangeText={setDescription}/>{canEdit && !role?.is_system ? <View style={{ marginTop: 10 }}><Button title={busy ? "Saving…" : "Save role"} onPress={() => void save()} loading={busy} disabled={!name.trim()}/></View> : null}</Card>
       {modules.map((module) => <Card key={module}><Text style={s.sectionTitle}>{module.replace(/_/g, " ")}</Text>{permissions.filter((item) => item.module === module).map((item) => { const checked = role?.is_system ? true : selectedPermissions.has(item.code); return <Text key={item.code} onPress={() => canEdit && !role?.is_system && toggle(item.code)} style={{ color: checked ? colors.fg : colors.muted, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>{checked ? "☑ " : "☐ "}{item.label}<Text style={{ color: colors.muted, fontSize: 10 }}>\n{item.code}</Text></Text>; })}</Card>)}
     </>}</ScrollView>
   </View>;

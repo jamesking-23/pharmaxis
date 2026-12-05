@@ -52,7 +52,7 @@ export function ReceiptForm({ orgId, currency, branches, suppliers, today, initi
           <Field label="Date received" required><DateInput value={h.received_date} max={today} onChange={(e) => setH({ ...h, received_date: e.target.value })} /></Field>
           {!h.po_id && (
             <Field label="Add product" className="sm:col-span-3">
-              <ProductPicker orgId={orgId} onPick={(p) => setLines((ls) => [...ls, { key: crypto.randomUUID(), product_id: p.id, name: p.name, sku: p.sku, unit: p.base_unit, requires_expiry: p.requires_expiry, batch_number: "", expiry_date: null, qty_received: 1, qty_free: 0, unit_cost: 0 }])} />
+              <ProductPicker orgId={orgId} onPick={(p) => setLines((ls) => [...ls, { key: crypto.randomUUID(), product_id: p.id, name: p.name, sku: p.sku, unit: p.base_unit, requires_expiry: p.requires_expiry, batch_number: p.initial_batch_number ?? "", expiry_date: p.initial_expiry_date && p.initial_expiry_date > today ? p.initial_expiry_date : null, qty_received: 1, qty_free: 0, unit_cost: 0 }])} />
             </Field>
           )}
         </CardBody>

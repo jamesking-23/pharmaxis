@@ -30,11 +30,18 @@ export function ActionForm({
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const last = useRef<ActionState>(initialActionState);
+  // Set synchronously on submit: `pending` only updates after a re-render, so a fast
+  // double click (or Enter pressed twice) would otherwise send the action twice.
+  const inFlight = useRef(false);
+  useEffect(() => {
+    if (!pending && state === last.current) inFlight.current = false;
+  }, [pending, state]);
 
   useEffect(() => {
     if (state === last.current || state === initialActionState) return;
     last.current = state;
     if (!state.ok) {
+      inFlight.current = false;
       // Keep everything the user typed, except secrets: password fields are cleared on failure.
       formRef.current?.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((el) => {
         el.value = "";
@@ -45,8 +52,11 @@ export function ActionForm({
       if (resetOnSuccess) formRef.current?.reset();
       onSuccess?.(state);
       const target = state.redirectTo ?? (typeof successRedirect === "function" ? successRedirect(state) : successRedirect);
-      if (target) router.push(target);
-      else router.refresh();
+      if (target) router.push(target); // stay locked while leaving the page
+      else {
+        inFlight.current = false;
+        router.refresh();
+      }
     } else if (state.message) {
       toast.error(state.message);
     }
@@ -58,7 +68,8 @@ export function ActionForm({
   // `action` stays on the element so the form still works before hydration.
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pending) return;
+    if (pending || inFlight.current) return;
+    inFlight.current = true;
     const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
     startTransition(() => formAction(fd));
   }

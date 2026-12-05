@@ -6,6 +6,7 @@ import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
 import { Banner, Card, Empty, Pill, s } from "@/components/ui";
 import { colors, fmtDate, fmtDateTime } from "@/lib/theme";
+import { LabelText } from "@/components/info";
 
 type Row = { id: string; stocktake_number: string; title: string; status: string; started_at: string; branches: { name: string } | null };
 const TONE: Record<string, "success" | "warning" | "danger" | "neutral"> = { counting: "warning", submitted: "warning", approved: "success", posted: "success", cancelled: "neutral" };
@@ -41,7 +42,7 @@ export default function Stocktakes() {
       contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[colors.accent]} />}
       ListHeaderComponent={<View style={{ gap: 10, marginBottom: 4 }}>
-        <Text style={s.small}>Counts are entered, approved and posted on the PharmAxis web app. This list shows progress at a glance.</Text>
+        <LabelText style={s.small}>Counts are entered, approved and posted on the PharmAxis web app. This list shows progress at a glance.</LabelText>
         {!scope.length ? <Banner text="Your role does not include inventory in this branch." /> : null}
         {meta && !meta.live ? <Banner text={`Offline · showing data from ${fmtDateTime(meta.fetchedAt)}`} /> : null}
         {error ? <Banner text={error} tone="danger" /> : null}

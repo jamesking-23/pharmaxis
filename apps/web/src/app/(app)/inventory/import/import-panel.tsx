@@ -9,6 +9,7 @@ import { Field, Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { importOpeningStock, importProducts } from "../actions";
+import { AutoInfo } from "@/components/ui/info-tip";
 
 const TEMPLATES = {
   products: {
@@ -72,7 +73,7 @@ export function ImportPanel({ kind, branches, defaultBranch }: { kind: "products
           )}
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-line-strong bg-cloud/50 px-6 py-8 text-center hover:border-brand-600">
             <FileUp className="mb-2 size-6 text-brand-600" />
-            <span className="text-sm font-medium">{fileName || "Choose a CSV file"}</span>
+            <span className="inline-flex items-start text-sm font-medium">{fileName || "Choose a CSV file"}<AutoInfo label="CSV file" /></span>
             <span className="mt-1 text-xs text-muted">Save your spreadsheet as “CSV UTF-8”. Max 5,000 rows.</span>
             <input
               type="file"

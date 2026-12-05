@@ -1,5 +1,6 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { cn } from "./cn";
+import { AutoInfo } from "./info-tip";
 
 export function Field({
   label,
@@ -9,7 +10,9 @@ export function Field({
   required,
   className,
   children,
+  info,
 }: {
+  info?: string | false;
   label?: ReactNode;
   htmlFor?: string;
   hint?: ReactNode;
@@ -21,10 +24,13 @@ export function Field({
   return (
     <div className={cn("min-w-0", className)}>
       {label && (
-        <label htmlFor={htmlFor} className="label">
-          {label}
-          {required && <span className="text-danger-600"> *</span>}
-        </label>
+        <div className="flex items-start">
+          <label htmlFor={htmlFor} className="label">
+            {label}
+            {required && <span className="text-danger-600"> *</span>}
+          </label>
+          <AutoInfo label={label} text={info} />
+        </div>
       )}
       {children}
       {error ? (
@@ -54,14 +60,17 @@ export function Textarea({ className, invalid, ...rest }: TextareaHTMLAttributes
   return <textarea className={cn("input", className)} aria-invalid={invalid || undefined} {...rest} />;
 }
 
-export function Checkbox({ label, hint, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: ReactNode }) {
+export function Checkbox({ label, hint, info, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: ReactNode; info?: string | false }) {
   return (
-    <label className="flex items-start gap-2.5 text-sm text-ink cursor-pointer">
-      <input type="checkbox" className="mt-0.5 size-4 rounded border-line-strong accent-brand-700" {...rest} />
-      <span>
-        {label}
-        {hint && <span className="block text-xs text-muted">{hint}</span>}
-      </span>
-    </label>
+    <div className="flex items-start">
+      <label className="flex items-start gap-2.5 text-sm text-ink cursor-pointer">
+        <input type="checkbox" className="mt-0.5 size-4 rounded border-line-strong accent-brand-700" {...rest} />
+        <span>
+          {label}
+          {hint && <span className="block text-xs text-muted">{hint}</span>}
+        </span>
+      </label>
+      <AutoInfo label={label} text={info} />
+    </div>
   );
 }

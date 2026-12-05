@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { requirePermission } from "@/lib/session";
@@ -15,7 +16,7 @@ import { PaymentButton, ReturnButton, SupplierStatusButton } from "./client";
 export const metadata = { title: "Supplier" };
 
 export default async function SupplierPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const { tab = "invoices" } = await searchParams;
   const ctx = await requirePermission("purchasing.view");
   const supabase = await getServerSupabase();

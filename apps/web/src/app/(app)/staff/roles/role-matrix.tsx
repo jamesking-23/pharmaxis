@@ -9,6 +9,7 @@ import { humanize } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/components/ui/cn";
 import { saveRole } from "../actions";
+import { AutoInfo } from "@/components/ui/info-tip";
 
 type Role = { id: string; name: string; description: string; is_system: boolean; permissions: string[] };
 
@@ -49,7 +50,7 @@ export function RoleMatrix({ roles, permissions, canEdit }: { roles: Role[]; per
           )}
           {modules.map((m) => (
             <fieldset key={m}>
-              <legend className="mb-2 text-2xs font-semibold uppercase tracking-wide text-muted">{humanize(m)}</legend>
+              <legend className="mb-2 flex items-start text-2xs font-semibold uppercase tracking-wide text-muted">{humanize(m)}<AutoInfo label={`Permissions: ${humanize(m)}`} /></legend>
               <div className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
                 {permissions.filter((p) => p.module === m).map((p) => (
                   <label key={p.code} className={cn("flex items-start gap-2 text-sm", locked ? "cursor-default" : "cursor-pointer")}>

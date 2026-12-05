@@ -91,6 +91,8 @@ export const productSchema = z.object({
   reorder_level: int0,
   reorder_quantity: int0,
   barcode: optionalText(64),
+  initial_batch_number: optionalText(80),
+  initial_expiry_date: isoDate.optional().or(z.literal("")).transform((v) => v || null),
   notes: optionalText(1000),
 });
 export type ProductInput = z.infer<typeof productSchema>;

@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/session";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -7,7 +8,7 @@ import { saveCustomer } from "../../actions";
 
 export const metadata = { title: "Edit customer" };
 export default async function EditCustomerPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const ctx = await requirePermission("customers.manage");
   const { data } = await (await getServerSupabase()).from("customers").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();

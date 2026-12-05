@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, Text, View } from "react-native";
 import { adjustPrice, formatMoney, isValidPriceChange, parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
@@ -8,6 +8,7 @@ import { Dropdown } from "@/components/pickers";
 import { Icon } from "@/components/icons";
 import { success, failure, tap } from "@/lib/feedback";
 import { colors, radius, spacing } from "@/lib/theme";
+import { Input } from "@/components/info";
 
 type Row = { id: string; sku: string; name: string; base_unit: string; selling_price: number; category_id: string | null; units: { name: string; selling_price: number }[] };
 
@@ -114,7 +115,7 @@ export default function PriceVariations() {
           </Pressable>
         )}
       </View>
-      <TextInput style={[s.input, { height: 42, borderRadius: 24, paddingHorizontal: 14, marginTop: 10 }]} placeholder="Search products" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search products" />
+      <Input style={[s.input, { height: 42, borderRadius: 24, paddingHorizontal: 14, marginTop: 10 }]} placeholder="Search products" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search products" />
 
       {editing ? (
         <Card style={{ gap: 10, marginTop: 10 }}>
@@ -131,7 +132,7 @@ export default function PriceVariations() {
             })}
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <TextInput style={[s.input, { flex: 1 }]} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Percentage, e.g. 10" placeholderTextColor={colors.muted} accessibilityLabel="Percentage" autoFocus />
+            <Input style={[s.input, { flex: 1 }]} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Percentage, e.g. 10" placeholderTextColor={colors.muted} accessibilityLabel="Percentage" autoFocus />
             <Text style={{ fontSize: 20, fontWeight: "700", color: colors.fg }}>%</Text>
           </View>
           {amount.trim() !== "" && !valid ? <Text style={{ color: colors.danger }}>{direction === "down" ? "A decrease must be less than 100%." : "Enter a percentage up to 1000%."}</Text> : null}

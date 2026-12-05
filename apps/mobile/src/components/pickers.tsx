@@ -5,6 +5,7 @@ import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from 
 import { Icon } from "@/components/icons";
 import { s } from "@/components/ui";
 import { tap } from "@/lib/feedback";
+import { LabelText } from "@/components/info";
 import { colors, radius, fmtDate } from "@/lib/theme";
 
 export interface Option<T extends string> { value: T; label: string; detail?: string }
@@ -16,7 +17,7 @@ export function Dropdown<T extends string>({ label, value, options, onChange, st
   const current = options.find((o) => o.value === value) ?? options[0];
   return (
     <View style={style}>
-      {label ? <Text style={[s.small, { marginBottom: 4 }]}>{label}</Text> : null}
+      {label ? <LabelText style={[s.small, { marginBottom: 4 }]}>{label}</LabelText> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={`${label ?? "Choose"}: ${current?.label ?? ""}. Tap to change`} onPress={() => { tap(); setOpen(true); }}
         style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.outline, backgroundColor: colors.white }}>
         <Text numberOfLines={1} style={{ flex: 1, color: colors.fg, fontSize: 15, fontWeight: "600" }}>{current?.label ?? "Choose"}</Text>
@@ -62,7 +63,7 @@ const displayDate = (v: string) => {
 function PickerField({ label, text, placeholder, icon, onPress, onClear, accessibilityLabel, style }: { label?: string; text: string; placeholder: string; icon: "calendar" | "clock"; onPress: () => void; onClear?: () => void; accessibilityLabel: string; style?: ViewStyle }) {
   return (
     <View style={style}>
-      {label ? <Text style={[s.small, { marginBottom: 4 }]}>{label}</Text> : null}
+      {label ? <LabelText style={[s.small, { marginBottom: 4 }]}>{label}</LabelText> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={`${accessibilityLabel}: ${text || "not set"}. Tap to choose`} onPress={() => { tap(); onPress(); }}
         style={[s.input, { flexDirection: "row", alignItems: "center", gap: 10 }]}>
         <Icon name={icon} size={18} color={colors.muted} />

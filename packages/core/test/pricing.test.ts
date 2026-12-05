@@ -32,3 +32,18 @@ describe("bulk price change", () => {
     expect(isValidPriceChange(1000.5)).toBe(false);
   });
 });
+
+import { helpFor } from "../src/help";
+describe("help text", () => {
+  it("finds explanations by visible label, ignoring stars, suffixes and units", () => {
+    expect(helpFor("Product name *")).toMatch(/name/);
+    expect(helpFor("Phone (optional)")).toBe(helpFor("Phone"));
+    expect(helpFor("Payment terms · days")).toBe(helpFor("Payment terms"));
+    expect(helpFor("Price per sachet")).toBe(helpFor("Selling price per base unit"));
+    expect(helpFor("Purchase price per vial")).toBe(helpFor("Default purchase price"));
+    expect(helpFor("Price per strip")).toBe(helpFor("Strip price"));
+    expect(helpFor("Capsules per strip")).toBe(helpFor("Base units per strip"));
+    expect(helpFor("Search customers")).toMatch(/narrow/);
+    expect(helpFor("Save")).toBeUndefined();
+  });
+});

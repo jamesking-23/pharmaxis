@@ -9,6 +9,7 @@ import { fetchCached } from "@/lib/cache";
 import { Banner, Button, Card, s } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { colors, fmtDate, fmtDateTime } from "@/lib/theme";
+import { LabelText } from "@/components/info";
 
 type Period = "today" | "yesterday" | "7d" | "30d" | "month";
 const PERIODS: { key: Period; label: string }[] = [
@@ -25,7 +26,7 @@ function range(p: Period, today: string): [string, string] {
 const n = (v: unknown) => Number(v ?? 0);
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <Card style={{ gap: 8 }}><Text style={[s.sectionTitle, { fontSize: 16 }]}>{title}</Text>{children}</Card>;
+  return <Card style={{ gap: 8 }}><LabelText style={[s.sectionTitle, { fontSize: 16 }]}>{title}</LabelText>{children}</Card>;
 }
 function Line({ left, right, sub, tone }: { left: string; right: string; sub?: string; tone?: string }) {
   return (
@@ -79,9 +80,9 @@ export default function Reports() {
             <Text style={{ color: colors.onAccentSoft }}>{n(r.sales.count)} sales · average {m(r.sales.average)}{r.profit ? ` · profit ${m(r.profit.gross_profit)} (${n(r.profit.margin_pct)}%)` : ""}</Text>
           </View>
           <Section title="At a glance">{reportHighlights(r).map((h, i) => <View key={i} style={{ flexDirection: "row", gap: 8 }}><Text style={{ color: colors.accent }}>•</Text><Text style={{ flex: 1, color: colors.fg, lineHeight: 20 }}>{h}</Text></View>)}</Section>
-          <Section title="Top products">{r.top_products.length ? r.top_products.map((p, i) => <Line key={p.product_id} left={`${i + 1}. ${p.name}`} sub={`${n(p.qty)} ${p.unit} · ${n(p.sales)} sales${p.profit != null ? ` · profit ${m(p.profit)}` : ""}`} right={m(p.revenue)} />) : <Text style={s.small}>No sales in this period.</Text>}</Section>
-          <Section title="Payments">{r.payments.length ? r.payments.map((p) => <Line key={p.name} left={p.name} sub={`${n(p.count)} payments`} right={m(p.amount)} />) : <Text style={s.small}>No payments.</Text>}</Section>
-          <Section title="Staff">{r.staff.map((st, i) => <Line key={i} left={st.name ?? "—"} sub={`${n(st.sales)} sales · discounts ${m(st.discounts)}${n(st.price_overrides) ? ` · ${n(st.price_overrides)} price changes` : ""}${n(st.refunds) ? ` · ${n(st.refunds)} refunds` : ""}`} right={m(st.total)} />)}{!r.staff.length ? <Text style={s.small}>No sales.</Text> : null}</Section>
+          <Section title="Top products">{r.top_products.length ? r.top_products.map((p, i) => <Line key={p.product_id} left={`${i + 1}. ${p.name}`} sub={`${n(p.qty)} ${p.unit} · ${n(p.sales)} sales${p.profit != null ? ` · profit ${m(p.profit)}` : ""}`} right={m(p.revenue)} />) : <LabelText style={s.small}>No sales in this period.</LabelText>}</Section>
+          <Section title="Payments">{r.payments.length ? r.payments.map((p) => <Line key={p.name} left={p.name} sub={`${n(p.count)} payments`} right={m(p.amount)} />) : <LabelText style={s.small}>No payments.</LabelText>}</Section>
+          <Section title="Staff">{r.staff.map((st, i) => <Line key={i} left={st.name ?? "—"} sub={`${n(st.sales)} sales · discounts ${m(st.discounts)}${n(st.price_overrides) ? ` · ${n(st.price_overrides)} price changes` : ""}${n(st.refunds) ? ` · ${n(st.refunds)} refunds` : ""}`} right={m(st.total)} />)}{!r.staff.length ? <LabelText style={s.small}>No sales.</LabelText> : null}</Section>
           <Section title="Cash tills">
             <Line left="Variance on closed tills" right={m(r.cash.total_variance)} tone={n(r.cash.total_variance) ? colors.danger : undefined} />
             <Line left="Tills open now" right={String(n(r.cash.open_now))} />

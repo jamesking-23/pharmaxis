@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/session";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -7,7 +8,7 @@ import { saveSupplier } from "../../../actions";
 
 export const metadata = { title: "Edit supplier" };
 export default async function EditSupplierPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   await requirePermission("suppliers.manage");
   const { data } = await (await getServerSupabase()).from("suppliers").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();

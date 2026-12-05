@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/session";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -10,7 +11,7 @@ import { CountSheet } from "./count-sheet";
 export const metadata = { title: "Stocktake" };
 
 export default async function StocktakePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const ctx = await requirePermission("inventory.view");
   const supabase = await getServerSupabase();
   const { data: s } = await supabase

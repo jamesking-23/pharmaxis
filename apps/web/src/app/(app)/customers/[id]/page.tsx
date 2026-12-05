@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import { Pencil, Plus } from "lucide-react";
 import { requirePermission } from "@/lib/session";
@@ -15,7 +16,7 @@ import { CustomerPaymentButton } from "./payment";
 export const metadata = { title: "Customer" };
 
 export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const { tab = "purchases" } = await searchParams;
   const ctx = await requirePermission("customers.view");
   const supabase = await getServerSupabase();

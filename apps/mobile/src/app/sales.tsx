@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Card, Empty, Pill, s } from "@/components/ui";
 import { colors, spacing, fmtDateTime } from "@/lib/theme";
+import { LabelText } from "@/components/info";
 
 type Sale = { id: string; sale_number: string; sold_at: string; total: number; refunded_total: number; status: string; customer_id: string | null; customers: { full_name: string } | null; payments: { method_kind: string; amount: number; status: string }[] };
 
@@ -28,7 +29,7 @@ export default function SalesHistory() {
   }, [org, scope.join(":")]);
   useEffect(() => { void load(); }, [load]);
   return <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 90 }}>
-    <Text style={s.title}>Sales history</Text><Text style={s.small}>{branch?.name ?? "All permitted branches"} · latest 100 transactions</Text>
+    <LabelText style={s.title}>Sales history</LabelText><Text style={s.small}>{branch?.name ?? "All permitted branches"} · latest 100 transactions</Text>
     {error ? <Banner text={error} tone="warning"/> : null}
     <View style={{ flexDirection: "row", justifyContent: "space-between", marginVertical: 10 }}><Text style={s.muted}>{rows.length} transactions</Text>{loading ? <ActivityIndicator color={colors.accent}/> : null}</View>
     <FlatList data={rows} keyExtractor={(item) => item.id} refreshing={loading} onRefresh={() => void load()} contentContainerStyle={{ gap: 8, paddingBottom: 12 }} ListEmptyComponent={<Card><Empty text={loading ? "Loading transactions…" : error ? "Could not load sales. Pull to retry." : "No sales in this branch."}/></Card>} renderItem={({ item }) => <Pressable accessibilityRole="button" onPress={() => router.push(`/sale/${item.id}`)}><Card style={{ paddingVertical: 13 }}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><Text style={{ color: colors.fg, fontWeight: "800", fontSize: 15 }}>{item.sale_number}</Text><Pill tone={tone(item.status)}>{item.status.replace(/_/g, " ")}</Pill></View><Text style={{ color: colors.fg, marginTop: 7 }}>{item.customers?.full_name ?? "Walk-in customer"}</Text><View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 7 }}><Text style={s.small}>{fmtDateTime(item.sold_at)} · {item.payments.map((p) => p.method_kind).filter((v, i, a) => a.indexOf(v) === i).join(" + ") || "Payment"}</Text><Text style={{ color: colors.fg, fontWeight: "700" }}>{formatMoney(item.total, org?.currency_code ?? "UGX")}</Text></View>{item.refunded_total > 0 ? <Text style={{ color: colors.warning, marginTop: 5 }}>Refunded {formatMoney(item.refunded_total, org?.currency_code ?? "UGX")}</Text> : null}</Card></Pressable>}/>

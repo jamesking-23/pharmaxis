@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { addMember, addStock, admin, expectError, isoDate, pool, rpc, rpcRows, saleInput, setupPharmacy, type Pharmacy } from "./helpers";
+import { addMember, addStock, admin, expectError, isoDate, pool, rpc, rpcRows, saleInput, select, setupPharmacy, type Pharmacy } from "./helpers";
 
 let ph: Pharmacy;
 beforeAll(async () => { ph = await setupPharmacy("Packs & Reports"); });
@@ -16,6 +16,16 @@ describe("create_product with packs", () => {
     const units = await admin<{ name: string; factor: number }>("select name, factor from public.product_units where product_id = $1 order by factor", [id]);
     expect(units).toEqual([{ name: "Strip", factor: 10 }, { name: "Box", factor: 100 }]);
     expect((await admin("select 1 from public.product_barcodes where product_id = $1", [id])).length).toBe(2);
+  });
+  it("records the batch number and expiry date given when the product is added, and refuses a past expiry", async () => {
+    const id = await rpc<string>(ph.owner, "create_product", ph.orgId,
+      { name: "Ventolin inhaler", base_unit: "piece", selling_price: 25000, initial_batch_number: "VN-2207", initial_expiry_date: isoDate(400) }, JSON.stringify([]));
+    const [p] = await admin<{ b: string; e: string }>("select initial_batch_number b, initial_expiry_date::text e from public.products where id = $1", [id]);
+    expect(p).toEqual({ b: "VN-2207", e: isoDate(400) });
+    await expectError(rpc(ph.owner, "create_product", ph.orgId, { name: "Old stock", selling_price: 10, initial_expiry_date: isoDate(-3) }, JSON.stringify([])), /expiry_in_past/);
+    const cashier = await addMember(ph, "cashier", ph.branchId);
+    const rows = await select(cashier, "select initial_batch_number, initial_expiry_date from public.products where id = $1", [id]);
+    expect(rows.length).toBe(1);
   });
   it("is all-or-nothing and permission checked", async () => {
     const before = (await admin<{ n: number }>("select count(*)::int n from public.products where org_id = $1", [ph.orgId]))[0]!.n;

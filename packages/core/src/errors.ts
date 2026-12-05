@@ -47,6 +47,7 @@ const MESSAGES: Record<string, string> = {
   map_all_items_to_products_before_verifying: "Link every prescribed item to a product before verifying.",
   cannot_change_own_roles: "You cannot change your own roles.",
   no_products_selected: "Tick at least one active product to change.",
+  expiry_in_past: "The expiry date has already passed. Check the date on the pack.",
   invalid_percentage: "Enter a change between -99% and +1000%.",
 };
 

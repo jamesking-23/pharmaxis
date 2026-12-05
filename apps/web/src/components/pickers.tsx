@@ -11,6 +11,8 @@ export interface PickedProduct {
   base_unit: string;
   selling_price: number;
   requires_expiry: boolean;
+  initial_batch_number?: string | null;
+  initial_expiry_date?: string | null;
   generic_name: string | null;
   strength: string | null;
 }
@@ -31,7 +33,7 @@ export function ProductPicker({ orgId, onPick, placeholder = "Search product or 
     if (!term) return;
     const t = setTimeout(async () => {
       const sb = getBrowserSupabase();
-      const cols = "id, sku, name, base_unit, selling_price, requires_expiry, generic_name, strength";
+      const cols = "id, sku, name, base_unit, selling_price, requires_expiry, generic_name, strength, initial_batch_number, initial_expiry_date";
       const [byText, byBarcode] = await Promise.all([
         sb.from("products").select(cols).eq("org_id", orgId).eq("status", "active").or(`name.ilike.%${term}%,sku.ilike.%${term}%,generic_name.ilike.%${term}%`).order("name").limit(12),
         sb.from("product_barcodes").select(`products(${cols})`).eq("org_id", orgId).eq("barcode", q.trim()).limit(1),

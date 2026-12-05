@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, Inbox, Lock } from "lucide-react";
+import Link from "next/link";
+import { parseDbError, PERMISSIONS, type Permission } from "@pharmaxis/core";
 import { cn } from "./cn";
 
-export function EmptyState({ title, description, action, icon, className }: { title: string; description?: ReactNode; action?: ReactNode; icon?: ReactNode; className?: string }) {
+export function EmptyState({ title, description, action, icon, className, heading: H = "h3" }: { title: string; description?: ReactNode; action?: ReactNode; icon?: ReactNode; className?: string; heading?: "h1" | "h3" }) {
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
       <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-gold-50 text-gold-700 ring-1 ring-gold-300/70 ring-offset-4 ring-offset-white">{icon ?? <Inbox className="size-5" aria-hidden />}</div>
-      <h3 className="display text-xl text-ink">{title}</h3>
+      <H className="display text-xl text-ink">{title}</H>
       {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -19,7 +21,7 @@ export function ErrorState({ title = "Something went wrong", message, action }: 
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger-600" aria-hidden />
       <div>
         <p className="text-sm font-semibold text-danger-700">{title}</p>
-        {message && <p className="mt-0.5 text-sm text-danger-700/90">{message}</p>}
+        {message && <p className="mt-0.5 text-sm text-danger-700/90">{parseDbError(message).message}</p>}
         {action && <div className="mt-3">{action}</div>}
       </div>
     </div>
@@ -47,9 +49,11 @@ export function Notice({ tone = "info", title, children, icon }: { tone?: "info"
 export function AccessDenied({ permission }: { permission?: string }) {
   return (
     <EmptyState
+      heading="h1"
       icon={<Lock className="size-5" aria-hidden />}
       title="You don't have access to this area"
-      description={permission ? `This requires the “${permission}” permission. Ask an administrator if you need it.` : "Ask an administrator if you need access."}
+      description={permission ? `Your role does not allow: ${PERMISSIONS[permission as Permission]?.label.toLowerCase() ?? permission}. Ask the owner or an administrator if you need it.` : "Ask the owner or an administrator if you need access."}
+      action={<Link href="/dashboard" className="text-sm font-semibold text-brand-700 underline">Back to the dashboard</Link>}
     />
   );
 }

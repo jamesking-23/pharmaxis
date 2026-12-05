@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requirePermission } from "@/lib/session";
@@ -13,7 +14,7 @@ import { BatchActions } from "./batch-actions";
 export const metadata = { title: "Batch" };
 
 export default async function BatchPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const ctx = await requirePermission("inventory.view");
   const supabase = await getServerSupabase();
   const [{ data: b }, { data: cost }, { data: moves }] = await Promise.all([

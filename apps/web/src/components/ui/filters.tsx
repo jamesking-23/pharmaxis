@@ -4,6 +4,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { cn } from "./cn";
+import { AutoInfo } from "./info-tip";
 
 /** Updates URL search params (server pages re-render with the new filters). */
 export function useParamUpdater() {
@@ -36,6 +37,7 @@ export function SearchFilter({ placeholder = "Search…", param = "q", className
     <div className={cn("relative w-full sm:w-72", className)}>
       <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden />
       <input className="input pl-8" placeholder={placeholder} value={value} onChange={(e) => setValue(e.target.value)} aria-label={placeholder} />
+      <span className="absolute -right-4 top-0"><AutoInfo label="Filter: Search" /></span>
     </div>
   );
 }
@@ -44,6 +46,7 @@ export function SelectFilter({ param, options, label, allLabel = "All" }: { para
   const params = useSearchParams();
   const update = useParamUpdater();
   return (
+    <span className="inline-flex items-start">
     <select className="input w-auto min-w-36" aria-label={label} value={params.get(param) ?? ""} onChange={(e) => update({ [param]: e.target.value || null })}>
       <option value="">{allLabel}</option>
       {options.map((o) => (
@@ -52,6 +55,8 @@ export function SelectFilter({ param, options, label, allLabel = "All" }: { para
         </option>
       ))}
     </select>
+    <AutoInfo label={`Filter: ${label}`} />
+    </span>
   );
 }
 
@@ -85,6 +90,7 @@ export function DateRangeFilter({ from, to }: { from: string; to: string }) {
       <DateInput className="w-40" value={from} max={to} onChange={(e) => update({ from: e.target.value })} aria-label="From date" />
       <span className="text-muted">–</span>
       <DateInput className="w-40" value={to} min={from} onChange={(e) => update({ to: e.target.value })} aria-label="To date" />
+      <AutoInfo label="Filter: Period" />
     </div>
   );
 }

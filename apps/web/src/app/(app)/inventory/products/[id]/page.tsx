@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { expiryState } from "@pharmaxis/core";
@@ -22,7 +23,7 @@ const MOVEMENT_LABEL: Record<string, string> = {
 };
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const { tab = "overview" } = await searchParams;
   const ctx = await requirePermission("inventory.view");
   const supabase = await getServerSupabase();
@@ -33,7 +34,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
 
   const { data: p } = await supabase
     .from("products")
-    .select("id, sku, name, generic_name, kind, active_ingredients, strength, dosage_form, base_unit, pack_size_description, prescription_class, requires_expiry, selling_price, reorder_level, reorder_quantity, status, notes, created_at, product_categories(name), product_brands(name), tax_rates(name, rate_pct)")
+    .select("id, sku, name, generic_name, kind, active_ingredients, strength, dosage_form, base_unit, pack_size_description, prescription_class, requires_expiry, selling_price, reorder_level, reorder_quantity, initial_batch_number, initial_expiry_date, status, notes, created_at, product_categories(name), product_brands(name), tax_rates(name, rate_pct)")
     .eq("id", id)
     .maybeSingle();
   if (!p) notFound();
@@ -110,6 +111,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                   { label: "Tax", value: p.tax_rates ? `${(p.tax_rates as { name: string; rate_pct: number }).name} (${(p.tax_rates as { rate_pct: number }).rate_pct}%)` : "None" },
                   { label: "Reorder level / qty", value: `${formatNumber(p.reorder_level)} / ${formatNumber(p.reorder_quantity)}` },
                   { label: "Expiry required", value: p.requires_expiry ? "Yes" : "No" },
+                  { label: "Batch number", value: p.initial_batch_number },
+                  { label: "Expiry date", value: p.initial_expiry_date ? fmtDate(p.initial_expiry_date) : null },
                   { label: "Created", value: fmtDate(p.created_at, ctx.org.timezone) },
                 ]}
               />

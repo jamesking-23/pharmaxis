@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound, redirect } from "next/navigation";
 import { requirePermission } from "@/lib/session";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -7,7 +8,7 @@ import { PurchaseOrderForm } from "../../po-form";
 export const metadata = { title: "Edit purchase order" };
 
 export default async function EditPoPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const ctx = await requirePermission("purchasing.create_po");
   const supabase = await getServerSupabase();
   const [{ data: po }, { data: suppliers }] = await Promise.all([

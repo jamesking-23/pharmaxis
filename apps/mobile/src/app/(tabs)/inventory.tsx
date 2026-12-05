@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { packBreakdown, type PackUnit } from "@pharmaxis/core";
 import { Icon } from "@/components/icons";
@@ -9,6 +9,7 @@ import { fetchCached } from "@/lib/cache";
 import { Banner, Card, Empty, Pill, s } from "@/components/ui";
 import { Dropdown } from "@/components/pickers";
 import { colors, spacing, fmtDate, fmtDateTime } from "@/lib/theme";
+import { Input } from "@/components/info";
 
 type Row = { packs?: PackUnit[]; product_id: string; branch_id: string; name: string; sku: string; generic_name: string | null; base_unit: string; qty_sellable: number; qty_restricted: number; reorder_level: number; next_expiry: string | null; expired: boolean; expiring: boolean };
 type Filter = "All" | "Low stock" | "Out of stock" | "Expiring" | "Expired";
@@ -71,7 +72,7 @@ export default function Inventory() {
   return (
     <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 102 }}>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <TextInput style={[s.input, { flex: 1, minWidth: 0, height: 42, borderRadius: 24, paddingHorizontal: 14 }]} placeholder="Search products" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search inventory" returnKeyType="search" />
+        <Input style={[s.input, { flex: 1, minWidth: 0, height: 42, borderRadius: 24, paddingHorizontal: 14 }]} placeholder="Search products" placeholderTextColor={colors.muted} value={q} onChangeText={setQ} accessibilityLabel="Search inventory" returnKeyType="search" />
         {canAnywhere("products.manage") ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Price variations" onPress={() => router.push("/price-variations")}
             style={{ height: 42, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1, borderColor: colors.outline, backgroundColor: colors.white, flexDirection: "row", alignItems: "center", gap: 6 }}>

@@ -10,6 +10,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { useAttention } from "@/lib/attention";
 import { colors, spacing, fmtDateTime } from "@/lib/theme";
 import { tap } from "@/lib/feedback";
+import { LabelText } from "@/components/info";
 
 interface Day { day: string; sales: number; transactions: number }
 interface Summary {
@@ -120,7 +121,7 @@ export default function Home() {
           {kpis.map((k) => <View key={k.label} style={{ width: "48.4%", backgroundColor: colors.surface2, borderRadius: 18, padding: 14, gap: 8 }}>
             <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" }}><Icon name={k.icon} color={k.tone ?? colors.accent} size={18} /></View>
             <Text style={{ color: k.tone ?? colors.fg, fontSize: 22, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{k.value}</Text>
-            <Text style={{ color: colors.muted, fontSize: 12.5 }}>{k.label}</Text>
+            <LabelText style={{ color: colors.muted, fontSize: 12.5 }}>{k.label}</LabelText>
           </View>)}
         </View>
 

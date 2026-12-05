@@ -9,6 +9,7 @@ import { SelectFilter, FilterBar } from "@/components/ui/filters";
 import { EmptyState } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { applyPriceVariation } from "./actions";
+import { AutoInfo } from "@/components/ui/info-tip";
 
 interface Row { id: string; sku: string; name: string; base_unit: string; selling_price: number; units: { name: string; selling_price: number }[] }
 
@@ -70,7 +71,7 @@ export function PriceVariations({ products, categories, categoryId, currency }: 
       {editing && (
         <div className="flex flex-wrap items-end gap-3 border-b border-line bg-brand-50/60 px-5 py-4">
           <div>
-            <span className="mb-1.5 block text-sm font-medium text-ink">Change</span>
+            <span className="mb-1.5 flex items-start text-sm font-medium text-ink">Change<AutoInfo label="Change" /></span>
             <div role="radiogroup" aria-label="Increase or decrease" className="inline-flex rounded-lg border border-line bg-white p-0.5">
               {([["up", "Increase", TrendingUp], ["down", "Decrease", TrendingDown]] as const).map(([k, label, Icon]) => (
                 <button key={k} type="button" role="radio" aria-checked={direction === k} onClick={() => setDirection(k)}
@@ -81,7 +82,7 @@ export function PriceVariations({ products, categories, categoryId, currency }: 
             </div>
           </div>
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-ink">By (%)</span>
+            <span className="mb-1.5 flex items-start text-sm font-medium text-ink">By (%)<AutoInfo label="Percentage" /></span>
             <input className="input w-32" type="number" min="0" step="any" inputMode="decimal" placeholder="e.g. 10" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Percentage" autoFocus />
           </label>
           <p className="min-w-48 flex-1 pb-2 text-sm text-ink-2">

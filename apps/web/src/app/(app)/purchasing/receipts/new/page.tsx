@@ -17,13 +17,14 @@ export default async function NewReceiptPage({ searchParams }: { searchParams: P
   let initialLines: ReceiptLineState[] = [];
   let po: { id: string; po_number: string; supplier_id: string; branch_id: string; status: string } | null = null;
   if (poId) {
-    const { data } = await supabase.from("purchase_orders").select("id, po_number, supplier_id, branch_id, status, purchase_order_lines(id, product_id, qty_ordered, qty_received, unit_cost_estimate, products(name, sku, base_unit, requires_expiry))").eq("id", poId).maybeSingle();
+    const { data } = await supabase.from("purchase_orders").select("id, po_number, supplier_id, branch_id, status, purchase_order_lines(id, product_id, qty_ordered, qty_received, unit_cost_estimate, products(name, sku, base_unit, requires_expiry, initial_batch_number, initial_expiry_date))").eq("id", poId).maybeSingle();
     if (data) {
       po = data;
-      type L = { id: string; product_id: string; qty_ordered: number; qty_received: number; unit_cost_estimate: number; products: { name: string; sku: string; base_unit: string; requires_expiry: boolean } };
+      type L = { id: string; product_id: string; qty_ordered: number; qty_received: number; unit_cost_estimate: number; products: { name: string; sku: string; base_unit: string; requires_expiry: boolean; initial_batch_number: string | null; initial_expiry_date: string | null } };
       initialLines = (data.purchase_order_lines as unknown as L[]).filter((l) => l.qty_received < l.qty_ordered).map((l) => ({
         key: l.id, po_line_id: l.id, product_id: l.product_id, name: l.products.name, sku: l.products.sku, unit: l.products.base_unit, requires_expiry: l.products.requires_expiry,
-        batch_number: "", expiry_date: null, qty_received: l.qty_ordered - l.qty_received, qty_free: 0, unit_cost: Number(l.unit_cost_estimate), ordered: l.qty_ordered - l.qty_received,
+        // Pre-filled from the batch and expiry recorded on the product (still editable).
+        batch_number: l.products.initial_batch_number ?? "", expiry_date: l.products.initial_expiry_date && l.products.initial_expiry_date > t ? l.products.initial_expiry_date : null, qty_received: l.qty_ordered - l.qty_received, qty_free: 0, unit_cost: Number(l.unit_cost_estimate), ordered: l.qty_ordered - l.qty_received,
       }));
     }
   }

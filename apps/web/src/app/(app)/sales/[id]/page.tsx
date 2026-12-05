@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requirePermission } from "@/lib/session";
@@ -13,7 +14,7 @@ import { RefundButton } from "./refund";
 export const metadata = { title: "Sale" };
 
 export default async function SalePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const ctx = await requirePermission("sales.view");
   const supabase = await getServerSupabase();
   const { data: s } = await supabase

@@ -1,3 +1,4 @@
+import { recordId } from "@/lib/query";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Pencil, PackageCheck, Printer } from "lucide-react";
@@ -15,7 +16,7 @@ import { PoActions } from "./po-actions";
 export const metadata = { title: "Purchase order" };
 
 export default async function PoPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = await recordId(params);
   const ctx = await requirePermission("purchasing.view");
   const supabase = await getServerSupabase();
   const [{ data: po }, { data: grns }] = await Promise.all([

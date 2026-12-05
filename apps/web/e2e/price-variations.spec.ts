@@ -39,14 +39,75 @@ test("price variations: edit for all, untick one product, apply an increase", as
   await page.getByRole("button", { name: "Edit for all" }).click();
   await expect(page.getByRole("checkbox", { name: `Untick ${tag} One` })).toBeChecked();
   await page.getByRole("checkbox", { name: `Untick ${tag} Two` }).uncheck();
-  await page.getByLabel("Percentage").fill("10");
+  await page.getByLabel("Percentage", { exact: true }).fill("10");
   await expect(page.getByText("UGX 1,100")).toBeVisible();
   page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Apply to 1 product" }).click();
   await expect(page.getByText("1 product repriced")).toBeVisible();
   const rows = await db<{ name: string; selling_price: string }>("select name, selling_price from public.products where sku like $1 order by name", [`${tag}-%`]);
   expect(rows.map((r) => [r.name, Number(r.selling_price)])).toEqual([[`${tag} One`, 1100], [`${tag} Two`, 2000]]);
-  await expect(page.getByText("+10% on 1 product")).toBeVisible();
+  await expect(page.getByText("+10% on 1 product").first()).toBeVisible();
   await expectHealthy(page);
   expect(errors).toEqual([]);
+});
+
+test("add product matches the Android app: how it is sold, packs, batch and expiry", async ({ page }) => {
+  const errors = collectErrors(page);
+  await login(page, OWNER);
+  await page.goto("/inventory/products/new");
+  const name = `E2E Amoxil ${Date.now()}`;
+  await page.fill("#name", name);
+  await expect(page.getByRole("radio", { name: "Tablets" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: "Capsules" }).click();
+  await page.fill("#per_strip", "10");
+  await page.fill("#strips_per_box", "10");
+  await expect(page.getByText("1 Box = 10 Strips = 100 capsules")).toBeVisible();
+  await page.fill("#selling_price", "300");
+  await expect(page.locator("#strip_price")).toHaveAttribute("placeholder", "3000");
+  await page.fill("#box_price", "27000");
+  await page.fill("#initial_batch_number", "AMX-77");
+  await page.locator("input[name=initial_expiry_date]").fill("2029-03-31");
+  await expect(page.getByText("31/03/2029")).toBeVisible();
+  await page.click("button:has-text('Create product')");
+  await page.waitForURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("AMX-77")).toBeVisible();
+  const [p] = await db<{ id: string; base_unit: string; dosage_form: string; b: string; e: string }>("select id, base_unit, dosage_form, initial_batch_number b, initial_expiry_date::text e from public.products where name = $1", [name]);
+  expect([p!.base_unit, p!.dosage_form, p!.b, p!.e]).toEqual(["capsule", "Capsule", "AMX-77", "2029-03-31"]);
+  const units = await db<{ name: string; factor: number; selling_price: string }>("select name, factor, selling_price from public.product_units where product_id = $1 order by factor", [p!.id]);
+  expect(units.map((u) => [u.name, u.factor, Number(u.selling_price)])).toEqual([["Strip", 10, 3000], ["Box", 100, 27000]]);
+  expect(errors).toEqual([]);
+});
+
+test("a bottle has no strips or boxes; a device needs no expiry", async ({ page }) => {
+  await login(page, OWNER);
+  await page.goto("/inventory/products/new");
+  await page.getByRole("radio", { name: "Bottle" }).click();
+  await expect(page.locator("#per_strip")).toHaveCount(0);
+  await expect(page.getByRole("spinbutton", { name: /^Price per bottle/ })).toBeVisible();
+  await page.getByRole("radio", { name: "Piece / device" }).click();
+  await expect(page.getByRole("checkbox", { name: /Batches require an expiry date/ })).not.toBeChecked();
+  const name = `E2E Thermometer ${Date.now()}`;
+  await page.fill("#name", name);
+  await page.fill("#selling_price", "15000");
+  await page.click("button:has-text('Create product')");
+  await page.waitForURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
+  const [p] = await db<{ base_unit: string; requires_expiry: boolean; n: number }>("select base_unit, requires_expiry, (select count(*)::int from public.product_units u where u.product_id = p.id) n from public.products p where name = $1", [name]);
+  expect(p).toEqual({ base_unit: "piece", requires_expiry: false, n: 0 });
+});
+
+test("info icons explain inputs on hover and on click", async ({ page }) => {
+  await login(page, OWNER);
+  await page.goto("/inventory/products/new");
+  const tip = page.getByRole("button", { name: "What is expiry date?" });
+  await tip.hover();
+  await expect(page.getByRole("tooltip")).toContainText("must not be sold");
+  await page.mouse.move(0, 0);
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await page.getByRole("button", { name: "What is batch number?" }).click();
+  await expect(page.getByRole("tooltip")).toContainText("recall");
+  await page.mouse.move(0, 0);
+  await expect(page.getByRole("tooltip")).toContainText("recall"); // clicked tips stay open
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  expect(await page.locator("[data-info-tip]").count()).toBeGreaterThan(15);
 });

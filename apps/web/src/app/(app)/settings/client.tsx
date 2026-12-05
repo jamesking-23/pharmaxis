@@ -9,6 +9,7 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { addTaxRate, saveBusiness, saveOperations, setTaxRateStatus, updatePaymentMethod } from "./actions";
+import { AutoInfo } from "@/components/ui/info-tip";
 
 export function BusinessForm({ org }: { org: { name: string; legal_name: string | null; registration_number: string | null; tax_identification_number: string | null; phone: string | null; email: string | null; address: string | null; timezone: string } }) {
   return (
@@ -75,7 +76,7 @@ export function PaymentMethods({ methods, creditEnabled }: { methods: { id: stri
     <Card>
       <CardHeader title="Payment methods" description="All methods are recorded manually by staff. No payment provider is connected, so payments are never marked as provider-verified." />
       <table className="table-base">
-        <thead><tr><th>Method</th><th>Type</th><th>Reference required</th><th>Status</th><th /></tr></thead>
+        <thead><tr><th>Method</th><th>Type</th><th><span className="inline-flex items-start">Reference required<AutoInfo label="Reference required" /></span></th><th>Status</th><th /></tr></thead>
         <tbody>
           {methods.map((m) => (
             <tr key={m.id}>

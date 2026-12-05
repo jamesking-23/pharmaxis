@@ -38,6 +38,7 @@ import { getMeta, setMeta, type Cart, type CartLine, type HeldCart, type LocalBa
 import { applyLocalAllocations, isNetworkError, nextReceiptSeq, pendingSoldByBatch } from "@/pos/engine";
 import { usePosEngine } from "./use-pos-engine";
 import { CustomerPicker, HeldDrawer, PaymentModal, ReceiptModal, RxPicker, SessionControls, SyncDrawer, CameraScanner, type PaymentDraft } from "./pos-ui";
+import { AutoInfo } from "@/components/ui/info-tip";
 
 export interface PosContext {
   org: { id: string; name: string; currency: string; timezone: string };
@@ -196,13 +197,24 @@ export function PosApp({ context }: { context: PosContext }) {
 
   // ------------------------------------------------------------ search
   const [resultsFor, setResultsFor] = useState("");
+  // Products that can be sold right now come before out-of-stock ones (read through a ref so
+  // adding to the cart does not re-run the search and reset the keyboard selection).
+  const availableRef = useRef(available);
+  useEffect(() => {
+    availableRef.current = available;
+  }, [available]);
+  const stockLoaded = batches.size > 0;
   const runSearch = useCallback(
     async (raw: string): Promise<LocalProduct[]> => {
       const term = raw.trim().toLowerCase();
-      if (!term) return db.products.orderBy("name").limit(40).toArray();
+      const inStock = (p: LocalProduct) => Number(availableRef.current(p.id) <= 0);
+      if (!term) {
+        const all = await db.products.orderBy("name").limit(1000).toArray();
+        return all.sort((a, b) => inStock(a) - inStock(b)).slice(0, 40); // stable: A–Z within each group
+      }
       const words = term.split(/\s+/);
       const matches = await db.products.filter((p) => words.every((w) => p.search.includes(w))).limit(60).toArray();
-      matches.sort((a, b) => Number(!a.name.toLowerCase().startsWith(term)) - Number(!b.name.toLowerCase().startsWith(term)) || a.name.localeCompare(b.name));
+      matches.sort((a, b) => Number(!a.name.toLowerCase().startsWith(term)) - Number(!b.name.toLowerCase().startsWith(term)) || inStock(a) - inStock(b) || a.name.localeCompare(b.name));
       return matches;
     },
     [db],
@@ -218,7 +230,7 @@ export function PosApp({ context }: { context: PosContext }) {
     return () => {
       alive = false;
     };
-  }, [query, runSearch, engine.version]);
+  }, [query, runSearch, engine.version, stockLoaded]);
 
   // ------------------------------------------------------------ cart operations
   const addProduct = useCallback(
@@ -419,6 +431,7 @@ export function PosApp({ context }: { context: PosContext }) {
 
   return (
     <div className="flex h-dvh flex-col bg-cloud">
+      <h1 className="sr-only">Point of Sale</h1>
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-gold-500/25 bg-forest-900 bg-[radial-gradient(60%_140%_at_0%_0%,#145040,transparent_70%)] px-4 text-ivory">
         <Link href="/dashboard" className="flex items-center gap-2 rounded px-1.5 py-1 text-ivory/80 transition-colors hover:bg-white/10 hover:text-ivory" title="Back to PharmAxis">
           <ArrowLeft className="size-4" />
@@ -491,6 +504,7 @@ export function PosApp({ context }: { context: PosContext }) {
               className="h-13 w-full rounded-xl border border-line-strong bg-white pl-11 pr-28 text-base shadow-card transition-[border-color,box-shadow] placeholder:text-faint focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15"
               aria-label="Search products or scan a barcode"
             />
+            <span className="absolute right-24 top-1/2 -translate-y-1/2"><AutoInfo label="Search products or scan a barcode" /></span>
             {"BarcodeDetector" in (typeof window !== "undefined" ? window : {}) && (
               <button onClick={() => setModal("scan")} className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-50">
                 <Camera className="size-4" /> Camera
@@ -665,20 +679,22 @@ function CartRow({ line, totals, currency, perms, maxDiscountPct, onChange, onRe
           <input className="w-12 border-x border-line-strong py-1 text-center text-sm tabular focus:outline-none" value={line.quantity} inputMode="numeric" onChange={(e) => { const v = Math.floor(Number(e.target.value)); if (v > 0) onChange({ quantity: v }); }} aria-label="Quantity" />
           <button className="px-2 py-1.5 text-ink-2 hover:bg-cloud" onClick={() => onChange({ quantity: line.quantity + 1 })} aria-label="Increase quantity"><Plus className="size-3.5" /></button>
         </div>
-        <span className="text-xs text-muted">{line.unit_name}{line.factor > 1 ? ` (${line.factor * line.quantity} units)` : ""}</span>
+        <span className="flex items-start text-xs text-muted">{line.unit_name}{line.factor > 1 ? ` (${line.factor * line.quantity} units)` : ""}<AutoInfo label="Quantity" /></span>
         <button className="ml-auto rounded p-1.5 text-faint hover:bg-danger-50 hover:text-danger-700" onClick={onRemove} aria-label={`Remove ${line.name}`}><Trash2 className="size-4" /></button>
       </div>
       {edit && (perms.discount || perms.overridePrice) && (
         <div className="mt-2 grid grid-cols-2 gap-2 rounded-md bg-cloud p-2">
           {perms.overridePrice && (
-            <label className="text-2xs text-muted">Unit price
-              <input type="number" min={0} step="any" className="input mt-0.5 h-8" value={line.unit_price} onChange={(e) => onChange({ unit_price: Math.max(0, Number(e.target.value)) })} />
-            </label>
+            <div className="text-2xs text-muted">
+              <span className="flex items-start">Unit price<AutoInfo label="Unit price" /></span>
+              <input type="number" min={0} step="any" className="input mt-0.5 h-8" aria-label="Unit price" value={line.unit_price} onChange={(e) => onChange({ unit_price: Math.max(0, Number(e.target.value)) })} />
+            </div>
           )}
           {perms.discount && (
-            <label className="text-2xs text-muted">Discount (amount){discPct > maxDiscountPct && !perms.isOwner ? <span className="text-danger-700"> over {maxDiscountPct}% limit</span> : null}
-              <input type="number" min={0} step="any" className="input mt-0.5 h-8" value={line.discount_amount} onChange={(e) => onChange({ discount_amount: Math.max(0, Number(e.target.value)) })} />
-            </label>
+            <div className="text-2xs text-muted">
+              <span className="flex flex-wrap items-start">Discount (amount)<AutoInfo label="Discount" />{discPct > maxDiscountPct && !perms.isOwner ? <span className="text-danger-700"> over {maxDiscountPct}% limit</span> : null}</span>
+              <input type="number" min={0} step="any" className="input mt-0.5 h-8" aria-label="Discount amount" value={line.discount_amount} onChange={(e) => onChange({ discount_amount: Math.max(0, Number(e.target.value)) })} />
+            </div>
           )}
         </div>
       )}

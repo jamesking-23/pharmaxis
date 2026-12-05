@@ -1,14 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { collectErrors, expectHealthy, expectNoServerDbErrors, login, OWNER } from "./helpers";
+import { collectErrors, expectHealthy, expectNoServerDbErrors, login, OWNER, ROUTES } from "./helpers";
 
-const ROUTES = [
-  "/dashboard", "/sales", "/cash-sessions", "/inventory", "/inventory?view=low", "/inventory/products", "/inventory/expiry", "/inventory/movements",
-  "/inventory/adjustments", "/inventory/adjustments/new", "/inventory/transfers", "/inventory/transfers/new", "/inventory/stocktakes", "/inventory/conflicts", "/inventory/import",
-  "/inventory/products/new", "/purchasing/orders", "/purchasing/orders/new", "/purchasing/receipts", "/purchasing/receipts/new", "/purchasing/suppliers", "/purchasing/payables",
-  "/customers", "/customers/new", "/prescriptions", "/prescriptions/new", "/finance", "/finance/expenses", "/finance/journal", "/finance/receivables", "/finance/accounts",
-  "/reports", "/compliance", "/compliance?register=prescriptions", "/compliance/inspections", "/compliance/requirements", "/compliance/audit", "/branches", "/staff", "/staff/roles",
-  "/settings", "/settings/devices", "/account",
-];
 
 test("every module page renders for the owner without errors", async ({ page }) => {
   const errors = collectErrors(page);

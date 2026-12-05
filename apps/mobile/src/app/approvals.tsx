@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, Empty, s } from "@/components/ui";
 import { colors } from "@/lib/theme";
+import { LabelText } from "@/components/info";
 
 type Pending = { id: string; kind: "adjustment" | "po"; number: string; detail: string; requested_by: string | null };
 
@@ -42,13 +43,13 @@ export default function Approvals() {
   };
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} colors={[colors.accent]} />}>
-      <Text style={s.small}>Approvals require a connection and are checked on the server. You cannot approve your own request.</Text>
+      <LabelText style={s.small}>Approvals require a connection and are checked on the server. You cannot approve your own request.</LabelText>
       {error ? <Banner text={error} /> : null}
       {pending.length === 0 && !loading ? <Card><Empty text="Nothing waiting for you" /></Card> : pending.map((p) => (
         <Card key={p.id} style={{ gap: 8 }}>
           <Text style={{ fontWeight: "600", color: colors.fg, fontSize: 16 }}>{p.kind === "po" ? "Purchase order" : "Stock adjustment"} {p.number}</Text>
           <Text style={s.small}>{p.detail}</Text>
-          {p.requested_by === session?.user.id ? <Text style={s.small}>Your own request — another approver must decide.</Text> : (
+          {p.requested_by === session?.user.id ? <LabelText style={s.small}>Your own request — another approver must decide.</LabelText> : (
             <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1 }}><Button title="Reject" variant="secondary" onPress={() => decide(p, false)} loading={busy === p.id} /></View>
               <View style={{ flex: 1 }}><Button title="Approve" onPress={() => decide(p, true)} loading={busy === p.id} /></View>
