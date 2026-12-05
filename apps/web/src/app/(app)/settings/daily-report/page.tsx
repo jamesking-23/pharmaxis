@@ -41,9 +41,14 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
       <Card>
         <CardHeader title="End-of-day email report" description="Sales, refunds, payments, gross profit, top products, cash-session variances and items that need attention." />
         <CardBody className="space-y-3">
-          <Notice tone="info" title="Email delivery needs an email provider">
-            Reports are always prepared and can be viewed below. Emailing them requires an email service (for example Resend) to be connected by your PharmAxis administrator; until then each day shows “Not emailed — no email provider”.
-          </Notice>
+          {(() => {
+            // The email key lives on the server, so the last delivery attempt is the only honest signal here.
+            const last = (runs ?? []).find((r) => r.status === "sent" || r.status === "skipped_no_provider" || r.status === "failed");
+            if (last?.status === "sent") return <Notice tone="success" title="Email delivery is working">The last report was emailed on {fmtDate(last.report_date, ctx.org.timezone)}.</Notice>;
+            if (last?.status === "skipped_no_provider") return <Notice tone="warning" title="Email provider not connected">The last report could not be emailed because no email service is connected on the server. Reports are still prepared and can be viewed below.</Notice>;
+            if (last?.status === "failed") return <Notice tone="warning" title="The last email failed">{last.error ?? "The email service refused the message."} It is retried automatically.</Notice>;
+            return <Notice tone="info" title="No report emailed yet">Delivery is confirmed after the first report is sent. Each day&apos;s result appears in the history below.</Notice>;
+          })()}
           <ReportSettingsForm enabled={!!settings?.daily_report_enabled} recipients={(settings?.daily_report_recipients ?? []).join(", ")} delay={settings?.daily_report_delay_minutes ?? 30} />
         </CardBody>
       </Card>
