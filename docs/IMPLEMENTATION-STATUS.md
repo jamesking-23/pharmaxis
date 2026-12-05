@@ -201,3 +201,7 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - Web Edit product: new "Stock" card (each batch's number, expiry, quantity; reason; add more stock counted in units/strips/boxes).
 - Android: new `product/edit` screen (details, prices, pack prices, extra barcode, purchase price, default batch/expiry, and the same stock editing), opened from the product screen's "Edit product and stock" button.
 - Tests: `db-tests/test/edit-product-stock.test.ts`; E2E in `price-variations.spec.ts`.
+
+## Android Add / Edit product match the web form
+- Android Add product now has every web field: product type, product code (SKU, automatic when empty), active ingredients, brand, "Other…" sell form (custom base unit + dosage form), "Batches require an expiry date", reorder quantity, tax rate, notes, and the web's classification wording. Cards follow the web order: Identification → How is it sold / pricing → Stock control → Dispensing controls → Batch and expiry → Stock being added.
+- Android Edit product has the same fields.

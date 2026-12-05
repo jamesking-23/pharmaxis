@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
@@ -10,7 +10,21 @@ import { colors } from "@/lib/theme";
 import { Input, LabelText } from "@/components/info";
 import { success, failure } from "@/lib/feedback";
 
-const RX = [{ v: "none", l: "Over the counter" }, { v: "pharmacy_only", l: "Pharmacy only" }, { v: "prescription_only", l: "Prescription" }, { v: "controlled", l: "Controlled" }] as const;
+const RX = [
+  { v: "none", l: "Unrestricted (general sale)" },
+  { v: "pharmacy_only", l: "Pharmacy only" },
+  { v: "prescription_only", l: "Prescription only (verified prescription)" },
+  { v: "controlled", l: "Controlled (verified prescription)" },
+] as const;
+const KINDS = [
+  { value: "medicine", label: "Medicine" },
+  { value: "medical_device", label: "Medical device" },
+  { value: "supplement", label: "Supplement" },
+  { value: "cosmetic", label: "Cosmetic / personal care" },
+  { value: "consumable", label: "Consumable" },
+  { value: "other", label: "Other" },
+] as const;
+type Kind = (typeof KINDS)[number]["value"];
 type Rx = (typeof RX)[number]["v"];
 type Unit = { id: string; name: string; factor: number; selling_price: number | null };
 type BatchRow = { id: string; branch_id: string; batch_number: string; expiry_date: string | null; qty_on_hand: number; num: string; exp: string; qty: string };
@@ -47,6 +61,15 @@ export default function EditProduct() {
   const [category, setCategory] = useState("");
   const [categories, setCategories] = useState<{ value: string; label: string }[]>([{ value: "", label: "Uncategorised" }]);
   const [rx, setRx] = useState<Rx>("none");
+  const [kind, setKind] = useState<Kind>("medicine");
+  const [ingredients, setIngredients] = useState("");
+  const [dosageForm, setDosageForm] = useState("");
+  const [brand, setBrand] = useState("");
+  const [brands, setBrands] = useState<{ value: string; label: string }[]>([{ value: "", label: "—" }]);
+  const [taxRate, setTaxRate] = useState("");
+  const [taxRates, setTaxRates] = useState<{ value: string; label: string }[]>([{ value: "", label: "No tax" }]);
+  const [reorderQty, setReorderQty] = useState("");
+  const [notes, setNotes] = useState("");
   const [price, setPrice] = useState("");
   const [purchase, setPurchase] = useState("");
   const [reorder, setReorder] = useState("");
@@ -69,14 +92,16 @@ export default function EditProduct() {
     if (!org || !id) return;
     setLoading(true); setError(null);
     const editable = branches.filter((b) => can("inventory.adjust", b.id) || can("inventory.manage_batches", b.id)).map((b) => b.id);
-    const [p, cost, u, b, cats] = await Promise.all([
-      supabase.from("products").select("sku, name, generic_name, strength, base_unit, prescription_class, selling_price, reorder_level, category_id, requires_expiry, initial_batch_number, initial_expiry_date").eq("org_id", org.id).eq("id", id).maybeSingle(),
+    const [p, cost, u, b, cats, br, tx] = await Promise.all([
+      supabase.from("products").select("sku, name, generic_name, strength, base_unit, prescription_class, selling_price, reorder_level, category_id, requires_expiry, initial_batch_number, initial_expiry_date, kind, active_ingredients, dosage_form, brand_id, tax_rate_id, reorder_quantity, notes").eq("org_id", org.id).eq("id", id).maybeSingle(),
       supabase.from("v_product_costs").select("default_purchase_price").eq("product_id", id).maybeSingle(),
       supabase.from("product_units").select("id, name, factor, selling_price").eq("product_id", id).gt("factor", 1).order("factor"),
       editable.length
         ? supabase.from("batches").select("id, branch_id, batch_number, expiry_date, qty_on_hand").eq("product_id", id).in("branch_id", editable).gt("qty_on_hand", 0).neq("status", "disposed").order("expiry_date", { ascending: true, nullsFirst: false }).order("received_at")
         : Promise.resolve({ data: [], error: null }),
       supabase.from("product_categories").select("id, name").eq("org_id", org.id).eq("status", "active").order("name"),
+      supabase.from("product_brands").select("id, name").eq("org_id", org.id).order("name"),
+      supabase.from("tax_rates").select("id, name, rate_pct").eq("org_id", org.id).eq("status", "active"),
     ]);
     setLoading(false);
     const err = p.error ?? u.error ?? b.error;
@@ -84,7 +109,11 @@ export default function EditProduct() {
     const d = p.data;
     setSku(d.sku); setName(d.name); setGeneric(d.generic_name ?? ""); setStrength(d.strength ?? ""); setBaseUnit(d.base_unit);
     setRx(d.prescription_class as Rx); setPrice(String(d.selling_price)); setReorder(String(d.reorder_level ?? 0)); setCategory(d.category_id ?? "");
-    setRequiresExpiry(d.requires_expiry); setBatchDefault(d.initial_batch_number ?? ""); setExpiryDefault(d.initial_expiry_date ?? "");
+    setRequiresExpiry(d.requires_expiry);
+    setKind(d.kind as Kind); setIngredients(d.active_ingredients ?? ""); setDosageForm(d.dosage_form ?? ""); setBrand(d.brand_id ?? ""); setTaxRate(d.tax_rate_id ?? "");
+    setReorderQty(String(d.reorder_quantity ?? 0)); setNotes(d.notes ?? "");
+    if (br.data) setBrands([{ value: "", label: "—" }, ...br.data.map((c) => ({ value: c.id, label: c.name }))]);
+    if (tx.data) setTaxRates([{ value: "", label: "No tax" }, ...tx.data.map((t) => ({ value: t.id, label: `${t.name} (${t.rate_pct}%)` }))]); setBatchDefault(d.initial_batch_number ?? ""); setExpiryDefault(d.initial_expiry_date ?? "");
     setPurchase(cost.data?.default_purchase_price != null ? String(cost.data.default_purchase_price) : "");
     const list = (u.data ?? []) as Unit[];
     setUnits(list); setUnitPrices(Object.fromEntries(list.map((x) => [x.id, x.selling_price != null ? String(x.selling_price) : ""])));
@@ -130,7 +159,9 @@ export default function EditProduct() {
     setBusy(true);
     const { error: e1 } = await supabase.from("products").update({
       sku: sku.trim(), name: name.trim(), generic_name: generic.trim() || null, strength: strength.trim() || null, category_id: category || null,
-      prescription_class: rx, selling_price: sp, reorder_level: num(reorder) ?? 0,
+      prescription_class: rx, selling_price: sp, reorder_level: num(reorder) ?? 0, reorder_quantity: num(reorderQty) ?? 0,
+      kind, active_ingredients: ingredients.trim() || null, dosage_form: dosageForm.trim() || null, brand_id: brand || null, tax_rate_id: taxRate || null,
+      notes: notes.trim() || null, requires_expiry: requiresExpiry,
       initial_batch_number: batchDefault.trim().toUpperCase() || null, initial_expiry_date: expiryDefault || null,
       ...(seeCost ? { default_purchase_price: num(purchase) } : {}),
     }).eq("id", id).eq("org_id", org.id);
@@ -177,7 +208,15 @@ export default function EditProduct() {
             <Field label="Product code"><Input style={[s.input, { fontFamily: "monospace" }]} value={sku} onChangeText={setSku} autoCapitalize="characters" /></Field>
             <Field label="Add a barcode"><Input style={[s.input, { fontFamily: "monospace" }]} value={barcode} onChangeText={setBarcode} keyboardType="number-pad" placeholder="Optional" placeholderTextColor={colors.muted} /></Field>
           </View>
-          <Dropdown label="Category" value={category} options={categories} onChange={setCategory} />
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <View style={{ flex: 1, minWidth: 0 }}><Dropdown label="Product type" value={kind} options={[...KINDS]} onChange={setKind} /></View>
+            <Field label="Dosage form"><Input style={s.input} value={dosageForm} onChangeText={setDosageForm} placeholder="e.g. Tablet" placeholderTextColor={colors.muted} /></Field>
+          </View>
+          <Field label="Active ingredients"><Input style={s.input} value={ingredients} onChangeText={setIngredients} placeholder="e.g. Paracetamol 500mg" placeholderTextColor={colors.muted} /></Field>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <View style={{ flex: 1, minWidth: 0 }}><Dropdown label="Category" value={category} options={categories} onChange={setCategory} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}><Dropdown label="Brand" value={brand} options={brands} onChange={setBrand} /></View>
+          </View>
         </Card>
 
         <Card style={{ gap: 12 }}>
@@ -191,11 +230,25 @@ export default function EditProduct() {
               {units.map((u) => <Field key={u.id} label={`Price per ${u.name.toLowerCase()} (${u.factor})`}><Input style={s.input} value={unitPrices[u.id] ?? ""} onChangeText={(t) => setUnitPrices((m) => ({ ...m, [u.id]: t }))} keyboardType="decimal-pad" placeholder="auto" placeholderTextColor={colors.muted} /></Field>)}
             </View>
           ) : null}
-          <View>
-            <Label>Dispensing</Label>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{RX.map((r) => <Chip key={r.v} on={rx === r.v} label={r.l} onPress={() => setRx(r.v)} />)}</View>
+        </Card>
+
+        <Card style={{ gap: 12 }}>
+          <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>Stock control</LabelText>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Field label={`Reorder level (${unitLabel})`}><Input style={s.input} value={reorder} onChangeText={setReorder} keyboardType="number-pad" /></Field>
+            <Field label="Reorder quantity"><Input style={s.input} value={reorderQty} onChangeText={setReorderQty} keyboardType="number-pad" /></Field>
           </View>
-          <Field label={`Low-stock alert at (${unitLabel})`}><Input style={s.input} value={reorder} onChangeText={setReorder} keyboardType="number-pad" /></Field>
+          <Dropdown label="Tax rate" value={taxRate} options={taxRates} onChange={setTaxRate} />
+        </Card>
+
+        <Card style={{ gap: 12 }}>
+          <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>Dispensing controls</LabelText>
+          <View style={{ gap: 8 }}>{RX.map((r) => <Chip key={r.v} on={rx === r.v} label={r.l} onPress={() => setRx(r.v)} />)}</View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View style={{ flex: 1 }}><Text style={{ color: colors.fg, fontWeight: "600" }}>Batches require an expiry date</Text></View>
+            <Switch value={requiresExpiry} onValueChange={setRequiresExpiry} accessibilityLabel="Batches require an expiry date" trackColor={{ true: colors.accent, false: colors.outline }} />
+          </View>
+          <Field label="Notes"><Input style={[s.input, { height: 80, textAlignVertical: "top", paddingTop: 10 }]} value={notes} onChangeText={setNotes} multiline /></Field>
         </Card>
 
         <Card style={{ gap: 12 }}>

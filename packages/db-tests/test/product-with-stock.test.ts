@@ -25,6 +25,19 @@ describe("create_product_with_stock", () => {
     expect((await admin("select 1 from public.stock_movements where product_id = $1", [id])).length).toBe(1);
   });
 
+  it("saves every field the Android form sends (type, brand, tax, notes, custom unit, no expiry)", async () => {
+    const [tax] = await admin<{ id: string }>("insert into public.tax_rates (org_id, name, rate_pct) values ($1, 'VAT test', 18) returning id", [ph.orgId]);
+    const [brand] = await admin<{ id: string }>("insert into public.product_brands (org_id, name) values ($1, 'Brand test') returning id", [ph.orgId]);
+    const id = await rpc<string>(ph.owner, "create_product_with_stock", ph.orgId, {
+      name: "Crepe Bandage", sku: "BND-01", kind: "medical_device", active_ingredients: null, generic_name: "", strength: "", dosage_form: "Bandage", base_unit: "roll",
+      prescription_class: "none", selling_price: 3000, category_id: null, brand_id: brand!.id, tax_rate_id: tax!.id, notes: "Keep dry",
+      initial_batch_number: null, initial_expiry_date: null, default_purchase_price: 2000, reorder_level: 5, reorder_quantity: 20, barcode: null, requires_expiry: false,
+    }, JSON.stringify([{ name: "Box", factor: 12, selling_price: 33000 }]), { branch_id: ph.branchId, qty: 24 });
+    const [p] = await admin<Record<string, unknown>>("select sku, kind, dosage_form, base_unit, brand_id, tax_rate_id, notes, reorder_quantity, requires_expiry from public.products where id = $1", [id]);
+    expect(p).toEqual({ sku: "BND-01", kind: "medical_device", dosage_form: "Bandage", base_unit: "roll", brand_id: brand!.id, tax_rate_id: tax!.id, notes: "Keep dry", reorder_quantity: 20, requires_expiry: false });
+    expect((await stockOf(id))[0]).toMatchObject({ qty: 24, batch_number: "OPENING", expiry_date: null });
+  });
+
   it("works without stock, like create_product", async () => {
     const id = await rpc<string>(ph.owner, "create_product_with_stock", ph.orgId, { name: "No Stock Yet", base_unit: "tablet", selling_price: 50 }, packs, null);
     expect(await stockOf(id)).toHaveLength(0);
