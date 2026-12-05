@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { scanBeep } from "@/lib/beep";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -291,6 +292,7 @@ export function PosApp({ context }: { context: PosContext }) {
       if (!bc) return false;
       const p = await db.products.get(bc.product_id);
       if (!p) return false;
+      scanBeep();
       await addProduct(p, bc.unit_id);
       return true;
     },

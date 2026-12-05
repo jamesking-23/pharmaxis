@@ -40,7 +40,7 @@ export function preloadBeep() {
   }
 }
 
-/** Short (0.12 s) scanner beep plus a vibration tick, played the moment a code is captured. */
+/** Half-second scanner beep plus a vibration tick, played the moment a code is captured. */
 export function scanBeep() {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
   try {
