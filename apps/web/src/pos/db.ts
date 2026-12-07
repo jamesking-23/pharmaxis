@@ -17,6 +17,8 @@ export interface LocalProduct {
   dosage_form: string | null;
   base_unit: string;
   selling_price: number;
+  /** Lowest price per base unit a seller may agree (owner-set); null when not set. */
+  min_price?: number | null;
   prescription_class: "none" | "pharmacy_only" | "prescription_only" | "controlled";
   tax_rate_pct: number | null;
   tax_inclusive: boolean | null;
@@ -37,6 +39,8 @@ export interface CartLine {
   factor: number;
   quantity: number;
   list_price: number;
+  /** Lowest price per sold unit (min price × pack factor), when the owner set one. */
+  min_price?: number | null;
   unit_price: number;
   discount_amount: number;
   tax_rate_pct: number | null;

@@ -7,6 +7,8 @@ export const HELP_TEXT: [string, string][] = [
   // ---------------------------------------------------------------- point of sale (cart, payment, till)
   ["Unit price|Line unit price", "The price charged for one unit on this line. Changing it needs the price-override permission and is recorded."],
   ["Discount|Line discount", "Money taken off this line. Discounts above the pharmacy's limit (set in Settings) are refused unless the owner is selling."],
+  ["Agreed price|Price (agreed)|Unit price", "The price per unit agreed with this customer. Sellers with the discount permission can lower it, but never below the lowest selling price the owner set for the product (or, if none is set, what the shop paid). Owners are not limited."],
+  ["Lowest selling price", "The lowest price per base unit a seller may agree with a customer at the till. Leave it blank and the purchase cost is the limit. Owners are not limited."],
   ["Mobile money transaction ID|Card approval code|Transaction ID|Payment reference", "The code from the mobile money message or card machine. It lets you match the payment to your statement later."],
   ["Terminal name", "A name for this computer or till, so sales made offline can be traced to the device that made them."],
   ["Opening float (cash in drawer)|Opening float", "The cash already in the drawer when the shift starts, so the closing count can be checked."],

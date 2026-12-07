@@ -205,3 +205,11 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 ## Android Add / Edit product match the web form
 - Android Add product now has every web field: product type, product code (SKU, automatic when empty), active ingredients, brand, "Other…" sell form (custom base unit + dosage form), "Batches require an expiry date", reorder quantity, tax rate, notes, and the web's classification wording. Cards follow the web order: Identification → How is it sold / pricing → Stock control → Dispensing controls → Batch and expiry → Stock being added.
 - Android Edit product has the same fields.
+
+## Agreed prices, lowest selling price, barcode edits, error banners, keyboard — 2026-12-07
+- **Bug fixed:** an Administrator assigned to one branch could not save a product (the product functions checked `products.manage` organisation-wide only, while the tables accept it from any branch). `app.require_permission` now treats `products.manage` like the table policies. Settings and staff management stay organisation-wide (test).
+- **Agreed price at the till (web + Android):** sellers with the discount (or price-override) permission type the price agreed with the customer. Never below the owner's *Lowest selling price* (new optional product field, web + Android add/edit), or the purchase cost when none is set; owners exempt. Enforced in `complete_sale` (migration 0024, `price_below_minimum`; offline sales become sync conflicts). The POS snapshot carries `min_price`, not the cost.
+- **Barcodes can be corrected later:** the edit form lists every barcode (web + Android); change one, clear it to remove it, or add a new one.
+- **Errors as banners:** web forms show the error as a banner at the top of the form (scrolled into view) as well as the toast; Android product forms show a floating error banner over the screen.
+- **Keyboard no longer covers the Android app:** edge-to-edge Android does not resize for the keyboard, so every screen and every bottom sheet now pads for it; the tab bar hides while typing.
+- Tests: `agreed-price.test.ts` (8 DB tests), E2E for barcode edits / lowest price / banner.

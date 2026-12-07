@@ -15,6 +15,7 @@ export const metadata = { title: "Sync conflicts" };
 const EXPLAIN: Record<string, string> = {
   oversold_offline: "More units were sold offline than the central stock record held. Check physical stock and record a stock adjustment or stocktake if needed.",
   batch_restricted_at_sync: "The device sold from a batch that was recalled, quarantined or expired by the time it synced. Stock was taken from other eligible batches; investigate the sale.",
+  price_below_minimum: "A price below the product's lowest selling price (or its purchase cost) was agreed by a user who is not an owner.",
   price_override_not_permitted: "A price different from the list price was charged by a user without price-override permission.",
   discount_not_permitted: "A discount was given by a user without discount permission.",
   discount_exceeds_limit: "A discount above the configured limit was given.",

@@ -42,7 +42,9 @@ export async function saveProduct(productId: string | null, _: ActionState, form
     return { ok: true, message: stock ? `Product created with ${stock.qty} ${fields.base_unit ?? "units"} in stock` : "Product created", redirectTo: `/inventory/products/${newId}` };
   }
   {
-    const { error } = await supabase.from("products").update(row).eq("id", productId).eq("org_id", ctx.org.id);
+    // A cleared lowest selling price removes it (blank otherwise means "unchanged").
+    const update = String(formData.get("min_selling_price") ?? "").trim() === "" ? { ...row, min_selling_price: null } : row;
+    const { error } = await supabase.from("products").update(update).eq("id", productId).eq("org_id", ctx.org.id);
     if (error) return fail(error.code === "23505" ? "Another product already uses this product code." : error.message);
   }
   // Stock edits (quantities, batch numbers, expiry dates, more stock) — one database transaction.
@@ -50,6 +52,25 @@ export async function saveProduct(productId: string | null, _: ActionState, form
   if (stockResult && !stockResult.ok) {
     revalidatePath("/inventory", "layout");
     return { ...stockResult, message: `Product details saved, but the stock was not changed: ${stockResult.message}` };
+  }
+  // Barcode corrections: a changed value replaces the barcode, a cleared one removes it.
+  const edits = [...formData.entries()].filter(([k]) => k.startsWith("barcode_edit.")).map(([k, val]) => ({ id: k.slice("barcode_edit.".length), value: String(val).trim() }));
+  if (edits.length) {
+    const { data: current } = await supabase.from("product_barcodes").select("id, barcode").eq("product_id", productId).eq("org_id", ctx.org.id);
+    const before = new Map((current ?? []).map((b) => [b.id, b.barcode]));
+    for (const edit of edits) {
+      const was = before.get(edit.id);
+      if (was === undefined || was === edit.value) continue;
+      if (edit.value.length > 64) return { ok: false, message: "A barcode can be at most 64 characters.", fieldErrors: { [`barcode_edit.${edit.id}`]: "Too long" } };
+      const { error } = edit.value === ""
+        ? await supabase.from("product_barcodes").delete().eq("id", edit.id).eq("org_id", ctx.org.id)
+        : await supabase.from("product_barcodes").update({ barcode: edit.value }).eq("id", edit.id).eq("org_id", ctx.org.id);
+      if (error) {
+        revalidatePath("/inventory", "layout");
+        const message = error.code === "23505" ? `Barcode ${edit.value} already belongs to another product.` : parseDbError(error).message;
+        return { ok: false, message: `Product details saved, but a barcode was not changed: ${message}`, fieldErrors: { [`barcode_edit.${edit.id}`]: message } };
+      }
+    }
   }
   if (barcode) {
     const { error } = await supabase.from("product_barcodes").upsert({ org_id: ctx.org.id, product_id: id!, barcode }, { onConflict: "org_id,barcode", ignoreDuplicates: true });

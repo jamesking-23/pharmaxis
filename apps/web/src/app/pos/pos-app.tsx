@@ -269,6 +269,7 @@ export function PosApp({ context }: { context: PosContext }) {
           factor,
           quantity: 1,
           list_price: price,
+          min_price: p.min_price != null ? Math.round(Number(p.min_price) * factor * 100) / 100 : null,
           unit_price: price,
           discount_amount: 0,
           tax_rate_pct: p.tax_rate_pct,
@@ -661,6 +662,9 @@ function CartRow({ line, totals, currency, perms, maxDiscountPct, onChange, onRe
   const [edit, setEdit] = useState(false);
   const money = (n: number) => formatMoney(n, currency);
   const discPct = totals?.gross ? (line.discount_amount / totals.gross) * 100 : 0;
+  // The server refuses a line below the owner's lowest price (owners excepted); warn before charging.
+  const netEach = line.quantity ? (line.unit_price * line.quantity - line.discount_amount) / line.quantity : line.unit_price;
+  const belowMin = !perms.isOwner && line.min_price != null && netEach < line.list_price && netEach < line.min_price - 0.005;
   return (
     <li className="animate-fade-up px-4 py-3">
       <div className="flex items-start gap-2">
@@ -686,12 +690,15 @@ function CartRow({ line, totals, currency, perms, maxDiscountPct, onChange, onRe
       </div>
       {edit && (perms.discount || perms.overridePrice) && (
         <div className="mt-2 grid grid-cols-2 gap-2 rounded-md bg-cloud p-2">
-          {perms.overridePrice && (
-            <div className="text-2xs text-muted">
-              <span className="flex items-start">Unit price<AutoInfo label="Unit price" /></span>
-              <input type="number" min={0} step="any" className="input mt-0.5 h-8" aria-label="Unit price" value={line.unit_price} onChange={(e) => onChange({ unit_price: Math.max(0, Number(e.target.value)) })} />
-            </div>
-          )}
+          <div className="text-2xs text-muted">
+            <span className="flex items-start">{perms.overridePrice ? "Price (agreed)" : "Agreed price"}<AutoInfo label="Agreed price" /></span>
+            <input type="number" min={0} step="any" className="input mt-0.5 h-8" aria-label="Agreed price" value={line.unit_price}
+              onChange={(e) => { const v = Math.max(0, Number(e.target.value)); onChange({ unit_price: perms.overridePrice ? v : Math.min(v, line.list_price) }); }} />
+            <span className="mt-0.5 block">
+              {line.min_price != null ? `Lowest: ${money(line.min_price)}` : "Not below purchase cost"}
+              {belowMin ? <span className="block text-danger-700">Below the lowest price</span> : null}
+            </span>
+          </div>
           {perms.discount && (
             <div className="text-2xs text-muted">
               <span className="flex flex-wrap items-start">Discount (amount)<AutoInfo label="Discount" />{discPct > maxDiscountPct && !perms.isOwner ? <span className="text-danger-700"> over {maxDiscountPct}% limit</span> : null}</span>

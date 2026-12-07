@@ -88,6 +88,8 @@ export const productSchema = z.object({
   requires_expiry: z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean()).default(false),
   selling_price: money,
   default_purchase_price: moneyOpt,
+  /** Lowest price per base unit a seller may agree at the till (optional). */
+  min_selling_price: moneyOpt,
   reorder_level: int0,
   reorder_quantity: int0,
   barcode: optionalText(64),

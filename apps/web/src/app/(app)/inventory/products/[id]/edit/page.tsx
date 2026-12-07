@@ -13,12 +13,13 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const id = await recordId(params);
   const ctx = await requirePermission("products.manage");
   const supabase = await getServerSupabase();
-  const [{ data: p }, { data: cost }, opts, { data: batches }, { data: packs }] = await Promise.all([
-    supabase.from("products").select("sku, name, generic_name, kind, category_id, brand_id, tax_rate_id, active_ingredients, strength, dosage_form, base_unit, pack_size_description, prescription_class, requires_expiry, selling_price, reorder_level, reorder_quantity, initial_batch_number, initial_expiry_date, notes").eq("id", id).maybeSingle(),
+  const [{ data: p }, { data: cost }, opts, { data: batches }, { data: packs }, { data: codes }] = await Promise.all([
+    supabase.from("products").select("sku, name, generic_name, kind, category_id, brand_id, tax_rate_id, active_ingredients, strength, dosage_form, base_unit, pack_size_description, prescription_class, requires_expiry, selling_price, min_selling_price, reorder_level, reorder_quantity, initial_batch_number, initial_expiry_date, notes").eq("id", id).maybeSingle(),
     supabase.from("v_product_costs").select("default_purchase_price").eq("product_id", id).maybeSingle(),
     loadProductFormOptions(ctx.org.id),
     supabase.from("batches").select("id, branch_id, batch_number, expiry_date, qty_on_hand").eq("product_id", id).gt("qty_on_hand", 0).neq("status", "disposed").order("expiry_date", { ascending: true, nullsFirst: false }).order("received_at"),
     supabase.from("product_units").select("name, factor").eq("product_id", id).gt("factor", 1).order("factor"),
+    supabase.from("product_barcodes").select("id, barcode, unit:unit_id(name)").eq("product_id", id).order("created_at"),
   ]);
   if (!p) notFound();
   const branchName = new Map(ctx.branches.map((b) => [b.id, b.name]));
@@ -34,7 +35,8 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     <div className="max-w-5xl">
       <PageHeader title={`Edit ${p.name}`} breadcrumbs={[{ label: "Products", href: "/inventory/products" }, { label: p.name, href: `/inventory/products/${id}` }, { label: "Edit" }]} />
       <ProductForm action={saveProduct.bind(null, id)} initial={{ ...p, default_purchase_price: cost?.default_purchase_price ?? null }} {...opts} canSeeCost={ctx.canAnywhere("inventory.view_costs")} currency={ctx.org.currency_code} cancelHref={`/inventory/products/${id}`}
-        stock={stock} stockBranches={stockBranches} defaultBranch={ctx.workingBranch?.id} />
+        stock={stock} stockBranches={stockBranches} defaultBranch={ctx.workingBranch?.id}
+        barcodes={(codes ?? []).map((b) => ({ id: b.id, barcode: b.barcode, unit_name: (b.unit as { name: string } | null)?.name ?? null }))} />
     </div>
   );
 }

@@ -29,6 +29,7 @@ export interface ProductFormValues {
   requires_expiry?: boolean;
   selling_price?: number;
   default_purchase_price?: number | null;
+  min_selling_price?: number | null;
   reorder_level?: number;
   reorder_quantity?: number;
   initial_batch_number?: string | null;
@@ -49,6 +50,7 @@ export function ProductForm({
   stockBranches = [],
   defaultBranch,
   stock,
+  barcodes = [],
 }: {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
   initial?: ProductFormValues;
@@ -64,6 +66,8 @@ export function ProductForm({
   defaultBranch?: string;
   /** Edit only: batches with stock that this user may change, and the product's pack sizes. */
   stock?: StockEditInfo;
+  /** Edit only: the product's barcodes, which can be corrected or removed here. */
+  barcodes?: { id: string; barcode: string; unit_name: string | null }[];
 }) {
   const v = initial ?? {};
   const isNew = !initial;
@@ -158,6 +162,9 @@ export function ProductForm({
             <Card>
               <CardHeader title="Stock control" />
               <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Field label="Lowest selling price" info="Sellers can agree a lower price with a customer at the till, but never below this (per base unit). Leave blank and the purchase cost is the limit. Owners are not limited." htmlFor="min_selling_price" error={e.min_selling_price} hint={`Per base unit, ${currency}. Optional`}>
+                  <Input id="min_selling_price" name="min_selling_price" type="number" min="0" step="any" inputMode="decimal" defaultValue={v.min_selling_price ?? ""} placeholder="Purchase cost" invalid={!!e.min_selling_price} />
+                </Field>
                 <Field label="Reorder level" htmlFor="reorder_level" hint="Alert when sellable stock falls to this">
                   <Input id="reorder_level" name="reorder_level" type="number" min="0" step="1" defaultValue={v.reorder_level ?? 0} />
                 </Field>
@@ -206,6 +213,22 @@ export function ProductForm({
                 </Field>
               </CardBody>
             </Card>
+
+            {!isNew ? (
+              <Card>
+                <CardHeader title="Barcodes" description="Correct a barcode, clear it to remove it, or add a new one. Scanning any of them at the till finds this product." />
+                <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {barcodes.map((b) => (
+                    <Field key={b.id} label={b.unit_name ? `Barcode (${b.unit_name})` : "Barcode"} htmlFor={`barcode_edit.${b.id}`} error={e[`barcode_edit.${b.id}`]}>
+                      <Input id={`barcode_edit.${b.id}`} name={`barcode_edit.${b.id}`} defaultValue={b.barcode} className="font-mono" placeholder="Cleared: removed on save" />
+                    </Field>
+                  ))}
+                  <Field label="Add a barcode" htmlFor="barcode" error={e.barcode} hint="Scan or type">
+                    <Input id="barcode" name="barcode" className="font-mono" placeholder="Scan or type" />
+                  </Field>
+                </CardBody>
+              </Card>
+            ) : null}
 
             {!isNew && stock ? <StockOnHandEditor stock={stock} branches={stockBranches} defaultBranch={defaultBranch} errors={e} requiresExpiry={v.requires_expiry ?? true} /> : null}
             {isNew && stockBranches.length > 0 ? <StockBeingAdded sell={sell} branches={stockBranches} defaultBranch={defaultBranch} errors={e} canSeeCost={canSeeCost} /> : null}

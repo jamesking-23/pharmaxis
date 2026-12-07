@@ -1,4 +1,5 @@
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { Modal } from "@/components/keyboard-modal";
 import { colors, fmtDate } from "@/lib/theme";
 import { Button, Card, s } from "@/components/ui";
 import { currentBuild, currentVersion, useUpdates } from "@/lib/updates";

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useStable } from "@/lib/use-stable";
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal } from "@/components/keyboard-modal";
 import { businessDate, parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";

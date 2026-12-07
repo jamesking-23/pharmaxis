@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal } from "@/components/keyboard-modal";
 import { router, useLocalSearchParams } from "expo-router";
 import { parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";

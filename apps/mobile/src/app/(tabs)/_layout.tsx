@@ -1,6 +1,7 @@
 import { Redirect, Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal } from "@/components/keyboard-modal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/lib/session";
 import { AttentionProvider, useAttention } from "@/lib/attention";
@@ -145,7 +146,7 @@ export default function TabsLayout() {
       <Tabs
         backBehavior="history"
         tabBar={(props) => <PillTabBar {...(props as unknown as TabBarProps)} />}
-        screenOptions={({ route }) => ({ header: () => <Header routeName={route.name} />, sceneStyle: { backgroundColor: colors.bg } })}>
+        screenOptions={({ route }) => ({ header: () => <Header routeName={route.name} />, tabBarHideOnKeyboard: true, sceneStyle: { backgroundColor: colors.bg } })}>
         <Tabs.Screen name="index" options={{ title: "Home" }} />
         <Tabs.Screen name="pos" options={{ title: "Sell" }} />
         <Tabs.Screen name="inventory" options={{ title: "Inventory" }} />

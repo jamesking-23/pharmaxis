@@ -21,6 +21,8 @@ PharmAxis has not been certified or approved by any regulator. Requirements to v
 - Payments must equal the total exactly; cash may be over-tendered (change recorded).
 - Mobile money, bank and card require a reference (configurable) and are recorded as "manual"; nothing is marked provider-confirmed without a verified integration.
 - Discounts require `sales.discount` and are capped (default 10%, owners exempt). Price overrides require `sales.override_price`. [Policy]
+- **Agreed price.** A seller may charge a price agreed with the customer. Lower than the list price needs `sales.discount` or `sales.override_price`; higher needs `sales.override_price`. No line may be charged below the product's **lowest selling price** (`products.min_selling_price`, per base unit × pack factor) or, when none is set, below its purchase price; owners are exempt. Without either floor, an agreed lower price obeys the discount cap. The till receives the lowest price, never the cost. [Policy, owner request 2026-12-07]
+- **Catalogue permission scope.** `products.manage` is organisation-wide: a role granted at one branch can still create and edit products (matching the product tables' row policies). [2026-12-07]
 - Prescription-only and controlled products require a linked **verified** prescription item with remaining quantity, sold by a user with `dispensing.dispense` (enforcement configurable, on by default). Product classifications are business configuration. [Verify]
 - Cash sales require the cashier's open cash session; sessions close with a blind count and variance posting. [Policy]
 - Completed sales are immutable; corrections use refunds (stock to quarantine) or reversals (stock to original batch, `sales.reverse`).

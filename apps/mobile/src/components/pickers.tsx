@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
+import { Platform, Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
+import { Modal } from "@/components/keyboard-modal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { Icon } from "@/components/icons";

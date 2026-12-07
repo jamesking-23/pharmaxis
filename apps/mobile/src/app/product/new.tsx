@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { buildPackLadder, formatMoney, markupFromPrice, parseDbError, priceFromMarkup, SELL_FORMS } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
-import { Banner, Button, Card, s } from "@/components/ui";
+import { Banner, Button, Card, FloatingError, s } from "@/components/ui";
 import { DateField, Dropdown } from "@/components/pickers";
 import { Icon } from "@/components/icons";
 import { colors, radius } from "@/lib/theme";
@@ -75,6 +75,7 @@ export default function NewProduct() {
   const [barcode, setBarcode] = useState(params.barcode ?? "");
   const [rx, setRx] = useState<(typeof RX)[number]["v"]>("none");
   const [reorder, setReorder] = useState("");
+  const [minPrice, setMinPrice] = useState("");
   const [batch, setBatch] = useState("");
   const [expiry, setExpiry] = useState("");
   const [category, setCategory] = useState("");
@@ -144,7 +145,7 @@ export default function NewProduct() {
         name, sku: sku.trim() || null, generic_name: generic, active_ingredients: ingredients.trim() || null, kind, strength,
         dosage_form: isOther ? customForm.trim() || null : form.dosageForm, base_unit: unit, prescription_class: rx, selling_price: base,
         category_id: category || null, brand_id: brand || null, tax_rate_id: taxRate || null, notes: notes.trim() || null,
-        initial_batch_number: batch.trim() || null, initial_expiry_date: expiry || null, default_purchase_price: seeCost ? num(purchase) : null,
+        initial_batch_number: batch.trim() || null, initial_expiry_date: expiry || null, default_purchase_price: seeCost ? num(purchase) : null, min_selling_price: num(minPrice),
         reorder_level: num(reorder) ?? 0, reorder_quantity: num(reorderQty) ?? 0, barcode: barcode.trim() || null, requires_expiry: requiresExpiry,
       },
       p_units: units,
@@ -156,9 +157,8 @@ export default function NewProduct() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <KeyboardAvoidingView behavior={undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-        {error ? <Banner text={error} tone="danger" /> : null}
         <Card style={{ gap: 12 }}>
           <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>Identification</LabelText>
           <Field label="Product name *"><Input style={s.input} value={name} onChangeText={setName} placeholder="e.g. Panadol Extra" placeholderTextColor={colors.muted} accessibilityLabel="Product name" /></Field>
@@ -243,6 +243,8 @@ export default function NewProduct() {
             <Field label={`Reorder level (${units})`}><Input style={s.input} value={reorder} onChangeText={setReorder} keyboardType="number-pad" placeholder={box ? String(box.factor) : "e.g. 20"} placeholderTextColor={colors.muted} accessibilityLabel="Reorder level" /></Field>
             <Field label="Reorder quantity"><Input style={s.input} value={reorderQty} onChangeText={setReorderQty} keyboardType="number-pad" placeholder="0" placeholderTextColor={colors.muted} accessibilityLabel="Reorder quantity" /></Field>
           </View>
+          <Field label={`Lowest selling price per ${unit}`}><Input style={s.input} value={minPrice} onChangeText={setMinPrice} keyboardType="decimal-pad" placeholder="Purchase cost" placeholderTextColor={colors.muted} accessibilityLabel="Lowest selling price" /></Field>
+          <Text style={s.small}>Sellers can agree a lower price with a customer at the till, but never below this. Blank: the purchase cost is the limit.</Text>
           <Text style={s.small}>You are alerted when sellable stock falls to the reorder level.</Text>
           <Dropdown label={taxRates.length > 1 ? "Tax rate" : "Tax rate (none set up yet)"} value={taxRate} options={taxRates} onChange={setTaxRate} />
         </Card>
@@ -293,6 +295,7 @@ export default function NewProduct() {
 
         <Button title="Save product" onPress={save} loading={busy} disabled={!name.trim() || priceText.trim() === ""} />
       </ScrollView>
+      <FloatingError text={error} onClose={() => setError(null)} />
     </KeyboardAvoidingView>
   );
 }

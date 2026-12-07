@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStable } from "@/lib/use-stable";
-import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal } from "@/components/keyboard-modal";
 import { router } from "expo-router";
 import { businessDate, formatMoney, parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";

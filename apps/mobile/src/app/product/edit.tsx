@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
-import { Banner, Button, Card, s } from "@/components/ui";
+import { Banner, Button, Card, FloatingError, s } from "@/components/ui";
 import { DateField, Dropdown } from "@/components/pickers";
 import { colors } from "@/lib/theme";
 import { Input, LabelText } from "@/components/info";
@@ -78,6 +78,9 @@ export default function EditProduct() {
   const [units, setUnits] = useState<Unit[]>([]);
   const [unitPrices, setUnitPrices] = useState<Record<string, string>>({});
   const [barcode, setBarcode] = useState("");
+  /** Saved barcodes: `value` is what the person typed (cleared = remove on save). */
+  const [codes, setCodes] = useState<{ id: string; was: string; value: string; unit: string | null }[]>([]);
+  const [minPrice, setMinPrice] = useState("");
   const [rows, setRows] = useState<BatchRow[]>([]);
   const [note, setNote] = useState("");
   const [addQty, setAddQty] = useState("");
@@ -92,8 +95,8 @@ export default function EditProduct() {
     if (!org || !id) return;
     setLoading(true); setError(null);
     const editable = branches.filter((b) => can("inventory.adjust", b.id) || can("inventory.manage_batches", b.id)).map((b) => b.id);
-    const [p, cost, u, b, cats, br, tx] = await Promise.all([
-      supabase.from("products").select("sku, name, generic_name, strength, base_unit, prescription_class, selling_price, reorder_level, category_id, requires_expiry, initial_batch_number, initial_expiry_date, kind, active_ingredients, dosage_form, brand_id, tax_rate_id, reorder_quantity, notes").eq("org_id", org.id).eq("id", id).maybeSingle(),
+    const [p, cost, u, b, cats, br, tx, bc] = await Promise.all([
+      supabase.from("products").select("sku, name, generic_name, strength, base_unit, prescription_class, selling_price, reorder_level, category_id, requires_expiry, initial_batch_number, initial_expiry_date, kind, active_ingredients, dosage_form, brand_id, tax_rate_id, reorder_quantity, notes, min_selling_price").eq("org_id", org.id).eq("id", id).maybeSingle(),
       supabase.from("v_product_costs").select("default_purchase_price").eq("product_id", id).maybeSingle(),
       supabase.from("product_units").select("id, name, factor, selling_price").eq("product_id", id).gt("factor", 1).order("factor"),
       editable.length
@@ -102,6 +105,7 @@ export default function EditProduct() {
       supabase.from("product_categories").select("id, name").eq("org_id", org.id).eq("status", "active").order("name"),
       supabase.from("product_brands").select("id, name").eq("org_id", org.id).order("name"),
       supabase.from("tax_rates").select("id, name, rate_pct").eq("org_id", org.id).eq("status", "active"),
+      supabase.from("product_barcodes").select("id, barcode, unit:unit_id(name)").eq("product_id", id).order("created_at"),
     ]);
     setLoading(false);
     const err = p.error ?? u.error ?? b.error;
@@ -112,6 +116,9 @@ export default function EditProduct() {
     setRequiresExpiry(d.requires_expiry);
     setKind(d.kind as Kind); setIngredients(d.active_ingredients ?? ""); setDosageForm(d.dosage_form ?? ""); setBrand(d.brand_id ?? ""); setTaxRate(d.tax_rate_id ?? "");
     setReorderQty(String(d.reorder_quantity ?? 0)); setNotes(d.notes ?? "");
+    setMinPrice(d.min_selling_price != null ? String(d.min_selling_price) : "");
+    setCodes((bc.data ?? []).map((x) => ({ id: x.id, was: x.barcode, value: x.barcode, unit: (x.unit as { name: string } | null)?.name ?? null })));
+    setBarcode("");
     if (br.data) setBrands([{ value: "", label: "—" }, ...br.data.map((c) => ({ value: c.id, label: c.name }))]);
     if (tx.data) setTaxRates([{ value: "", label: "No tax" }, ...tx.data.map((t) => ({ value: t.id, label: `${t.name} (${t.rate_pct}%)` }))]); setBatchDefault(d.initial_batch_number ?? ""); setExpiryDefault(d.initial_expiry_date ?? "");
     setPurchase(cost.data?.default_purchase_price != null ? String(cost.data.default_purchase_price) : "");
@@ -161,7 +168,7 @@ export default function EditProduct() {
       sku: sku.trim(), name: name.trim(), generic_name: generic.trim() || null, strength: strength.trim() || null, category_id: category || null,
       prescription_class: rx, selling_price: sp, reorder_level: num(reorder) ?? 0, reorder_quantity: num(reorderQty) ?? 0,
       kind, active_ingredients: ingredients.trim() || null, dosage_form: dosageForm.trim() || null, brand_id: brand || null, tax_rate_id: taxRate || null,
-      notes: notes.trim() || null, requires_expiry: requiresExpiry,
+      notes: notes.trim() || null, requires_expiry: requiresExpiry, min_selling_price: num(minPrice),
       initial_batch_number: batchDefault.trim().toUpperCase() || null, initial_expiry_date: expiryDefault || null,
       ...(seeCost ? { default_purchase_price: num(purchase) } : {}),
     }).eq("id", id).eq("org_id", org.id);
@@ -172,6 +179,15 @@ export default function EditProduct() {
         const { error: e } = await supabase.from("product_units").update({ selling_price: v }).eq("id", u.id);
         if (e) { setBusy(false); failure(); return setError(`Details saved, but the ${u.name.toLowerCase()} price was not: ${parseDbError(e).message}`); }
       }
+    }
+    // Barcode corrections: a changed value replaces the barcode, a cleared one removes it.
+    for (const c of codes) {
+      const v = c.value.trim();
+      if (v === c.was) continue;
+      const { error: e } = v === ""
+        ? await supabase.from("product_barcodes").delete().eq("id", c.id).eq("org_id", org.id)
+        : await supabase.from("product_barcodes").update({ barcode: v }).eq("id", c.id).eq("org_id", org.id);
+      if (e) { setBusy(false); failure(); await load(); return setError(e.code === "23505" ? `Details saved, but barcode ${v} already belongs to another product.` : `Details saved, but a barcode was not changed: ${parseDbError(e).message}`); }
     }
     if (barcode.trim()) {
       const { error: e } = await supabase.from("product_barcodes").insert({ org_id: org.id, product_id: id, barcode: barcode.trim() });
@@ -195,9 +211,8 @@ export default function EditProduct() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <KeyboardAvoidingView behavior={undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-        {error ? <Banner text={error} tone="danger" /> : null}
         <Card style={{ gap: 12 }}>
           <Field label="Product name *"><Input style={s.input} value={name} onChangeText={setName} accessibilityLabel="Product name" /></Field>
           <View style={{ flexDirection: "row", gap: 10 }}>
@@ -206,7 +221,6 @@ export default function EditProduct() {
           </View>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Field label="Product code"><Input style={[s.input, { fontFamily: "monospace" }]} value={sku} onChangeText={setSku} autoCapitalize="characters" /></Field>
-            <Field label="Add a barcode"><Input style={[s.input, { fontFamily: "monospace" }]} value={barcode} onChangeText={setBarcode} keyboardType="number-pad" placeholder="Optional" placeholderTextColor={colors.muted} /></Field>
           </View>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <View style={{ flex: 1, minWidth: 0 }}><Dropdown label="Product type" value={kind} options={[...KINDS]} onChange={setKind} /></View>
@@ -220,11 +234,25 @@ export default function EditProduct() {
         </Card>
 
         <Card style={{ gap: 12 }}>
+          <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>Barcodes</LabelText>
+          <Text style={s.small}>Correct a barcode, clear it to remove it, or add a new one. Scanning any of them at the till finds this product.</Text>
+          {codes.map((c) => (
+            <Field key={c.id} label={c.unit ? `Barcode (${c.unit})` : "Barcode"}>
+              <Input style={[s.input, { fontFamily: "monospace" }]} value={c.value} onChangeText={(t) => setCodes((all) => all.map((x) => (x.id === c.id ? { ...x, value: t } : x)))}
+                placeholder="Cleared: removed on save" placeholderTextColor={colors.muted} accessibilityLabel={`Barcode ${c.was}`} />
+            </Field>
+          ))}
+          <Field label="Add a barcode"><Input style={[s.input, { fontFamily: "monospace" }]} value={barcode} onChangeText={setBarcode} placeholder="Type the number under the barcode" placeholderTextColor={colors.muted} accessibilityLabel="Add a barcode" /></Field>
+        </Card>
+
+        <Card style={{ gap: 12 }}>
           <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>Prices</LabelText>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Field label={`Price per ${baseUnit} *`}><Input style={s.input} value={price} onChangeText={setPrice} keyboardType="decimal-pad" accessibilityLabel={`Price per ${baseUnit}`} /></Field>
             {seeCost ? <Field label={`Purchase price per ${baseUnit}`}><Input style={s.input} value={purchase} onChangeText={setPurchase} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.muted} /></Field> : null}
           </View>
+          <Field label={`Lowest selling price per ${baseUnit}`}><Input style={s.input} value={minPrice} onChangeText={setMinPrice} keyboardType="decimal-pad" placeholder="Purchase cost" placeholderTextColor={colors.muted} accessibilityLabel="Lowest selling price" /></Field>
+          <Text style={s.small}>Sellers can agree a lower price with a customer at the till, but never below this. Blank: the purchase cost is the limit. Owners are not limited.</Text>
           {units.length ? (
             <View style={{ flexDirection: "row", gap: 10 }}>
               {units.map((u) => <Field key={u.id} label={`Price per ${u.name.toLowerCase()} (${u.factor})`}><Input style={s.input} value={unitPrices[u.id] ?? ""} onChangeText={(t) => setUnitPrices((m) => ({ ...m, [u.id]: t }))} keyboardType="decimal-pad" placeholder="auto" placeholderTextColor={colors.muted} /></Field>)}
@@ -301,6 +329,7 @@ export default function EditProduct() {
 
         <Button title="Save changes" onPress={save} loading={busy} disabled={!name.trim()} />
       </ScrollView>
+      <FloatingError text={error} onClose={() => setError(null)} />
     </KeyboardAvoidingView>
   );
 }

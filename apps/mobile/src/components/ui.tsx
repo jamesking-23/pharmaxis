@@ -39,6 +39,25 @@ export function Banner({ text, tone = "warning" }: { text: string; tone?: "warni
   return <View style={[s.banner, { backgroundColor: bg, borderColor: bg }]}><Text style={{ color: fg, fontSize: 13, lineHeight: 19 }}>{text}</Text></View>;
 }
 
+/**
+ * An error that floats over the top of the screen, so it is seen wherever the person has
+ * scrolled to (e.g. after tapping Save at the bottom of a long form). Tap × to dismiss.
+ */
+export function FloatingError({ text, onClose }: { text: string | null; onClose: () => void }) {
+  if (!text) return null;
+  return (
+    <View pointerEvents="box-none" style={{ position: "absolute", top: 8, left: 12, right: 12, zIndex: 20, elevation: 8 }}>
+      <View accessibilityRole="alert" accessibilityLiveRegion="assertive"
+        style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, backgroundColor: "#FFDAD6", borderRadius: 14, padding: 12, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 }}>
+        <Text style={{ flex: 1, color: "#93000A", fontSize: 14, lineHeight: 20, fontWeight: "600" }}>{text}</Text>
+        <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Dismiss error">
+          <Text style={{ color: "#93000A", fontSize: 20, lineHeight: 20, fontWeight: "700" }}>×</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 export function Empty({ text }: { text: string }) {
   return <Text style={[s.muted, { textAlign: "center", padding: 24 }]}>{text}</Text>;
 }

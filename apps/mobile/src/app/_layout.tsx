@@ -1,5 +1,5 @@
 import { Stack, router, type ErrorBoundaryProps } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "@/lib/session";
@@ -15,6 +15,8 @@ export default function RootLayout() {
         <UpdateProvider>
         <StatusBar style="dark" />
         <IdleLock>
+        {/* Edge-to-edge Android does not resize the window for the keyboard: pad every screen instead. */}
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.fg, headerShadowVisible: false, headerTitleStyle: { fontWeight: "600" }, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
@@ -48,6 +50,7 @@ export default function RootLayout() {
           <Stack.Screen name="stocktakes" options={{ title: "Stocktake" }} />
           <Stack.Screen name="cash" options={{ title: "Cash & Till" }} />
         </Stack>
+        </KeyboardAvoidingView>
         </IdleLock>
         <UpdatePrompt />
         </UpdateProvider>

@@ -2,6 +2,7 @@
 import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "./toast";
+import { Notice } from "./states";
 import { initialActionState, type ActionState } from "@/lib/action-state";
 
 type Action = (prev: ActionState, formData: FormData) => Promise<ActionState>;
@@ -33,6 +34,7 @@ export function ActionForm({
   // Set synchronously on submit: `pending` only updates after a re-render, so a fast
   // double click (or Enter pressed twice) would otherwise send the action twice.
   const inFlight = useRef(false);
+  const errorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!pending && state === last.current) inFlight.current = false;
   }, [pending, state]);
@@ -42,6 +44,8 @@ export function ActionForm({
     last.current = state;
     if (!state.ok) {
       inFlight.current = false;
+      // Bring the error banner at the top of the form into view (long forms, phone screens).
+      if (state.message) requestAnimationFrame(() => errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
       // Keep everything the user typed, except secrets: password fields are cleared on failure.
       formRef.current?.querySelectorAll<HTMLInputElement>('input[type="password"]').forEach((el) => {
         el.value = "";
@@ -76,6 +80,11 @@ export function ActionForm({
 
   return (
     <form ref={formRef} action={formAction} onSubmit={onSubmit} className={className} noValidate>
+      {!state.ok && state.message && !pending ? (
+        <div ref={errorRef} role="alert" className="mb-4 scroll-mt-20" data-testid="form-error">
+          <Notice tone="danger">{state.message}</Notice>
+        </div>
+      ) : null}
       {children(state, pending)}
     </form>
   );

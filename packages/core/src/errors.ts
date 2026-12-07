@@ -25,6 +25,7 @@ const MESSAGES: Record<string, string> = {
   discount_not_permitted: "You are not permitted to give discounts.",
   discount_exceeds_limit: "The discount exceeds the permitted limit.",
   price_override_not_permitted: "You are not permitted to change prices.",
+  price_below_minimum: "That price is below the lowest price allowed for this product.",
   credit_not_permitted: "Credit sales are not permitted for this customer or user.",
   credit_limit_exceeded: "This sale would exceed the customer's credit limit.",
   self_approval_not_allowed: "You cannot approve your own request.",
@@ -72,6 +73,8 @@ export function parseDbError(error: unknown): FriendlyError {
   const token = match?.[1] ?? "unknown";
   const detail = match?.[2];
   const known = MESSAGES[token];
+  // The detail names the product and its lowest price; show it as the message.
+  if (token === "price_below_minimum" && detail) return { token, message: `${detail}.`, detail };
   if (known) return { token, message: known, detail };
   if (/duplicate key value/.test(raw)) return { token: "duplicate", message: "A record with these details already exists." };
   if (/row-level security/.test(raw)) return { token: "permission_denied", message: MESSAGES.permission_denied! };

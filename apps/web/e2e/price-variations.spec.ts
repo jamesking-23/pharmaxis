@@ -150,3 +150,43 @@ test("edit product: change a batch's quantity, batch number and expiry, and add 
   expect(adj).toEqual({ status: "posted", notes: "Recount" });
   expect(errors).toEqual([]);
 });
+
+test("edit product: correct and remove barcodes, set the lowest selling price; errors show as a banner", async ({ page }) => {
+  const errors = collectErrors(page);
+  await login(page, OWNER);
+  await page.goto("/inventory/products/new");
+  const name = `E2E Barcodes ${Date.now()}`;
+  const code = `${Date.now()}`.slice(-12);
+  await page.fill("#name", name);
+  await page.fill("#selling_price", "500");
+  await page.fill("#barcode", code);
+  await page.fill("#min_selling_price", "420");
+  await page.click("button:has-text('Create product')");
+  await page.waitForURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
+  const id = page.url().split("/").pop()!;
+  const [p] = await db<{ m: string }>("select min_selling_price m from public.products where id = $1", [id]);
+  expect(Number(p!.m)).toBe(420);
+
+  await page.goto(`/inventory/products/${id}/edit`);
+  const [bc] = await db<{ id: string }>("select id from public.product_barcodes where product_id = $1", [id]);
+  await page.locator(`input[name="barcode_edit.${bc!.id}"]`).fill(`${code}9`);
+  await page.fill("#barcode", `${code}8`);
+  await page.fill("#min_selling_price", "");
+  await page.click("button:has-text('Save changes')");
+  await page.waitForURL(new RegExp(`/inventory/products/${id}$`));
+  const codes = await db<{ barcode: string }>("select barcode from public.product_barcodes where product_id = $1 order by barcode", [id]);
+  expect(codes.map((c) => c.barcode)).toEqual([`${code}8`, `${code}9`]);
+  expect((await db<{ m: string | null }>("select min_selling_price m from public.products where id = $1", [id]))[0]!.m).toBeNull();
+
+  // Clearing one removes it; a bad value shows a banner at the top of the form.
+  await page.goto(`/inventory/products/${id}/edit`);
+  await page.locator(`input[name="barcode_edit.${bc!.id}"]`).fill("");
+  await page.fill("#selling_price", "-5");
+  await page.click("button:has-text('Save changes')");
+  await expect(page.getByTestId("form-error")).toBeVisible();
+  await page.fill("#selling_price", "500");
+  await page.click("button:has-text('Save changes')");
+  await page.waitForURL(new RegExp(`/inventory/products/${id}$`));
+  expect((await db<{ barcode: string }>("select barcode from public.product_barcodes where product_id = $1", [id])).map((c) => c.barcode)).toEqual([`${code}8`]);
+  expect(errors).toEqual([]);
+});
