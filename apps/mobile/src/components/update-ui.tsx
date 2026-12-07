@@ -37,7 +37,8 @@ function UpdateActions() {
       return (
         <View style={{ gap: 6 }}>
           <ProgressBar value={state.progress} />
-          <Text style={s.small}>Downloading… {Math.round(state.progress * 100)}% of {formatBytes(state.update.apkSize)}. You can keep working.</Text>
+          <Text style={s.small}>Downloading… {Math.round(state.progress * 100)}% of {formatBytes(state.update.apkSize)}. You can leave this screen or close the app: the download carries on and shows in your notifications.</Text>
+          {state.note ? <Text style={[s.small, { color: colors.warning }]}>{state.note}</Text> : null}
         </View>
       );
     case "ready":

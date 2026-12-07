@@ -213,3 +213,6 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - **Errors as banners:** web forms show the error as a banner at the top of the form (scrolled into view) as well as the toast; Android product forms show a floating error banner over the screen.
 - **Keyboard no longer covers the Android app:** edge-to-edge Android does not resize for the keyboard, so every screen and every bottom sheet now pads for it; the tab bar hides while typing.
 - Tests: `agreed-price.test.ts` (8 DB tests), E2E for barcode edits / lowest price / banner.
+
+## Android updates download in the background — 2026-12-07
+- The in-app update used to download inside the app, so leaving the screen or closing the app stopped it. Updates now download through Android's system download manager (local Expo module `apps/mobile/modules/apk-download`): the download carries on in the background, shows progress in the notification shade and resumes after a network drop. Reopening the app picks the download up again, verifies its size and offers Install. Builds without the module fall back to the old in-app download.
