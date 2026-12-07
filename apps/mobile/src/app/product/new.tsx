@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session";
 import { Banner, Button, Card, FloatingError, s } from "@/components/ui";
 import { DateField, Dropdown } from "@/components/pickers";
 import { Icon } from "@/components/icons";
+import { CategoryPicker } from "@/components/category-picker";
 import { colors, radius } from "@/lib/theme";
 import { Input, LabelText } from "@/components/info";
 
@@ -79,7 +80,6 @@ export default function NewProduct() {
   const [batch, setBatch] = useState("");
   const [expiry, setExpiry] = useState("");
   const [category, setCategory] = useState("");
-  const [categories, setCategories] = useState<{ value: string; label: string }[]>([{ value: "", label: "Uncategorised" }]);
   const [stockQty, setStockQty] = useState("");
   const [countedIn, setCountedIn] = useState("unit");
   const stockBranches = useMemo(() => branches.filter((b) => can("inventory.receive", b.id)), [branches, can]);
@@ -90,9 +90,6 @@ export default function NewProduct() {
   useEffect(() => { if (params.barcode) setBarcode(params.barcode); }, [params.barcode]);
   useEffect(() => {
     if (!org) return;
-    void supabase.from("product_categories").select("id, name").eq("org_id", org.id).eq("status", "active").order("name").then(({ data }) => {
-      if (data) setCategories([{ value: "", label: "Uncategorised" }, ...data.map((c) => ({ value: c.id, label: c.name }))]);
-    });
     void supabase.from("product_brands").select("id, name").eq("org_id", org.id).order("name").then(({ data }) => {
       if (data) setBrands([{ value: "", label: "—" }, ...data.map((c) => ({ value: c.id, label: c.name }))]);
     });
@@ -131,6 +128,7 @@ export default function NewProduct() {
     if (!org) return;
     setError(null);
     if (name.trim().length < 2) return setError("Enter the product name.");
+    if (!category) return setError("Choose a category. Not listed? Pick “+ New category…” in the Category list.");
     if (isOther && !customUnit.trim()) return setError("Enter the smallest unit you sell (e.g. ml, pair, roll).");
     if (priceMode === "profit" && fromProfit == null) return setError(`Enter the purchase price per ${unit} and the profit %.`);
     if (!(base >= 0) || priceText.trim() === "") return setError(`Enter the selling price per ${unit}.`);
@@ -172,7 +170,7 @@ export default function NewProduct() {
           </View>
           <Field label="Active ingredients"><Input style={s.input} value={ingredients} onChangeText={setIngredients} placeholder="e.g. Paracetamol 500mg, Caffeine 65mg" placeholderTextColor={colors.muted} accessibilityLabel="Active ingredients" /></Field>
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={{ flex: 1, minWidth: 0 }}><Dropdown label="Category" value={category} options={categories} onChange={setCategory} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}><CategoryPicker value={category} onChange={setCategory} /></View>
             <View style={{ flex: 1, minWidth: 0 }}><Dropdown label="Brand" value={brand} options={brands} onChange={setBrand} /></View>
           </View>
           <View>

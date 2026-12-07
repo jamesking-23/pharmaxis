@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { buildPackLadder, formatMoney, helpFor, markupFromPrice, priceFromMarkup, SELL_FORMS } from "@pharmaxis/core";
 import { DateInput } from "@/components/ui/date-input";
 import { AutoInfo } from "@/components/ui/info-tip";
+import { CategorySelect } from "./category-select";
 
 const todayIso = () => new Date().toLocaleDateString("en-CA");
 
@@ -103,11 +104,8 @@ export function ProductForm({
                     <option value="other">Other</option>
                   </Select>
                 </Field>
-                <Field label="Category" htmlFor="category_id">
-                  <Select id="category_id" name="category_id" defaultValue={v.category_id ?? ""}>
-                    <option value="">Uncategorised</option>
-                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </Select>
+                <Field label="Category" htmlFor="category_id" required error={e.category_id} hint="Not listed? Pick “+ New category…”">
+                  <CategorySelect categories={categories} defaultValue={v.category_id} invalid={!!e.category_id} />
                 </Field>
                 <Field label="Brand" htmlFor="brand_id">
                   <Select id="brand_id" name="brand_id" defaultValue={v.brand_id ?? ""}>

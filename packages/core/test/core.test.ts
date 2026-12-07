@@ -149,10 +149,16 @@ describe("schemas", () => {
 describe("form schemas treat blank fields correctly", () => {
   it("accepts a product with blank optional numbers", async () => {
     const { productSchema } = await import("../src/schemas");
-    const r = productSchema.safeParse({ sku: "X1", name: "Test product", selling_price: "150", default_purchase_price: "", reorder_level: "", reorder_quantity: "", base_unit: "tablet", kind: "medicine", prescription_class: "none", category_id: "", brand_id: "", tax_rate_id: "" });
+    const r = productSchema.safeParse({ sku: "X1", name: "Test product", selling_price: "150", default_purchase_price: "", reorder_level: "", reorder_quantity: "", base_unit: "tablet", kind: "medicine", prescription_class: "none", category_id: "8f2a6c1e-4b3d-4e5f-9a7b-1c2d3e4f5a6b", brand_id: "", tax_rate_id: "" });
     expect(r.success).toBe(true);
     expect(r.data?.default_purchase_price).toBeUndefined();
     expect(r.data?.reorder_level).toBe(0);
+  });
+  it("requires a category", async () => {
+    const { productSchema } = await import("../src/schemas");
+    const r = productSchema.safeParse({ sku: "X1", name: "Test product", selling_price: "150", base_unit: "tablet", category_id: "" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.find((i) => i.path[0] === "category_id")?.message).toBe("Choose a category");
   });
   it("rejects a blank required price", async () => {
     const { productSchema } = await import("../src/schemas");

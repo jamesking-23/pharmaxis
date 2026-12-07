@@ -8,7 +8,7 @@ afterAll(async () => { await pool.end(); });
 describe("create_product with packs", () => {
   it("creates the product, its strip and box units and barcodes in one step", async () => {
     const id = await rpc<string>(ph.owner, "create_product", ph.orgId,
-      { name: "Amoxyl 250mg capsules", base_unit: "capsule", selling_price: 200, reorder_level: 50, barcode: `B${Date.now()}` },
+      { category_id: ph.categoryId, name: "Amoxyl 250mg capsules", base_unit: "capsule", selling_price: 200, reorder_level: 50, barcode: `B${Date.now()}` },
       [{ name: "Strip", factor: 10, selling_price: 1900 }, { name: "Box", factor: 100, selling_price: 18000, barcode: `X${Date.now()}` }]);
     const [p] = await admin<{ sku: string; base_unit: string; pack_size_description: string }>("select sku, base_unit, pack_size_description from public.products where id = $1", [id]);
     expect(p!.sku).toMatch(/^PX-\d{5}$/);
@@ -19,20 +19,20 @@ describe("create_product with packs", () => {
   });
   it("records the batch number and expiry date given when the product is added, and refuses a past expiry", async () => {
     const id = await rpc<string>(ph.owner, "create_product", ph.orgId,
-      { name: "Ventolin inhaler", base_unit: "piece", selling_price: 25000, initial_batch_number: "VN-2207", initial_expiry_date: isoDate(400) }, JSON.stringify([]));
+      { category_id: ph.categoryId, name: "Ventolin inhaler", base_unit: "piece", selling_price: 25000, initial_batch_number: "VN-2207", initial_expiry_date: isoDate(400) }, JSON.stringify([]));
     const [p] = await admin<{ b: string; e: string }>("select initial_batch_number b, initial_expiry_date::text e from public.products where id = $1", [id]);
     expect(p).toEqual({ b: "VN-2207", e: isoDate(400) });
-    await expectError(rpc(ph.owner, "create_product", ph.orgId, { name: "Old stock", selling_price: 10, initial_expiry_date: isoDate(-3) }, JSON.stringify([])), /expiry_in_past/);
+    await expectError(rpc(ph.owner, "create_product", ph.orgId, { category_id: ph.categoryId, name: "Old stock", selling_price: 10, initial_expiry_date: isoDate(-3) }, JSON.stringify([])), /expiry_in_past/);
     const cashier = await addMember(ph, "cashier", ph.branchId);
     const rows = await select(cashier, "select initial_batch_number, initial_expiry_date from public.products where id = $1", [id]);
     expect(rows.length).toBe(1);
   });
   it("is all-or-nothing and permission checked", async () => {
     const before = (await admin<{ n: number }>("select count(*)::int n from public.products where org_id = $1", [ph.orgId]))[0]!.n;
-    await expectError(rpc(ph.owner, "create_product", ph.orgId, { name: "Bad pack", base_unit: "tablet", selling_price: 100 }, [{ name: "Box", factor: 1, selling_price: 100 }]), /invalid_pack/);
+    await expectError(rpc(ph.owner, "create_product", ph.orgId, { category_id: ph.categoryId, name: "Bad pack", base_unit: "tablet", selling_price: 100 }, [{ name: "Box", factor: 1, selling_price: 100 }]), /invalid_pack/);
     expect((await admin<{ n: number }>("select count(*)::int n from public.products where org_id = $1", [ph.orgId]))[0]!.n).toBe(before);
     const cashier = await addMember(ph, "cashier", ph.branchId);
-    await expectError(rpc(cashier, "create_product", ph.orgId, { name: "Nope", selling_price: 1 }, []), /permission_denied/);
+    await expectError(rpc(cashier, "create_product", ph.orgId, { category_id: ph.categoryId, name: "Nope", selling_price: 1 }, []), /permission_denied/);
   });
 });
 

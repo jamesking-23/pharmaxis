@@ -1027,19 +1027,25 @@ isOneToOne: true
                   ]
                 },"organisations": {
                   Row: {
-                    "address": string | null,"country_code": string,"created_at": string,"created_by": string | null,"currency_code": string,"email": string | null,"id": string,"legal_name": string | null,"logo_path": string | null,"name": string,"onboarding_completed_at": string | null,"phone": string | null,"plan_code": string,"plan_status": string,"registration_number": string | null,"tax_identification_number": string | null,"timezone": string,"updated_at": string
+                    "address": string | null,"country_code": string,"created_at": string,"created_by": string | null,"currency_code": string,"email": string | null,"id": string,"legal_name": string | null,"logo_path": string | null,"name": string,"onboarding_completed_at": string | null,"phone": string | null,"plan_code": string,"plan_status": string,"principal_owner_id": string | null,"registration_number": string | null,"tax_identification_number": string | null,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"logo_path"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"plan_code"?: string,"plan_status"?: string,"registration_number"?: string | null,"tax_identification_number"?: string | null,"timezone"?: string,"updated_at"?: string
+                    "address"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"logo_path"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"plan_code"?: string,"plan_status"?: string,"principal_owner_id"?: string | null,"registration_number"?: string | null,"tax_identification_number"?: string | null,"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"plan_code"?: string,"plan_status"?: string,"registration_number"?: string | null,"tax_identification_number"?: string | null,"timezone"?: string,"updated_at"?: string
+                    "address"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"plan_code"?: string,"plan_status"?: string,"principal_owner_id"?: string | null,"registration_number"?: string | null,"tax_identification_number"?: string | null,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
       foreignKeyName: "organisations_created_by_fkey_profile"
       columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organisations_principal_owner_profile_fkey"
+      columns: ["principal_owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]

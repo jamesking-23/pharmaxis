@@ -58,7 +58,7 @@ describe("agreed price at the till", () => {
   });
 
   it("saves the minimum when a product is created", async () => {
-    const id = await rpc<string>(ph.owner, "create_product_with_stock", ph.orgId, { name: "Min Price Syrup", base_unit: "bottle", selling_price: 5000, min_selling_price: 4500 }, "[]", null);
+    const id = await rpc<string>(ph.owner, "create_product_with_stock", ph.orgId, { category_id: ph.categoryId, name: "Min Price Syrup", base_unit: "bottle", selling_price: 5000, min_selling_price: 4500 }, "[]", null);
     expect(Number((await admin<{ m: string }>("select min_selling_price m from public.products where id = $1", [id]))[0]!.m)).toBe(4500);
   });
 });
@@ -67,7 +67,7 @@ describe("branch-limited administrator", () => {
   it("can create and edit products (the catalogue is organisation-wide)", async () => {
     const admin1 = await addMember(ph, "administrator", ph.branchId);
     const id = await rpc<string>(admin1, "create_product_with_stock", ph.orgId,
-      { name: "Branch Admin Product", base_unit: "tablet", selling_price: 100, requires_expiry: false }, "[]", { branch_id: ph.branchId, qty: 10 });
+      { category_id: ph.categoryId, name: "Branch Admin Product", base_unit: "tablet", selling_price: 100, requires_expiry: false }, "[]", { branch_id: ph.branchId, qty: 10 });
     expect(id).toBeTruthy();
     await rpc(admin1, "edit_product_stock", id, "[]", null, null);
   });

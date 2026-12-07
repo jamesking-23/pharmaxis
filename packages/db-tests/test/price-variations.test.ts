@@ -11,8 +11,8 @@ const unitPrices = async (id: string) => (await admin<{ name: string; p: string 
 beforeAll(async () => {
   ph = await setupPharmacy("Price Variations");
   other = await setupPharmacy("Other Pharmacy");
-  a = await rpc<string>(ph.owner, "create_product", ph.orgId, { name: "Variation A", base_unit: "tablet", selling_price: 155 }, JSON.stringify([{ name: "Strip", factor: 10, selling_price: 1500 }, { name: "Box", factor: 100, selling_price: 14000 }]));
-  b = await rpc<string>(ph.owner, "create_product", ph.orgId, { name: "Variation B", base_unit: "bottle", selling_price: 5000 }, JSON.stringify([]));
+  a = await rpc<string>(ph.owner, "create_product", ph.orgId, { category_id: ph.categoryId, name: "Variation A", base_unit: "tablet", selling_price: 155 }, JSON.stringify([{ name: "Strip", factor: 10, selling_price: 1500 }, { name: "Box", factor: 100, selling_price: 14000 }]));
+  b = await rpc<string>(ph.owner, "create_product", ph.orgId, { category_id: ph.categoryId, name: "Variation B", base_unit: "bottle", selling_price: 5000 }, JSON.stringify([]));
 });
 afterAll(async () => { await pool.end(); });
 

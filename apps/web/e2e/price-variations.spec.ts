@@ -5,6 +5,7 @@ test("new product priced by profit %: selling price is worked out from the purch
   const errors = collectErrors(page);
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
+  await page.selectOption("#category_id", { index: 1 }); // a category is required
   const name = `E2E Markup ${Date.now()}`;
   await page.fill("#name", name);
   await page.getByRole("radio", { name: "Profit %" }).click();
@@ -55,6 +56,7 @@ test("add product matches the Android app: how it is sold, packs, batch and expi
   const errors = collectErrors(page);
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
+  await page.selectOption("#category_id", { index: 1 }); // a category is required
   const name = `E2E Amoxil ${Date.now()}`;
   await page.fill("#name", name);
   await expect(page.getByRole("radio", { name: "Tablets" })).toHaveAttribute("aria-checked", "true");
@@ -87,6 +89,7 @@ test("add product matches the Android app: how it is sold, packs, batch and expi
 test("a bottle has no strips or boxes; a device needs no expiry", async ({ page }) => {
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
+  await page.selectOption("#category_id", { index: 1 }); // a category is required
   await page.getByRole("radio", { name: "Bottle" }).click();
   await expect(page.locator("#per_strip")).toHaveCount(0);
   await expect(page.getByRole("spinbutton", { name: /^Price per bottle/ })).toBeVisible();
@@ -104,6 +107,7 @@ test("a bottle has no strips or boxes; a device needs no expiry", async ({ page 
 test("info icons explain inputs on hover and on click", async ({ page }) => {
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
+  await page.selectOption("#category_id", { index: 1 }); // a category is required
   const tip = page.getByRole("button", { name: "What is expiry date?" });
   await tip.hover();
   await expect(page.getByRole("tooltip")).toContainText("must not be sold");
@@ -122,6 +126,7 @@ test("edit product: change a batch's quantity, batch number and expiry, and add 
   const errors = collectErrors(page);
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
+  await page.selectOption("#category_id", { index: 1 }); // a category is required
   const name = `E2E Edit Stock ${Date.now()}`;
   await page.fill("#name", name);
   await page.fill("#selling_price", "300");
@@ -155,6 +160,7 @@ test("edit product: correct and remove barcodes, set the lowest selling price; e
   const errors = collectErrors(page);
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
+  await page.selectOption("#category_id", { index: 1 }); // a category is required
   const name = `E2E Barcodes ${Date.now()}`;
   const code = `${Date.now()}`.slice(-12);
   await page.fill("#name", name);

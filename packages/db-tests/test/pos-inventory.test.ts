@@ -357,8 +357,8 @@ async function createIsolatedProduct(prefix: string) {
   isolated += 1;
   const rows = await select<{ id: string }>(
     ph.owner,
-    "insert into public.products (org_id, sku, name, selling_price) values ($1, $2, $3, 300) returning id",
-    [ph.orgId, `${prefix}-${isolated}`, `${prefix} test product ${isolated}`],
+    "insert into public.products (org_id, sku, name, selling_price, category_id) values ($1, $2, $3, 300, $4) returning id",
+    [ph.orgId, `${prefix}-${isolated}`, `${prefix} test product ${isolated}`, ph.categoryId],
   );
   return rows[0]!.id;
 }

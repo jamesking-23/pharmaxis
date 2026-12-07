@@ -64,6 +64,7 @@ test("add product rejects bad input and a double click creates one product", asy
   const errors = collectErrors(page);
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
+  await page.selectOption("#category_id", { index: 1 }); // a category is required
   // Empty form: stays on the page with a message
   await page.getByRole("button", { name: /^Create product/ }).click();
   await expect(page).toHaveURL(/products\/new/);

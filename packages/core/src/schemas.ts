@@ -76,7 +76,7 @@ export const productSchema = z.object({
   name: z.string().trim().min(2, "Enter the product name").max(200),
   generic_name: optionalText(200),
   kind: z.enum(PRODUCT_KINDS).default("medicine"),
-  category_id: z.string().uuid().optional().or(z.literal("")).transform((v) => v || null),
+  category_id: z.string({ error: "Choose a category" }).uuid("Choose a category"),
   brand_id: z.string().uuid().optional().or(z.literal("")).transform((v) => v || null),
   tax_rate_id: z.string().uuid().optional().or(z.literal("")).transform((v) => v || null),
   active_ingredients: optionalText(300),

@@ -81,10 +81,10 @@ export function PriceVariations({ products, categories, categoryId, currency }: 
               ))}
             </div>
           </div>
-          <label className="block">
-            <span className="mb-1.5 flex items-start text-sm font-medium text-ink">By (%)<AutoInfo label="Percentage" /></span>
-            <input className="input w-32" type="number" min="0" step="any" inputMode="decimal" placeholder="e.g. 10" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Percentage" autoFocus />
-          </label>
+          <div className="block">
+            <span className="mb-1.5 flex items-start text-sm font-medium text-ink"><label htmlFor="pv-percent">By (%)</label><AutoInfo label="Percentage" /></span>
+            <input id="pv-percent" className="input w-32" type="number" min="0" step="any" inputMode="decimal" placeholder="e.g. 10" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Percentage" autoFocus />
+          </div>
           <p className="min-w-48 flex-1 pb-2 text-sm text-ink-2">
             {selected.length} of {products.length} product{products.length === 1 ? "" : "s"} ticked{categoryId ? " in this category" : ""}. Untick any product the change should not affect.
             {amount.trim() !== "" && !valid && <span className="block text-danger-700">{direction === "down" ? "A decrease must be less than 100%." : "Enter a percentage up to 1000%."}</span>}

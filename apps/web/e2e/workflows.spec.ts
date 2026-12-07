@@ -35,6 +35,7 @@ test("purchasing: create, submit, approve and receive an order (with short deliv
 test("product creation with barcode, then visible in catalogue", async ({ page }) => {
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
+  await page.selectOption("#category_id", { index: 1 }); // a category is required
   const sku = `E2E-${Date.now()}`;
   await page.fill("#name", "E2E Cetirizine 10mg tablets");
   await page.fill("#sku", sku);

@@ -10,13 +10,14 @@ import { Notice } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { importOpeningStock, importProducts } from "../actions";
 import { AutoInfo } from "@/components/ui/info-tip";
+import { CSV_ACCEPT, csvFileProblem } from "./csv-file";
 
 const TEMPLATES = {
   products: {
     file: "pharmaxis-products-template.csv",
     columns: "sku,name,generic_name,category,strength,dosage_form,base_unit,selling_price,purchase_price,reorder_level,barcode,prescription_class,kind",
     sample: "PCM500,Paracetamol 500mg tablets,Paracetamol,Analgesics,500mg,Tablet,tablet,200,120,100,6001234567890,none,medicine",
-    help: "Required: sku, name, selling_price. prescription_class: none | pharmacy_only | prescription_only | controlled. kind: medicine | medical_device | supplement | cosmetic | consumable | other. Existing products with the same sku are updated.",
+    help: "Required: sku, name, category, selling_price. New category names are created automatically. prescription_class: none | pharmacy_only | prescription_only | controlled. kind: medicine | medical_device | supplement | cosmetic | consumable | other. Existing products with the same sku are updated.",
   },
   stock: {
     file: "pharmaxis-opening-stock-template.csv",
@@ -71,24 +72,32 @@ export function ImportPanel({ kind, branches, defaultBranch }: { kind: "products
               </Select>
             </Field>
           )}
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-line-strong bg-cloud/50 px-6 py-8 text-center hover:border-brand-600">
-            <FileUp className="mb-2 size-6 text-brand-600" />
-            <span className="inline-flex items-start text-sm font-medium">{fileName || "Choose a CSV file"}<AutoInfo label="CSV file" /></span>
-            <span className="mt-1 text-xs text-muted">Save your spreadsheet as “CSV UTF-8”. Max 5,000 rows.</span>
+          <div className="relative">
+            <label htmlFor={`import-file-${kind}`} className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-line-strong bg-cloud/50 px-6 py-8 text-center hover:border-brand-600">
+              <FileUp className="mb-2 size-6 text-brand-600" />
+              <span className="text-sm font-medium">{fileName || "Choose a CSV file"}</span>
+              <span className="mt-1 text-xs text-muted">Save your spreadsheet as “CSV UTF-8”. Max 5,000 rows.</span>
+            </label>
+            <span className="absolute right-3 top-3"><AutoInfo label="CSV file" /></span>
             <input
+              id={`import-file-${kind}`}
+              data-testid="import-file"
               type="file"
-              accept=".csv,text/csv"
+              accept={CSV_ACCEPT}
               className="sr-only"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
+                e.target.value = "";
                 if (!f) return;
+                const bad = csvFileProblem(f);
+                if (bad) return toast.error(bad);
                 if (f.size > 2_000_000) return toast.error("File too large", "Split it into files under 2 MB.");
                 setFileName(f.name);
                 setErrors([]);
                 setCsv(await f.text());
               }}
             />
-          </label>
+          </div>
           {rows.length > 0 && (
             <div>
               <p className="mb-2 text-sm"><span className="font-semibold">{rows.length}</span> rows found. Preview of the first 5:</p>

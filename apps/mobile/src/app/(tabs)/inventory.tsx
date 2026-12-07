@@ -77,7 +77,13 @@ export default function Inventory() {
           <Pressable accessibilityRole="button" accessibilityLabel="Price variations" onPress={() => router.push("/price-variations")}
             style={{ height: 42, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1, borderColor: colors.outline, backgroundColor: colors.white, flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Text style={{ color: colors.fg, fontWeight: "700", fontSize: 15 }}>%</Text>
-            <Text style={{ color: colors.fg, fontWeight: "600", fontSize: 13 }}>Price variations</Text>
+            <Text style={{ color: colors.fg, fontWeight: "600", fontSize: 13 }}>Prices</Text>
+          </Pressable>
+        ) : null}
+        {canAnywhere("products.manage") ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Import stock list" onPress={() => router.push("/import")}
+            style={{ height: 42, paddingHorizontal: 14, borderRadius: 24, borderWidth: 1, borderColor: colors.outline, backgroundColor: colors.white, flexDirection: "row", alignItems: "center" }}>
+            <Text style={{ color: colors.fg, fontWeight: "600", fontSize: 13 }}>Import</Text>
           </Pressable>
         ) : null}
       </View>

@@ -108,6 +108,8 @@ export interface Pharmacy {
   paracetamol: string;
   amoxicillin: string;
   sessionId: string;
+  /** A default product category ("General"); every new product needs one. */
+  categoryId: string;
 }
 
 let seq = 0;
@@ -134,6 +136,7 @@ export async function setupPharmacy(name = "Test Pharmacy"): Promise<Pharmacy> {
     rxClass: "prescription_only",
   });
   const sessionId = await rpc<string>(owner, "open_cash_session", branch!.id, 50000);
+  const categoryId = await defaultCategory(orgId);
   return {
     owner,
     orgId,
@@ -146,7 +149,15 @@ export async function setupPharmacy(name = "Test Pharmacy"): Promise<Pharmacy> {
     paracetamol,
     amoxicillin,
     sessionId,
+    categoryId,
   };
+}
+
+/** The org's "General" category, created on first use. */
+export async function defaultCategory(orgId: string): Promise<string> {
+  await admin("insert into public.product_categories (org_id, name) values ($1, 'General') on conflict (org_id, name) do nothing", [orgId]);
+  const [c] = await admin<{ id: string }>("select id from public.product_categories where org_id = $1 and name = 'General'", [orgId]);
+  return c!.id;
 }
 
 export async function createProduct(
@@ -156,9 +167,9 @@ export async function createProduct(
 ): Promise<string> {
   const rows = await select<{ id: string }>(
     userId,
-    `insert into public.products (org_id, sku, name, selling_price, prescription_class, reorder_level)
-     values ($1, $2, $3, $4, $5, $6) returning id`,
-    [orgId, p.sku, p.name, p.price, p.rxClass ?? "none", p.reorderLevel ?? 0],
+    `insert into public.products (org_id, sku, name, selling_price, prescription_class, reorder_level, category_id)
+     values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+    [orgId, p.sku, p.name, p.price, p.rxClass ?? "none", p.reorderLevel ?? 0, await defaultCategory(orgId)],
   );
   return rows[0]!.id;
 }

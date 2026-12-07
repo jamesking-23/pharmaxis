@@ -49,6 +49,7 @@ test("login keeps the email after a wrong password and allows an immediate retry
 test("a failed server-side save keeps the form contents", async ({ page }) => {
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
+  await page.selectOption("#category_id", { index: 1 }); // a category is required
   await page.fill("input[name=name]", "Form preservation test product");
   await page.fill("input[name=sku]", "DEMO-PCM500"); // duplicate SKU from the demo data → server rejects
   await page.fill("input[name=selling_price]", "1234");

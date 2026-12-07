@@ -77,13 +77,14 @@ describe("membership lifecycle", () => {
     expect(audit.map((x) => x.action).sort()).toEqual(["organisation.ownership_transferred", "staff.left"]);
   });
 
-  it("co-owners can be added; then one owner may remove another", async () => {
+  it("co-owners can be added; the original owner may remove a co-owner, never the reverse", async () => {
     const ph = await setupPharmacy("Co-owner Pharmacy");
     const partner = await addMember(ph, "administrator");
     await rpc(ph.owner, "transfer_ownership", ph.orgId, partner, true);
     const [cnt] = await admin<{ n: number }>("select app.active_owner_count($1) as n", [ph.orgId]);
     expect(Number(cnt!.n)).toBe(2);
-    await rpc(partner, "remove_member", ph.orgId, ph.owner, "Partnership ended");
+    await expectError(rpc(partner, "remove_member", ph.orgId, ph.owner, "Partnership ended"), /principal_owner_protected/);
+    await rpc(ph.owner, "remove_member", ph.orgId, partner, "Partnership ended");
     const [cnt2] = await admin<{ n: number }>("select app.active_owner_count($1) as n", [ph.orgId]);
     expect(Number(cnt2!.n)).toBe(1);
   });

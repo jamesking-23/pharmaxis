@@ -11,6 +11,7 @@ import { Notice } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { importStockList } from "../actions";
 import { AutoInfo } from "@/components/ui/info-tip";
+import { CSV_ACCEPT, csvFileProblem } from "./csv-file";
 
 /** The recommended import: one sheet with products, pack sizes and stock on hand. */
 export function StockListImport({ branches, defaultBranch }: { branches: { id: string; name: string }[]; defaultBranch: string }) {
@@ -37,10 +38,17 @@ export function StockListImport({ branches, defaultBranch }: { branches: { id: s
           <li>Save as CSV (File → Download → CSV) and choose it below. You will see a preview before anything is saved.</li>
         </ol>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium hover:bg-cloud">
-            <FileUp className="size-4" /> {fileName || "Choose CSV file"}<AutoInfo label="CSV file" />
-            <input type="file" accept=".csv,text/csv" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; setFileName(f.name); setCsv(await f.text()); setResult(null); }} />
-          </label>
+          <span className="inline-flex items-start">
+            <label htmlFor="stock-list-file" className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium hover:bg-cloud">
+              <FileUp className="size-4" /> {fileName || "Choose CSV file"}
+            </label>
+            <AutoInfo label="CSV file" />
+            <input id="stock-list-file" data-testid="import-file" type="file" accept={CSV_ACCEPT} className="sr-only" onChange={async (e) => {
+              const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+              const bad = csvFileProblem(f); if (bad) { toast.error(bad); return; }
+              setFileName(f.name); setCsv(await f.text()); setResult(null);
+            }} />
+          </span>
           {branches.length > 1 && <Field label="Stock is at"><Select value={branch} onChange={(e) => setBranch(e.target.value)}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>}
           <Button variant="secondary" icon={<Download className="size-4" />} onClick={template}>Template</Button>
         </div>

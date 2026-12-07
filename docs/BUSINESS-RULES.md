@@ -15,6 +15,11 @@ PharmAxis has not been certified or approved by any regulator. Requirements to v
 - Stocktake variances post only after approval by someone other than the submitter. [Policy]
 - Customer returns are quarantined pending inspection; never resold automatically. [Practice]
 - Disposal records capture quantity, reason, method, witness and authority reference. [Verify]
+- **Every new product has a category** (database trigger `products_require_category`, for any signed-in user: forms, imports, both apps). A missing category can be created on the spot from the product form; imports create new category names automatically and match existing names regardless of capitals. A product's category can be changed but not cleared. Products created before this rule stay valid until edited. [Policy, owner request 2026-12-07]
+
+## Ownership
+- Every pharmacy keeps at least one active owner. [Practice]
+- **Principal (original) owner** (`organisations.principal_owner_id`): co-owners added later cannot remove, suspend, change the roles or PIN of, or change the photo of the principal owner. Only the principal owner can hand the position on, by a full ownership transfer; if the principal owner leaves, the longest-standing remaining owner takes it. [Policy, owner request 2026-12-07]
 
 ## Sales
 - Server recomputes all totals; client totals are ignored.

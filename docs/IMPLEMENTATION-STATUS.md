@@ -216,3 +216,10 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 
 ## Android updates download in the background — 2026-12-07
 - The in-app update used to download inside the app, so leaving the screen or closing the app stopped it. Updates now download through Android's system download manager (local Expo module `apps/mobile/modules/apk-download`): the download carries on in the background, shows progress in the notification shade and resumes after a network drop. Reopening the app picks the download up again, verifies its size and offers Install. Builds without the module fall back to the old in-app download.
+
+## Import fix, original owner, required categories, Android import — 2026-12-07
+- **Import did nothing (web).** The `(i)` help button sat inside the file picker's `<label>`; a label activates its first labelable child, so clicks opened the help tip instead of the file picker. The help icon now sits outside the label (`htmlFor` + input id) on both import tabs (same fix on the price-variations percentage label). The picker accepts all CSV MIME types phones use, and Excel/PDF files get a clear "save as CSV" message.
+- **Android import.** New *Import stock list* screen (Inventory → Import, `expo-document-picker`), same format and rules as the web. The save logic is shared: `saveStockList` in `packages/core/src/stock-import.ts` (used by the web action too).
+- **Principal owner** (migration 0025): `organisations.principal_owner_id`, backfilled from the creator or the longest-standing owner; `app.guard_principal_owner` in `remove_member`, `set_member_status`, `set_member_roles`, `reset_staff_pin`, `app.can_manage_profile`; full transfer by the principal moves the position. Web staff list shows "Original owner" and hides actions on them; Android labels them.
+- **Category required** (migration 0025 trigger + `productSchema`): web product form uses `CategorySelect` ("+ New category…" creates it inline via `addCategoryInline`); Android uses `CategoryPicker`; both import formats require a Category column/value.
+- Tests: `principal-owner.test.ts` (DB), core schema/stock-list tests, `e2e/import-category.spec.ts`.

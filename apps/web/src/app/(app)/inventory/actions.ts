@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { buildPackLadder, productSchema, parseCsvObjects, parseDbError, parseStockList, PRESCRIPTION_CLASSES, PRODUCT_KINDS } from "@pharmaxis/core";
+import { buildPackLadder, productSchema, parseCsvObjects, parseDbError, parseStockList, saveStockList, type ImportClient, PRESCRIPTION_CLASSES, PRODUCT_KINDS } from "@pharmaxis/core";
 import { z } from "zod";
 import { callRpc, done, fail, parseForm, type ActionState } from "@/lib/actions";
 import { requireContext } from "@/lib/session";
@@ -183,12 +183,27 @@ export async function createCategory(_: ActionState, formData: FormData): Promis
   return done("Category added", ["/inventory/products"]);
 }
 
+/** Create a category from inside another form (product forms). Returns the existing one when the name is taken. */
+export async function addCategoryInline(rawName: string): Promise<{ ok: boolean; id?: string; name?: string; message?: string }> {
+  const ctx = await requireContext();
+  const name = String(rawName ?? "").trim().replace(/\s+/g, " ");
+  if (name.length < 2) return { ok: false, message: "Enter a category name (at least 2 letters)." };
+  if (name.length > 80) return { ok: false, message: "Keep the category name under 80 letters." };
+  const supabase = await getServerSupabase();
+  const { data: existing } = await supabase.from("product_categories").select("id, name").eq("org_id", ctx.org.id).ilike("name", name.replace(/[%_\\]/g, "\\$&")).limit(1);
+  if (existing?.[0]) return { ok: true, id: existing[0].id, name: existing[0].name };
+  const { data, error } = await supabase.from("product_categories").insert({ org_id: ctx.org.id, name }).select("id, name").single();
+  if (error || !data) return { ok: false, message: error?.code === "42501" || /row-level/.test(error?.message ?? "") ? "You don't have permission to add categories." : parseDbError(error).message };
+  revalidatePath("/inventory/products");
+  return { ok: true, id: data.id, name: data.name };
+}
+
 // ---------------------------------------------------------------- imports
 const importProductRow = z.object({
   sku: z.string().trim().min(1),
   name: z.string().trim().min(2),
   generic_name: z.string().trim().optional(),
-  category: z.string().trim().optional(),
+  category: z.string({ error: "category is required" }).trim().min(1, "category is required"),
   strength: z.string().trim().optional(),
   dosage_form: z.string().trim().optional(),
   base_unit: z.string().trim().optional(),
@@ -406,44 +421,7 @@ export async function importStockList(branchId: string, csv: string): Promise<Ac
   if (needsStock && !branchId) return fail("Choose the branch the stock is at.");
   if (needsStock && !ctx.can("inventory.receive", branchId)) return fail("You do not have permission to add stock at this branch.");
   const supabase = await getServerSupabase();
-  const cats = [...new Set(rows.map((r) => r.category).filter(Boolean) as string[])];
-  if (cats.length) await supabase.from("product_categories").upsert(cats.map((name) => ({ org_id: ctx.org.id, name })), { onConflict: "org_id,name", ignoreDuplicates: true });
-  const [{ data: catRows }, { data: existing }, { data: codes }] = await Promise.all([
-    supabase.from("product_categories").select("id, name").eq("org_id", ctx.org.id),
-    supabase.from("products").select("id, name, strength").eq("org_id", ctx.org.id),
-    supabase.from("product_barcodes").select("product_id, barcode").eq("org_id", ctx.org.id),
-  ]);
-  const catId = new Map((catRows ?? []).map((c) => [c.name, c.id]));
-  const byCode = new Map((codes ?? []).map((c) => [c.barcode, c.product_id]));
-  const key = (name: string, strength?: string | null) => `${name.trim().toLowerCase()}|${(strength ?? "").trim().toLowerCase()}`;
-  const byName = new Map((existing ?? []).map((p) => [key(p.name, p.strength), p.id]));
-  let created = 0; let matched = 0;
-  const stockLines: { product_id: string; batch_number: string; expiry_date: string | null; qty: number; unit_cost: number }[] = [];
-  const failures: string[] = [];
-  for (const r of rows) {
-    let id = (r.barcode && byCode.get(r.barcode)) || byName.get(key(r.name, r.strength));
-    if (id) matched++;
-    else {
-      const { data, error } = await supabase.rpc("create_product", {
-        p_org: ctx.org.id,
-        p_product: { name: r.name, generic_name: r.generic_name ?? null, strength: r.strength ?? null, base_unit: r.base_unit, selling_price: r.selling_price, prescription_class: r.prescription_class, reorder_level: r.reorder_level, barcode: r.barcode ?? null, category_id: r.category ? catId.get(r.category) ?? null : null },
-        p_units: r.units.map((u) => ({ name: u.name, factor: u.factor, ...(u.selling_price != null ? { selling_price: u.selling_price } : {}) })),
-      });
-      if (error) { failures.push(`Row ${r.line} (${r.name}): ${parseDbError(error).message}`); continue; }
-      id = data as string; created++;
-      byName.set(key(r.name, r.strength), id);
-      if (r.barcode) byCode.set(r.barcode, id);
-    }
-    if (r.stock) stockLines.push({ product_id: id, batch_number: r.stock.batch_number, expiry_date: r.stock.expiry_date, qty: r.stock.qty_base, unit_cost: r.stock.unit_cost_base });
-  }
-  if (stockLines.length) {
-    const { error } = await supabase.rpc("post_opening_stock", { p_branch: branchId, p_lines: stockLines });
-    if (error) return { ok: false, message: `${created} product(s) created, but the stock could not be added: ${parseDbError(error).message}`, created, matched, errors: failures };
-  }
-  revalidatePath("/inventory", "layout");
-  return {
-    ok: failures.length === 0,
-    message: `${created} new product(s), ${matched} existing, ${stockLines.length} stock line(s) added.${failures.length ? ` ${failures.length} row(s) failed.` : ""}`,
-    created, matched, stocked: stockLines.length, errors: failures,
-  };
+  const r = await saveStockList(supabase as unknown as ImportClient, ctx.org.id, branchId || null, rows, (e) => parseDbError(e).message);
+  if (r.created || r.stocked) revalidatePath("/inventory", "layout");
+  return { ok: r.ok, message: r.message, created: r.created, matched: r.matched, stocked: r.stocked, errors: r.errors };
 }

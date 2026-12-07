@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { parseDbError } from "@pharmaxis/core";
+import { CategoryPicker } from "@/components/category-picker";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, FloatingError, s } from "@/components/ui";
@@ -59,7 +60,6 @@ export default function EditProduct() {
   const [generic, setGeneric] = useState("");
   const [strength, setStrength] = useState("");
   const [category, setCategory] = useState("");
-  const [categories, setCategories] = useState<{ value: string; label: string }[]>([{ value: "", label: "Uncategorised" }]);
   const [rx, setRx] = useState<Rx>("none");
   const [kind, setKind] = useState<Kind>("medicine");
   const [ingredients, setIngredients] = useState("");
@@ -125,7 +125,6 @@ export default function EditProduct() {
     const list = (u.data ?? []) as Unit[];
     setUnits(list); setUnitPrices(Object.fromEntries(list.map((x) => [x.id, x.selling_price != null ? String(x.selling_price) : ""])));
     setRows(((b.data ?? []) as Omit<BatchRow, "num" | "exp" | "qty">[]).map((x) => ({ ...x, num: x.batch_number, exp: x.expiry_date ?? "", qty: String(x.qty_on_hand) })));
-    if (cats.data) setCategories([{ value: "", label: "Uncategorised" }, ...cats.data.map((c) => ({ value: c.id, label: c.name }))]);
   }, [org, id, branches, can]);
   useEffect(() => { void load(); }, [load]);
 
@@ -160,6 +159,7 @@ export default function EditProduct() {
       }
       if (Object.keys(line).length > 1) lines.push(line);
     }
+    if (!category) return setError("Choose a category. Not listed? Pick “+ New category…” in the Category list.");
     if (addQty.trim() !== "" && (addN == null || !Number.isInteger(addN) || addN < 0)) return setError("Enter the quantity to add as a whole number.");
     if (addTotal > 0 && !branchForAdd) return setError("Choose the branch the new stock is in.");
     if (addTotal > 0 && requiresExpiry && !addExpiry) return setError("Enter the expiry date of the stock being added.");
@@ -228,7 +228,7 @@ export default function EditProduct() {
           </View>
           <Field label="Active ingredients"><Input style={s.input} value={ingredients} onChangeText={setIngredients} placeholder="e.g. Paracetamol 500mg" placeholderTextColor={colors.muted} /></Field>
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={{ flex: 1, minWidth: 0 }}><Dropdown label="Category" value={category} options={categories} onChange={setCategory} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}><CategoryPicker value={category} onChange={setCategory} /></View>
             <View style={{ flex: 1, minWidth: 0 }}><Dropdown label="Brand" value={brand} options={brands} onChange={setBrand} /></View>
           </View>
         </Card>
