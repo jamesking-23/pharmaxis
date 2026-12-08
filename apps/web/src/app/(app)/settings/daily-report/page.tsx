@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/table";
 import { Notice } from "@/components/ui/states";
 import { fmtDate } from "@/lib/format";
-import { HoursEditor, ReportSettingsForm } from "./client";
+import { HoursEditor, ReportDownload, ReportSettingsForm } from "./client";
 import { ReportPreview, type DailyReport } from "./preview";
 
 /** Turn the email service's raw error into something an owner can act on. */
@@ -29,8 +29,10 @@ const statusLabel: Record<string, string> = { sent: "Sent", pending: "Sending", 
 export default async function DailyReportPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const ctx = await requirePermission("settings.manage");
   const supabase = await getServerSupabase();
-  const { date } = await searchParams;
-  const { data: todayRow } = await supabase.rpc("daily_report", { p_org: ctx.org.id, p_date: date ?? new Date().toLocaleDateString("en-CA", { timeZone: ctx.org.timezone }) });
+  const { date: asked } = await searchParams;
+  const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: ctx.org.timezone });
+  const date = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : todayIso;
+  const { data: todayRow } = await supabase.rpc("daily_report", { p_org: ctx.org.id, p_date: date });
   const [{ data: settings }, { data: hours }, { data: runs }] = await Promise.all([
     supabase.from("organisation_settings").select("daily_report_enabled, daily_report_recipients, daily_report_delay_minutes").eq("org_id", ctx.org.id).single(),
     supabase.from("branch_hours").select("branch_id, weekday, is_closed, opens_at, closes_at").eq("org_id", ctx.org.id),
@@ -65,7 +67,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title={`Report preview · ${report ? fmtDate(report.date, ctx.org.timezone) : ""}`} description="Exactly the figures the email contains. Pick another day to see its report." />
+        <CardHeader title={`Report preview · ${report ? fmtDate(report.date, ctx.org.timezone) : ""}`} description="Exactly the figures the email contains. Pick any day to see it, download it or print it — no email needed." actions={<ReportDownload date={date} max={todayIso} />} />
         <CardBody>{report ? <ReportPreview report={report} /> : <p className="text-sm text-muted">No report available.</p>}</CardBody>
       </Card>
       <Card>

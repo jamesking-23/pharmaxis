@@ -36,3 +36,22 @@ test("owner sets business hours, turns on the daily report and previews today's 
   await expect(page.getByText("Gross profit").first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("owner downloads the daily report for any day without waiting for the email", async ({ page }) => {
+  const errors = collectErrors(page);
+  await login(page, OWNER);
+  await page.goto("/settings/daily-report");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^pharmaxis-daily-report-.+-\d{4}-\d{2}-\d{2}\.html$/);
+  const html = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf8"));
+  expect(html).toContain("PharmAxis · Daily report");
+  expect(html).toContain("Gross profit");
+
+  // Another day: the preview and the file follow the chosen date; the printable view opens in the browser.
+  const res = await page.request.get("/settings/daily-report/download?date=2026-12-01&view=1");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-disposition"]).toMatch(/^inline;.*2026-12-01\.html"$/);
+  expect(await res.text()).toContain("<title>");
+  expect((await page.request.get("/settings/daily-report/download?date=nonsense")).status()).toBe(400);
+  expect(errors).toEqual([]);
+});

@@ -13,3 +13,4 @@ export * from "./stock-import";
 export * from "./pricing";
 export type { Database, Json } from "./database.types";
 export * from "./help";
+export * from "./daily-report";

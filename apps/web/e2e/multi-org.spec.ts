@@ -36,6 +36,18 @@ test("an owner creates a second pharmacy with the same account and switches betw
   const leaked = await db<{ n: string }>("select count(*)::text as n from public.products p join public.organisations o on o.id = p.org_id where o.name = $1", [name]);
   expect(leaked[0]!.n).toBe("0");
 
+  // Each setup step opens its page instead of bouncing back to the checklist.
+  const steps: [string, RegExp][] = [["Complete business details", /\/settings$/], ["Add your products", /\/inventory\/import$/], ["Invite your staff", /\/staff$/]];
+  for (const [title, url] of steps) {
+    await page.locator("li", { hasText: title }).getByRole("link", { name: /Start/ }).click();
+    await page.waitForURL(url);
+    await expect(page).toHaveURL(url);
+    await page.goto("/onboarding");
+  }
+  // The dashboard still returns an owner to the checklist until setup is finished.
+  await page.goto("/dashboard");
+  await page.waitForURL(/\/onboarding$/);
+
   // While the new pharmacy is still being set up, the user can switch back from the setup screen.
   await page.getByRole("navigation", { name: "Your other pharmacies" }).getByRole("button", { name: /Kampala Demo Pharmacy/ }).click();
   await page.waitForURL(/\/dashboard$/);

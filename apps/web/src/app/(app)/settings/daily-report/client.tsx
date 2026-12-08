@@ -1,7 +1,9 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Download, Printer } from "lucide-react";
+import { Button, buttonClass } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { saveBranchHours, saveReportSettings, type DayHours } from "./actions";
@@ -108,6 +110,19 @@ export function ReportSettingsForm({ enabled, recipients, delay }: { enabled: bo
           Save report settings
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** Pick a day for the preview and download that day's report at any time. */
+export function ReportDownload({ date, max }: { date: string; max: string }) {
+  const router = useRouter();
+  const q = `date=${encodeURIComponent(date)}`;
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <DateInput aria-label="Report day" value={date} max={max} className="w-40" onChange={(e) => { if (e.target.value) router.push(`/settings/daily-report?date=${e.target.value}`); }} />
+      <a href={`/settings/daily-report/download?${q}`} download className={buttonClass("secondary", "sm")}><Download className="size-4" aria-hidden />Download</a>
+      <a href={`/settings/daily-report/download?${q}&view=1`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")}><Printer className="size-4" aria-hidden />Print / save as PDF</a>
     </div>
   );
 }

@@ -230,3 +230,8 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - The main Android E2E flow in that run stopped at the Add product step (`Price per tablet`); the flow may need updating for the required category field.
 - `apps/web/e2e/price-variations.spec.ts` now picks the DEMO organisation explicitly (it picked an arbitrary org in CI).
 - `docs/OFFLINE-SYNC.md`: Android section corrected (the POS has an offline outbox).
+
+## Setup checklist links, ownership follows roles, daily report download — 2026-12-08
+- **Setup checklist:** "Start" on the new-pharmacy checklist bounced back because the app layout redirected every page to `/onboarding` until setup was finished. Only the dashboard redirects now, so each step opens its page (E2E: `multi-org.spec.ts`).
+- **Ownership follows the Owner role (migration 0026):** changing a co-owner's roles (e.g. Owner → Cashier) left `memberships.is_owner = true`, so the person kept every permission and the "Owner" tag. `set_member_roles` now sets ownership from an organisation-wide Owner role; the original owner must keep it and the last owner cannot lose it; the Owner role cannot be branch-scoped. The migration repairs existing stale owners (never the original owner, never leaving a pharmacy ownerless). DB test: `owner-follows-roles.test.ts`.
+- **Daily report on demand:** Settings → Hours & daily report has a day picker with **Download** (HTML file, same as the email) and **Print / save as PDF** (`/settings/daily-report/download?date=…[&view=1]`). The renderer lives in `packages/core/src/daily-report.ts`; a unit test keeps it identical to the Edge Function's copy.

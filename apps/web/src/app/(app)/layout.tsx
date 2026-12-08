@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { hasPermissionAnywhere } from "@pharmaxis/core";
 import { requireContext } from "@/lib/session";
 import { NAV } from "@/components/shell/nav";
@@ -9,7 +8,7 @@ import { OfflineBanner } from "@/components/sw-register";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireContext();
-  if (!ctx.org.onboarding_completed_at && ctx.isOwner) redirect("/onboarding");
+  // Unfinished setup sends owners to the checklist from the dashboard only, so its "Start" links can open the pages they point to.
 
   const visible = (perms: string[] | undefined) => !perms || perms.some((p) => hasPermissionAnywhere(ctx.grants, p as never));
   const nav: VisibleNavItem[] = NAV.filter((n) => visible(n.any)).map((n) => ({

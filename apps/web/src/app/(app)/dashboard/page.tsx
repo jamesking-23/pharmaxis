@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { PERMISSIONS, type Permission } from "@pharmaxis/core";
 import { AlertTriangle, CalendarClock, PackageX, ShieldAlert, Clock } from "lucide-react";
 import { requirePermission } from "@/lib/session";
@@ -46,6 +47,7 @@ interface Summary {
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; denied?: string }> }) {
   const ctx = await requirePermission("dashboard.view");
+  if (!ctx.org.onboarding_completed_at && ctx.isOwner) redirect("/onboarding");
   const sp = await searchParams;
   const { from, to } = dateRange(sp, ctx.org.timezone, 30);
   const supabase = await getServerSupabase();
