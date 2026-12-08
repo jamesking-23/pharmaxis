@@ -10,6 +10,8 @@ adb shell input keyevent KEYCODE_HOME || true
 sleep 20
 adb logcat -c
 set +e
+# Screenshot tour for the user manual (read-only; its result does not fail the job).
+( cd e2e-output && maestro test ../apps/mobile/e2e/manual-screens.yaml --test-output-dir manual ) || true
 ( cd e2e-output && maestro test ../apps/mobile/e2e/owner-and-staff.yaml --format junit --output report.xml --debug-output debug --test-output-dir . )
 STATUS=$?
 set -e

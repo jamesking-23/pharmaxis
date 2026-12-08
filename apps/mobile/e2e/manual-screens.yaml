@@ -1,0 +1,189 @@
+# Screenshot tour for the user manual (Maestro). Read-only: it opens screens and takes
+# screenshots, but saves nothing. Runs before owner-and-staff.yaml in scripts/android-e2e.sh;
+# every step is optional so one missing screen never stops the tour.
+appId: com.pharmaxis.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      camera: allow
+- waitForAnimationToEnd:
+    timeout: 15000
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible: "Email & password"
+    timeout: 90000
+- takeScreenshot: m01-sign-in-owner
+- tapOn: { text: "Login as staff", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m02-sign-in-staff
+- tapOn: { text: "Email & password", optional: true }
+- tapOn: "Email"
+- inputText: "owner@demo.pharmaxis.local"
+- tapOn: "Password"
+- inputText: "DemoPass2026!"
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Search medicines"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: m03-home
+- scroll
+- takeScreenshot: m04-home-scrolled
+
+# Alerts (bell)
+- tapOn: { id: "alerts-bell", optional: true }
+- tapOn: { text: "Alerts|Notifications", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m05-alerts
+- back
+
+# Inventory
+- tapOn: "Inventory"
+- extendedWaitUntil: { visible: "Add product", timeout: 30000 }
+- waitForAnimationToEnd
+- takeScreenshot: m06-inventory
+- tapOn: { text: "Amoxicillin 500mg capsules", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m07-product-detail
+- scroll
+- takeScreenshot: m08-product-detail-scrolled
+- back
+- tapOn: { text: "Add product", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m09-add-product
+- tapOn: { text: "Category.*", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m10-category-picker
+- back
+- scroll
+- takeScreenshot: m11-add-product-scrolled
+- scroll
+- takeScreenshot: m12-add-product-bottom
+- back
+- runFlow:
+    when:
+      visible: "Discard.*|Leave.*"
+    commands:
+      - tapOn: "Discard.*|Leave.*"
+- tapOn: { text: "Import", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m13-import
+- back
+- tapOn: { text: "Prices", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m14-prices
+- back
+
+# Sell
+- tapOn: "Sell"
+- extendedWaitUntil:
+    visible: "Charge|Search name or barcode|Find a product to sell"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: m15-sell
+- tapOn: { text: "Paracetamol 500mg tablets", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m16-unit-sheet
+- tapOn: { text: "Add .*", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m17-cart
+- tapOn: { text: "Charge", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m18-charge
+- back
+- tapOn: { text: "Sync.*|Online|Offline", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m19-sync-panel
+- back
+
+# Others and every tile
+- tapOn: "Others"
+- extendedWaitUntil: { visible: "Purchase Orders", timeout: 30000 }
+- tapOn: { text: "Purchase Orders.*", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m20-purchase-orders
+- back
+- tapOn: { text: "Suppliers", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m21-suppliers
+- back
+- tapOn: { text: "Stocktake", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m22-stocktake
+- back
+- tapOn: { text: "Expiry Alerts.*", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m23-expiry-alerts
+- back
+- tapOn: { text: "Sales Reports", optional: true }
+- extendedWaitUntil: { visible: "Top products", timeout: 40000, optional: true }
+- takeScreenshot: m24-sales-reports
+- scroll
+- takeScreenshot: m25-sales-reports-scrolled
+- back
+- tapOn: { text: "Approvals.*", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m26-approvals
+- back
+- tapOn: { text: "Customers & Rx", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m27-customers
+- back
+- tapOn: { text: "Cash & Till", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m28-cash-till
+- back
+- tapOn: { text: "Settings", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m29-settings
+- scroll
+- takeScreenshot: m30-settings-scrolled
+- back
+- scrollUntilVisible: { element: "Sales history", optional: true }
+- tapOn: { text: "Sales history", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m31-sales-history
+- back
+- tapOn: { text: "Finance", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m32-finance
+- back
+- tapOn: { text: "Receivables", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m33-receivables
+- back
+- tapOn: { text: "Prescriptions", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m34-prescriptions
+- back
+- tapOn: { text: "Compliance", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m35-compliance
+- back
+- tapOn: { text: "Branches", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m36-branches
+- back
+- tapOn: { text: "Staff", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m37-staff
+- back
+- tapOn: { text: "Devices", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m38-devices
+- back
+- scrollUntilVisible: { element: "Check for updates", optional: true }
+- takeScreenshot: m39-others-bottom
+
+# Scanner
+- tapOn: "Home"
+- tapOn: { text: "Scan", optional: true }
+- waitForAnimationToEnd
+- takeScreenshot: m40-scanner
+- back
