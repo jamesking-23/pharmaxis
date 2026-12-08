@@ -39,4 +39,4 @@ A pharmacy keeps selling through a full working day without internet (≥ 10 hou
 Software cannot run when devices lose power. Recommended: UPS for the POS terminal, receipt printer and router (≥ 30–60 min), laptops/tablets with healthy batteries, and closing/syncing before planned outages. PharmAxis persists each committed sale immediately, so an abrupt shutdown loses at most an unfinished cart (which is restored on restart).
 
 ## Android
-Read-only cache (SQLite) for viewing; no offline writes.
+Cached data is shown while offline. On a registered terminal the POS can also sell offline: each sale is saved to an on-device outbox (`apps/mobile/src/lib/pos-sync.ts`) with an offline receipt number (branch–device–sequence), stock is estimated from the last snapshot limited by the device's offline allocation, and queued sales are pushed with the same idempotent `client_txn_id` when the connection returns. Prescription-only items, refunds and back-office tasks need a connection.

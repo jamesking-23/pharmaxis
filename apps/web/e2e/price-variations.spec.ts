@@ -25,7 +25,7 @@ test("new product priced by profit %: selling price is worked out from the purch
 test("price variations: edit for all, untick one product, apply an increase", async ({ page }) => {
   const errors = collectErrors(page);
   const tag = `PV${Date.now()}`;
-  const [org] = await db<{ id: string }>("select org_id id from public.products limit 1");
+  const [org] = await db<{ id: string }>("select id from public.organisations where name like 'DEMO%' limit 1");
   const [cat] = await db<{ id: string }>("insert into public.product_categories (org_id, name) values ($1, $2) returning id", [org!.id, `E2E ${tag}`]);
   for (const [n, price] of [["One", 1000], ["Two", 2000]] as const) {
     await db("insert into public.products (org_id, sku, name, base_unit, selling_price, category_id) values ($1, $2, $3, 'tablet', $4, $5)", [org!.id, `${tag}-${n}`, `${tag} ${n}`, price, cat!.id]);

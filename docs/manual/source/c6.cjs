@@ -1,0 +1,305 @@
+// Part 6: roles, staff & branches, settings, offline, security, troubleshooting, limitations, glossary, support
+const fs = require('fs');
+const path = require('path');
+const { H1, H2, H3, P, Lead, Steps, Bullets, Callout, Fig, Tbl } = require('./doclib.cjs');
+
+// Permission catalogue (labels) from packages/core/src/permissions.ts
+const permSrc = fs.readFileSync('/home/user/pharmaxis/packages/core/src/permissions.ts', 'utf8');
+const PERMS = [...permSrc.matchAll(/"([a-z_]+\.[a-z_]+)": \{ module: "([a-z]+)", label: "([^"]+)" \}/g)].map((m) => ({ code: m[1], module: m[2], label: m[3] }));
+// Role templates from the database seed
+const ROLES = fs.readFileSync(path.join(__dirname, 'roles.txt'), 'utf8').trim().split('\n').map((l) => {
+  const [name, desc, codes] = l.split('|');
+  return { name, desc, codes: new Set(codes.split(',')) };
+});
+const ORDER = ['Owner', 'Administrator', 'Branch manager', 'Pharmacist / authorised dispenser', 'Inventory officer', 'Cashier', 'Accountant'];
+const SHORT = { Owner: 'Own', Administrator: 'Adm', 'Branch manager': 'BrM', 'Pharmacist / authorised dispenser': 'Pha', 'Inventory officer': 'Inv', Cashier: 'Csh', Accountant: 'Acc' };
+const roles = ORDER.map((n) => ROLES.find((r) => r.name === n));
+if (PERMS.length !== 48 || roles.some((r) => !r)) throw new Error('permission/role parse failed');
+const MODNAME = { dashboard: 'Dashboard', sales: 'Sales', inventory: 'Inventory', catalogue: 'Catalogue', purchasing: 'Purchasing', customers: 'Customers & Rx', finance: 'Finance', reports: 'Reports', compliance: 'Compliance', staff: 'Staff', branches: 'Branches', settings: 'Settings' };
+
+module.exports = () => [
+  // ───────────────────────── 15. Roles and permissions
+  ...H1('15. Roles and permissions'),
+  ...Lead('Every person signs in with their own login, and what they can do is decided by the roles they hold. Permissions are enforced by the server on every action, so hiding a button is never the only protection: a request from a user without the permission is refused even if it is sent directly.'),
+  ...H2('15.1 How access works'),
+  ...Bullets([
+    'A **permission** allows one kind of action, for example `sales.refund` (Issue refunds). PharmAxis has 48 permissions.',
+    'A **role** is a named set of permissions. Seven roles are created with every pharmacy (Section 15.2). You can adjust them or add your own.',
+    'A role is **assigned** to a person either for **all branches** or for **one branch**. A cashier assigned to Kampala Road can sell there but not at Entebbe Road.',
+    'A person can hold several roles; their access is the combination of all of them.',
+    'The **Owner** role is fixed: it always holds every permission and cannot be edited (it shows a lock in the role list).',
+  ]),
+  ...H2('15.2 Built-in roles'),
+  ...Tbl(['Role', 'Purpose', 'Permissions'], roles.map((r) => [r.name, r.desc, String(r.codes.size)]), [30, 58, 12], { boldFirst: true }),
+  ...Callout('note', 'These are starting points', 'The role templates are suggestions, not regulatory definitions. Decide with your superintendent pharmacist who may verify prescriptions, dispense, approve adjustments and see costs, and adjust the roles to match your own procedures.'),
+  ...H2('15.3 Editing roles'),
+  ...Fig('roles', 'Roles & permissions, with the Accountant role open.', [
+    'Role list with the number of permissions in each. Owner is locked. **New custom role** is at the bottom of the list.',
+    '**Save role** — applies the change to everyone who holds the role.',
+  ]),
+  ...Steps([
+    'Open **Staff & Permissions → Roles & permissions** (needs `roles.manage`).',
+    'Select a role, or **New custom role**.',
+    'Enter the **Role name** and **Description**, then tick the permissions. Each permission shows its label and its code.',
+    'Select **Save role**. The change applies immediately to everyone who holds the role.',
+  ]),
+  ...Callout('warn', 'Sensitive permissions', [
+    '`inventory.view_costs` reveals purchase costs, valuation and margins. Without it, cost figures are hidden by the database, not just the screen.',
+    '`sales.override_price`, `sales.reverse`, `inventory.approve_adjustment`, `inventory.dispose` and `prescriptions.verify` should be limited to trusted, appropriately qualified staff.',
+  ]),
+  ...H2('15.4 Permission matrix'),
+  ...P('The table shows which built-in role holds each permission (✓) as created for a new pharmacy. Your pharmacy may differ if roles have been edited. Columns: **Own** Owner, **Adm** Administrator, **BrM** Branch manager, **Pha** Pharmacist / authorised dispenser, **Inv** Inventory officer, **Csh** Cashier, **Acc** Accountant.'),
+  ...Tbl(['Area', 'Permission', ...roles.map((r) => SHORT[r.name])],
+    PERMS.map((p) => [MODNAME[p.module] || p.module, `${p.label}\n\`${p.code}\``, ...roles.map((r) => (r.codes.has(p.code) ? '✓' : ''))]),
+    [14, 44, 6, 6, 6, 6, 6, 6, 6], { size: 15 }),
+  ...H2('15.5 What a restricted user sees'),
+  ...P('The menu shows only the areas a person can use. If someone opens a page they are not allowed to use (for example from a bookmark), PharmAxis shows **Access restricted** instead of the data.'),
+  ...Fig('cashier-dashboard', 'Signed in as a cashier: the menu shows only Dashboard, Point of Sale, Inventory, Customers & Rx and Branches.', ['The menu is reduced to the areas the role allows.']),
+  ...Fig('cashier-denied', 'The same cashier opening Finance directly: "Access restricted — Your role does not allow: view financial records."'),
+
+  // ───────────────────────── 16. Staff and branches
+  ...H1('16. Staff and branches'),
+  ...H2('16.1 Staff'),
+  ...Fig('staff', 'Staff & permissions.', [
+    '**Roles & permissions** (Chapter 15).',
+    '**Add staff** — creates a staff login with a PIN; no email is needed.',
+    '**Invite by email** — for people who will sign in with their own email address and password.',
+    '**Original owner** badge — the person who created the pharmacy.',
+  ]),
+  ...P('Each row shows the person, their roles with scope (for example **Cashier · all branches** or **Cashier · Kampala Road (Demo)**), when they joined and their status. Staff created with **Add staff** carry a **PIN login** label.'),
+  ...H3('Adding a staff login (PIN)'),
+  ...Fig('staff-add', 'Add a staff member.'),
+  ...Steps([
+    'Select **Add staff**.',
+    'Enter the **Full name**. PharmAxis suggests a **Login** (for example `esthernalwoga@pharmaxis.shop`) and confirms whether it is available; you can change it.',
+    'Choose a **Role** and a **Branch** (one branch, or all branches).',
+    'Enter a 6-digit **PIN** twice and select **Create login**. Give the login and PIN to the person privately.',
+  ]),
+  ...P('The person signs in on the **Staff login** tab of the sign-in page (web or Android) with their login and PIN. Five wrong PINs lock the login for 15 minutes; **Reset PIN** on their row sets a new PIN and clears the lock.'),
+  ...H3('Inviting by email'),
+  ...P('**Invite by email** asks for the person\'s name, email, role and branch. They receive an email to set a password. Pending invitations are listed on the page and can be revoked. Sending invitations needs a working email provider (Section 17.4).'),
+  ...H3('Actions on a staff member'),
+  ...Tbl(['Action', 'What it does'], [
+    ['Roles', 'Add or remove roles and their branch scope.'],
+    ['Photo', 'Set a profile photo shown in the staff list, receipts history and approvals.'],
+    ['Reset PIN', 'PIN logins only: set a new PIN and clear any lockout.'],
+    ['Suspend / Restore', 'Suspended people immediately lose access to this pharmacy. Their history is kept.'],
+    ['Make co-owner', 'Owners only. Gives full control of the pharmacy, including staff and ownership.'],
+    ['Transfer ownership', 'Owners only. The other person becomes the owner and you become an administrator.'],
+    ['Remove', 'They lose access immediately and leave the staff list. Their past sales, dispensing and audit records are kept. They can be invited again later.'],
+  ], [24, 76], { boldFirst: true }),
+  ...Callout('note', 'Permissions', 'Viewing staff needs `staff.view`; adding, suspending and assigning roles needs `staff.manage`. Owner-level actions are available only to owners.'),
+  ...H2('16.2 Ownership and co-owners'),
+  ...Bullets([
+    'A pharmacy can have more than one owner. Making a trusted person a **co-owner** is recommended so the pharmacy is never locked out if one owner loses access.',
+    'The **original owner** — the person who created the pharmacy — is protected: co-owners cannot suspend, remove or change the original owner. Only the original owner can change their own access.',
+    'The last remaining owner cannot leave the pharmacy. Transfer ownership or make a co-owner first.',
+    'One account can belong to several pharmacies. Use the pharmacy switcher at the top left, or **My account → Your pharmacies** to create another pharmacy or leave one (Sections 2.4 and 3.2).',
+  ]),
+  ...H2('16.3 Branches'),
+  ...Fig('branches', 'Branches, showing each branch\'s code, superintendent, sales in the last 30 days and status.'),
+  ...Steps([
+    'Open **Branches** and select **New branch** (needs `branches.manage`).',
+    'Enter the **Name** and a short **Code**. The code appears on receipt and document numbers, such as `KLA-000020` or `PO-KLA-000017`.',
+    'Optionally enter the **Phone**, **Address**, **Premises licence no.** and **Superintendent pharmacist**.',
+    'Select **Save**.',
+  ]),
+  ...Fig('branch-new', 'New branch.'),
+  ...P('Each branch has its own stock, cash sessions, staff assignments, business hours and reports. **Edit** changes the details; **Deactivate** stops a branch being used without deleting its history. Move stock between branches with transfers (Section 6.8 and workflow 14.11).'),
+  ...Callout('note', 'Licensing', 'Record the premises licence and superintendent pharmacist exactly as on your licence. PharmAxis stores these details but does not check them with any regulator.'),
+
+  // ───────────────────────── 17. Settings
+  ...H1('17. Settings and administration'),
+  ...Lead('Settings are organisation-wide and need `settings.manage`. The buttons at the top of the Settings page open **Hours & daily report**, **Devices** and **Data export**.'),
+  ...H2('17.1 Business details'),
+  ...Fig('settings-top', 'Settings: business details and the start of operational policies.'),
+  ...P('**Trading name**, **Legal name**, **Registration number**, **TIN**, **Phone**, **Email**, **Address** and **Time zone**. The details are shown on receipts and reports. The time zone decides where each business day starts and ends. Select **Save details**.'),
+  ...H2('17.2 Operational policies'),
+  ...P('Policies are business rules enforced by the server for every user and device. Select **Save policies** after changing them.'),
+  ...Tbl(['Policy', 'Effect'], [
+    ['Expiry alert window (days)', 'Batches expiring within this many days are flagged as expiring (demo value 90).'],
+    ['Critical window (days)', 'Batches expiring within this many days are flagged as critical (demo value 30).'],
+    ['Minimum shelf life to sell (days)', 'Batches closer to expiry than this cannot be sold. 0 = sell until the day before expiry.'],
+    ['Maximum discount (%)', 'The largest discount anyone with `sales.discount` may give.'],
+    ['Require a verified prescription for prescription-only and controlled products', 'Recommended. Such products can be sold only against a verified prescription (Section 8.3).'],
+    ['Stock adjustments require approval', 'Adjustments wait for a second person with `inventory.approve_adjustment`.'],
+    ['Allow users to approve their own requests', 'Not recommended: weakens segregation of duties.'],
+    ['Allow credit sales to approved customers', 'Enables the Customer credit payment method for customers marked as allowed.'],
+    ['Show low-stock alerts', 'Shows products at or below their reorder level in alerts and on the dashboard.'],
+    ['Receipt header / Receipt footer', 'Text printed on receipts, for example licence number, TIN, phone, or a returns notice.'],
+  ], [38, 62], { boldFirst: true }),
+  ...Callout('warn', 'Product classifications', 'The prescription rule relies on each product\'s classification (OTC, pharmacy-only, prescription-only, controlled). Confirm classifications against the current National Drug Authority register; PharmAxis does not supply them.'),
+  ...H2('17.3 Payment methods and tax rates'),
+  ...Fig('settings-bottom', 'Payment methods, tax rates and data export.'),
+  ...P('PharmAxis creates **Cash**, **MTN Mobile Money**, **Airtel Money**, **Bank transfer**, **Card** and **Customer credit**. All are **Manual**: no payment provider is connected, so payments are recorded by staff and never marked as verified by a provider. Tick **Reference required** to force cashiers to enter a transaction reference. **Disable** hides a method from the POS. Customer credit stays inactive until credit sales are allowed in policies.'),
+  ...P('**Tax rates**: none are pre-configured. Use **Add tax rate** (Name, **Rate (%)**, **Prices include tax**) only after confirming the VAT treatment of your products with URA or a tax adviser.'),
+  ...Callout('gap', 'Not tax-certified', 'PharmAxis does not claim tax compliance and is not integrated with URA EFRIS. Receipts are not fiscal receipts.'),
+  ...H2('17.4 Business hours and the daily report'),
+  ...Fig('daily-report', 'Business hours & daily report: hours for one branch.'),
+  ...Steps([
+    'Open **Settings → Hours & daily report** and choose the **Branch**.',
+    'Set opening and closing times for each day, or tick **Closed**. **Copy Monday to weekdays** fills Tuesday to Friday. Select **Save hours**.',
+    'Under **End-of-day email report**, tick **Send the end-of-day report automatically**, enter up to 10 **Recipients** separated by commas, and choose **Send after closing** (at closing time, or 15–120 minutes later, to give staff time to close cash sessions).',
+  ]),
+  ...P('The report is prepared once per day after the last branch closes; days marked closed get no report, and branches without hours are treated as closing at 20:00. It covers sales, refunds, payments, gross profit, top products, cash-session variances and items that need attention. A preview and the **Recent reports** list with each report\'s status are on the same page.'),
+  ...Fig('daily-report-bottom', 'Report preview and Recent reports.'),
+  ...Callout('note', 'Email delivery', 'Reports are emailed only when an email provider is configured for your PharmAxis installation. Without one, a report shows **Not emailed — no email provider**. In the demo environment shown, reports remain **Sending** because no provider is connected to the local test system.'),
+  ...H2('17.5 Devices'),
+  ...Fig('devices', 'Devices: registered terminals, last sync, offline share and status.'),
+  ...P('A device is a browser or tablet registered as a selling terminal so it can keep selling during internet outages (Chapter 18). Each has a short code (for example `D01`) that appears in offline receipt numbers. The list shows the branch, **Last sync**, **Offline share**, **Rejected ops** and status.'),
+  ...Bullets([
+    '**Edit** sets the name and the **Offline stock allocation (%)**. When several terminals in one branch may be offline at once, give each a share (for example 50% / 50%) so their offline stock estimates cannot oversell.',
+    '**Revoke** a lost, stolen or retired device. Unsynchronised sales on a revoked device are rejected when it reconnects, so sync it first if possible.',
+  ]),
+  ...H2('17.6 Data export'),
+  ...P('**Data export** downloads CSV files of **Products**, **Customers**, **Suppliers**, **Batches**, **Sales (last 365 days)** and **Journal lines (last 365 days)**. Exports respect your permissions. Use them for backups you hold yourself, accountants and spreadsheets.'),
+
+  // ───────────────────────── 18. Offline
+  ...H1('18. Working offline'),
+  ...Lead('PharmAxis is designed so a registered terminal can keep selling through an internet outage and send its sales when the connection returns, without losing or duplicating them.'),
+  ...H2('18.1 What works offline'),
+  ...Tbl(['', 'Web (browser / installed app)', 'Android'], [
+    ['Selling', 'Yes, on a registered terminal that was signed in and opened the POS while online.', 'Yes, on a registered terminal; sales are queued on the device.'],
+    ['Viewing other data', 'Pages visited while online load from cache.', 'Cached screens show the last downloaded data.'],
+    ['Prescription-only items', 'Cannot be dispensed offline.', 'Cannot be dispensed offline.'],
+    ['Refunds, reversals, receiving, approvals', 'Online only.', 'Online only.'],
+    ['Signing in', 'Not possible offline; stay signed in.', 'Not possible offline; stay signed in.'],
+  ], [22, 39, 39], { boldFirst: true }),
+  ...H2('18.2 Preparing a terminal'),
+  ...Steps([
+    'On the terminal, sign in and open **Point of Sale** while online.',
+    'Open the sync panel (the online/pending indicator in the POS) and select **Register**. Give the device a name. It appears under **Settings → Devices**.',
+    'On the web, install PharmAxis as an app from the browser menu and allow persistent storage when asked; the sync panel shows whether storage is persistent.',
+    'Keep the terminal signed in. The POS refreshes its products, prices and batches every 10 minutes while online.',
+  ]),
+  ...H2('18.3 Selling offline and synchronising'),
+  ...P('When the connection drops, the header shows **Offline**. Sales are saved on the device before the receipt is shown, and receive an offline receipt number made of the branch code, device code and a sequence. Stock shown offline is an estimate: the device\'s last download, less its own pending sales, limited to its offline allocation.'),
+  ...P('When the connection returns, pending sales are sent automatically (the web retries every 30 seconds and when the browser reports it is online). Each sale carries a unique identifier, so a sale sent twice is recorded once. Synced sales appear in Sales history with origin **Offline (synced)**.'),
+  ...Fig('pos-sync', 'Sync panel on the web POS, listing each pending or failed operation.'),
+  ...H2('18.4 Sync conflicts'),
+  ...P('If something changed while a device was offline, the sale is still recorded and a conflict is raised for review under **Inventory → Sync conflicts** (needs `sync.resolve_conflicts`). Examples: more was sold than was in stock; a batch was recalled or expired before sync; a price, discount, prescription or credit rule was broken; the cash session was closed before sync; or a receipt number collided. Stock never goes negative. Review each conflict, take any action needed, and resolve or dismiss it with a note (Section 6.9).'),
+  ...H2('18.5 Limitations and power'),
+  ...Bullets([
+    'Unsynced sales live only on that device. If the browser\'s data is cleared, the profile is wiped or the device is lost before it syncs, those sales are lost. Sync whenever you are online.',
+    'Central stock and reports do not include a device\'s sales until it syncs.',
+    'Software cannot run without power. Put the POS terminal, receipt printer and router on a UPS (30–60 minutes), keep laptop and tablet batteries healthy, and sync before planned outages.',
+  ]),
+
+  // ───────────────────────── 19. Security
+  ...H1('19. Security and data protection'),
+  ...H2('19.1 How PharmAxis protects your data'),
+  ...Bullets([
+    '**Personal logins.** Every person has their own login; shared logins should never be used. Every action is recorded against the person who did it.',
+    '**Server-enforced permissions.** Permissions and branch scope are checked by the database on every action, not only by the screen.',
+    '**Hidden costs.** Purchase costs are withheld by the database from anyone without `inventory.view_costs`.',
+    '**Permanent records.** Stock movements, journal entries, payments, refunds, dispensing records and audit events cannot be edited or deleted. Mistakes are corrected with reversals, voids and adjustments, which are themselves recorded.',
+    '**Audit trail.** Sensitive actions — approvals, price overrides, batch edits, role changes, ownership changes — are written to the audit trail (Section 12.4).',
+    '**Separation of pharmacies.** Each pharmacy\'s data is isolated; belonging to one pharmacy gives no access to another.',
+    '**Automatic sign-out.** The web app signs out after 10 hours without activity. On Android, a staff (PIN) login signs out after 5 minutes without activity.',
+    '**PIN lockout.** Five wrong PINs lock a staff login for 15 minutes.',
+  ]),
+  ...H2('19.2 Your account'),
+  ...Fig('account', 'My account: profile photo, pharmacies, profile and security.'),
+  ...P('Under **My account** you can set your photo, name and phone, **Change password**, and **Sign out other sessions** if you think your account was used elsewhere.'),
+  ...Callout('gap', '', 'Two-factor authentication cannot be set up from the PharmAxis screens in this release.'),
+  ...H2('19.3 Good practice'),
+  ...Bullets([
+    'Give each person only the roles they need, scoped to their branch.',
+    'Keep `Allow users to approve their own requests` off so adjustments and orders are checked by a second person.',
+    'Suspend or remove leavers on their last day. Revoke lost or retired devices.',
+    'Make a trusted person co-owner so the pharmacy is never locked out.',
+    'Use strong passwords; never write PINs on the terminal.',
+    'Review the audit trail, sync conflicts and cash-session variances regularly.',
+    'Export your data periodically (Section 17.6) and keep the files somewhere secure.',
+    'Patient and prescription information is sensitive. Restrict `patients.view` and handle exports containing customer data under your data-protection obligations.',
+  ]),
+
+  // ───────────────────────── 20. Troubleshooting
+  ...H1('20. Troubleshooting and FAQ'),
+  ...Tbl(['Problem', 'Likely cause and what to do'], [
+    ['I cannot see a menu item or button.', 'Your role does not include the permission, or it is scoped to another branch. Ask an owner or administrator (Chapter 15).'],
+    ['"Access restricted" on a page.', 'As above. The page is protected by the server; changing the address does not bypass it.'],
+    ['Staff login says it is locked.', 'Five wrong PINs lock the login for 15 minutes. An administrator can **Reset PIN** to unlock it immediately.'],
+    ['A product does not appear at the POS.', 'It has no sellable stock at this branch: no stock, all batches expired, quarantined or recalled, or within the minimum shelf life. Check **Inventory → Stock** and the product\'s batches.'],
+    ['"Prescription required" when selling.', 'The product is prescription-only or controlled and the policy requires a verified prescription. Record and verify the prescription, then select it at the POS (Section 8.5).'],
+    ['The POS asks me to open a cash session.', 'Each cashier sells inside their own cash session. Select **Open cash session** and count the opening float.'],
+    ['I cannot discount as much as the customer asks.', 'Discounts are limited by **Maximum discount (%)** and need `sales.discount`.'],
+    ['A completed sale is wrong.', 'Completed sales cannot be edited. Reverse it (same day, wrong sale) or refund the items, then sell again (Section 9.8).'],
+    ['A stock adjustment did not change stock.', 'It is waiting for approval. A person with `inventory.approve_adjustment` must approve it under **Inventory → Adjustments**.'],
+    ['Received goods do not appear in stock.', 'The goods receipt was saved but not posted, or was posted to another branch. Open the GRN and check its status and branch.'],
+    ['Stock figures differ between two terminals.', 'One terminal is offline or has pending sales. Reconnect and let it sync; check **Settings → Devices** for last sync.'],
+    ['An offline sale shows a conflict.', 'Something changed before it synced. Review it under **Inventory → Sync conflicts** (Section 18.4).'],
+    ['The daily report email did not arrive.', 'Check **Hours & daily report → Recent reports**. "Not emailed — no email provider" means email is not configured for your installation; also check the recipient list and spam folder.'],
+    ['Invitation email not received.', 'Same as above. As an alternative, create a PIN staff login with **Add staff**.'],
+    ['I belong to two pharmacies and see the wrong data.', 'Use the pharmacy switcher at the top left; check the branch selector too.'],
+    ['Android app tells me an update is available.', 'Use **Others → Check for updates** and follow the prompts to download and install it.'],
+    ['Receipt does not print correctly.', 'Receipts print through the browser\'s print dialog. Choose the receipt printer and an 80 mm paper size, with margins set to none.'],
+  ], [34, 66], { boldFirst: true }),
+  ...H2('Frequently asked questions'),
+  ...Tbl(['Question', 'Answer'], [
+    ['Can I delete a sale, expense or stock movement?', 'No. These records are permanent. Use a refund or reversal, a void, or an adjustment, each of which is recorded and audited.'],
+    ['Why can a cashier not see profit or cost?', 'Cost information needs `inventory.view_costs`, and profit reports need finance or cost permissions. This is intentional.'],
+    ['Does PharmAxis take payments from MTN, Airtel or banks?', 'No. Payment methods are recorded manually by staff; no payment provider is connected.'],
+    ['Does PharmAxis file tax returns or issue EFRIS receipts?', 'No. See Section 17.3.'],
+    ['Which batch is sold first?', 'The batch that expires first (FEFO), skipping batches that cannot be sold.'],
+    ['Where do refunded items go?', 'Into quarantine, so a pharmacist can decide whether to return them to stock or dispose of them. Reversed sales put stock back into the original batches.'],
+    ['Can I use PharmAxis on a phone?', 'Use the Android app, or the web app in a phone browser.'],
+  ], [36, 64], { boldFirst: true }),
+
+  // ───────────────────────── 21. Known limitations
+  ...H1('21. Known limitations of this release'),
+  ...P('The following are not available in version 1.0. They are listed so that you can plan around them.'),
+  ...Bullets([
+    'Two-factor authentication cannot be set up from the app.',
+    'Product brands can be maintained only by your system administrator, not from the product screens.',
+    'Receipts print through the browser (80 mm). There is no direct receipt-printer (ESC/POS) driver, no cash-drawer control and no logo on receipts.',
+    'Prescription images or scans cannot be attached to prescriptions.',
+    'There is no bank reconciliation screen.',
+    'No tax rates are pre-configured, PharmAxis is not integrated with URA EFRIS, and it holds no regulatory or tax certification.',
+    'Payments are not connected to mobile-money, bank or card providers.',
+    'Android: stocktakes are view-only; batch quarantine, recall and disposal, and stock transfers, are web-only; staff can be invited by email but PIN logins are created on the web (Chapter 13).',
+    'The Android app has been tested on emulators; validate it on your own devices before relying on it at the counter.',
+    'Offline: unsynced sales are stored only on the device; refunds and other back-office tasks need a connection (Chapter 18).',
+    'Email features (invitations, daily reports) need an email provider configured for your installation.',
+  ]),
+
+  // ───────────────────────── 22. Glossary
+  ...H1('22. Glossary'),
+  ...Tbl(['Term', 'Meaning'], [
+    ['Adjustment', 'A recorded increase or decrease in a batch\'s stock with a reason, usually approved by a second person.'],
+    ['Audit trail', 'The permanent log of sensitive actions: who, what, when and the before/after values.'],
+    ['Base unit', 'The smallest unit a product is counted in, for example tablet or bottle. Packs are multiples of it.'],
+    ['Batch', 'A quantity of a product with one batch number, expiry date and cost, received at one branch.'],
+    ['Branch', 'One physical pharmacy location with its own stock, sessions and staff.'],
+    ['Cash session', 'One cashier\'s shift at a till: opened with a float, closed with a counted amount; the difference is the variance.'],
+    ['Conflict', 'A problem found when an offline sale is synchronised, recorded for review.'],
+    ['Controlled product', 'A product subject to additional legal controls; recorded in the controlled-drugs register.'],
+    ['COGS', 'Cost of goods sold: the actual cost of the batches sold.'],
+    ['Device / terminal', 'A browser or tablet registered to sell offline.'],
+    ['Dispensing record', 'The permanent record of a prescription item supplied to a patient.'],
+    ['FEFO', 'First expiry, first out: the batch that expires soonest is sold first.'],
+    ['GRN', 'Goods received note: the record of a delivery received into stock.'],
+    ['Journal entry', 'A balanced set of debits and credits in the accounts.'],
+    ['Movement', 'Any permanent change to a batch\'s stock, such as a sale, receipt or transfer.'],
+    ['OTC', 'Over the counter: may be sold without a prescription.'],
+    ['Permission', 'The right to perform one kind of action.'],
+    ['PO', 'Purchase order: a request to a supplier for goods.'],
+    ['Quarantine', 'A batch status that blocks sale until a decision is made.'],
+    ['Recall', 'A batch withdrawn from sale on instruction from the manufacturer, supplier or regulator.'],
+    ['Refund', 'Money returned for some or all items of a completed sale; returned items go to quarantine.'],
+    ['Reversal', 'Cancelling a whole sale; stock returns to the original batches.'],
+    ['Role', 'A named set of permissions assigned to a person for all branches or one branch.'],
+    ['Stocktake', 'A physical count compared with the system, with variances approved and posted.'],
+    ['Transfer', 'Stock moved from one branch to another: Draft → In transit → Received.'],
+    ['Void', 'Cancelling an expense with a reversing journal entry.'],
+  ], [24, 76], { boldFirst: true }),
+
+  // ───────────────────────── 23. Support
+  ...H1('23. Getting help'),
+  ...Bullets([
+    '**In the app.** Most fields and features have an ⓘ symbol beside them; hover over it, click it or tap it for a short explanation.',
+    '**Your administrator.** For access, roles, PINs and settings, contact the owner or administrator of your pharmacy.',
+    '**Your PharmAxis provider.** For faults, data problems or email configuration, contact whoever supplied and supports your PharmAxis installation, using the contact details they gave you.',
+  ]),
+  ...P('When reporting a problem, include: your pharmacy and branch; the page or screen; what you did and what you expected; the exact message shown; the date and time; any document number (sale, PO, GRN); and whether you were using the web or Android app and were online or offline. Do not send passwords or PINs.'),
+];

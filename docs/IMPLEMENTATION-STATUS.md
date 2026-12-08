@@ -223,3 +223,10 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - **Principal owner** (migration 0025): `organisations.principal_owner_id`, backfilled from the creator or the longest-standing owner; `app.guard_principal_owner` in `remove_member`, `set_member_status`, `set_member_roles`, `reset_staff_pin`, `app.can_manage_profile`; full transfer by the principal moves the position. Web staff list shows "Original owner" and hides actions on them; Android labels them.
 - **Category required** (migration 0025 trigger + `productSchema`): web product form uses `CategorySelect` ("+ New category…" creates it inline via `addCategoryInline`); Android uses `CategoryPicker`; both import formats require a Category column/value.
 - Tests: `principal-owner.test.ts` (DB), core schema/stock-list tests, `e2e/import-category.spec.ts`.
+
+## User manual v1.0 — 2026-12-08
+- `docs/manual/PharmAxis-User-Manual-v1.0.docx` and `.pdf`: 23 chapters, 131 pages, 107 annotated screenshots from the running web app and Android emulator; every module, 12 end-to-end workflows, roles and the 48-permission matrix (generated from the seed and `permissions.ts`), settings, offline, security, troubleshooting, known limitations, glossary. Generator in `docs/manual/source/`.
+- Android screenshot tour (`apps/mobile/e2e/manual-screens.yaml`) runs read-only in CI before the main flow. In run 48131736016 it captured sign-in and Home, then the app was no longer in the foreground after Alerts → Inventory — to be investigated with the Android stability work.
+- The main Android E2E flow in that run stopped at the Add product step (`Price per tablet`); the flow may need updating for the required category field.
+- `apps/web/e2e/price-variations.spec.ts` now picks the DEMO organisation explicitly (it picked an arbitrary org in CI).
+- `docs/OFFLINE-SYNC.md`: Android section corrected (the POS has an offline outbox).
