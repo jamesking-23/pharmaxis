@@ -9,10 +9,22 @@ import { fmtDate } from "@/lib/format";
 import { HoursEditor, ReportSettingsForm } from "./client";
 import { ReportPreview, type DailyReport } from "./preview";
 
+/** Turn the email service's raw error into something an owner can act on. */
+function friendlyEmailError(raw: string | null): string {
+  if (!raw) return "The email service refused the message.";
+  const own = raw.match(/your own email address \(([^)]+)\)/);
+  if (/verify a domain/i.test(raw)) {
+    return `The email service (Resend) is still in test mode, so it only delivers to ${own ? own[1] : "the address that owns the Resend account"}. To email anyone else, verify your pharmacy's domain in Resend and send from an address on it. Until then, list only ${own ? own[1] : "that address"} as the recipient.`;
+  }
+  if (/^401|^403/.test(raw)) return "The email service rejected the key or sender. Check the Resend connection on the server.";
+  if (/^429/.test(raw)) return "The email service is busy (rate limit). It will try again.";
+  return raw.replace(/^\d{3}\s*/, "").slice(0, 200);
+}
+
 export const metadata = { title: "Hours & daily report" };
 
 const statusTone = { sent: "success", pending: "info", failed: "danger", skipped_no_provider: "warning", skipped_no_recipients: "warning" } as const;
-const statusLabel: Record<string, string> = { sent: "Sent", pending: "Sending", failed: "Failed (retrying)", skipped_no_provider: "Not emailed — no email provider", skipped_no_recipients: "No recipients" };
+const statusLabel: Record<string, string> = { sent: "Sent", pending: "Sending", failed: "Failed", skipped_no_provider: "Not emailed — no email provider", skipped_no_recipients: "No recipients" };
 
 export default async function DailyReportPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const ctx = await requirePermission("settings.manage");
@@ -46,7 +58,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
             const last = (runs ?? []).find((r) => r.status === "sent" || r.status === "skipped_no_provider" || r.status === "failed");
             if (last?.status === "sent") return <Notice tone="success" title="Email delivery is working">The last report was emailed on {fmtDate(last.report_date, ctx.org.timezone)}.</Notice>;
             if (last?.status === "skipped_no_provider") return <Notice tone="warning" title="Email provider not connected">The last report could not be emailed because no email service is connected on the server. Reports are still prepared and can be viewed below.</Notice>;
-            if (last?.status === "failed") return <Notice tone="warning" title="The last email failed">{last.error ?? "The email service refused the message."} It is retried automatically.</Notice>;
+            if (last?.status === "failed") return <Notice tone="warning" title="The last email failed">{friendlyEmailError(last.error)}</Notice>;
             return <Notice tone="info" title="No report emailed yet">Delivery is confirmed after the first report is sent. Each day&apos;s result appears in the history below.</Notice>;
           })()}
           <ReportSettingsForm enabled={!!settings?.daily_report_enabled} recipients={(settings?.daily_report_recipients ?? []).join(", ")} delay={settings?.daily_report_delay_minutes ?? 30} />
@@ -66,7 +78,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
             { key: "d", header: "Day", cell: (r) => <a className="font-medium text-brand-700 hover:underline" href={`/settings/daily-report?date=${r.report_date}`}>{fmtDate(r.report_date, ctx.org.timezone)}</a> },
             { key: "s", header: "Status", cell: (r) => <Badge tone={statusTone[r.status as keyof typeof statusTone] ?? "neutral"}>{statusLabel[r.status] ?? r.status}</Badge> },
             { key: "t", header: "Recipients", cell: (r) => <span className="text-xs">{(r.recipients ?? []).join(", ")}</span> },
-            { key: "e", header: "Detail", cell: (r) => <span className="text-xs text-muted">{r.error ?? (r.sent_at ? `Sent ${new Date(r.sent_at).toLocaleTimeString("en-GB", { timeZone: ctx.org.timezone, hour: "2-digit", minute: "2-digit" })}` : "")}</span> },
+            { key: "e", header: "Detail", cell: (r) => <span className="text-xs text-muted">{r.error ? friendlyEmailError(r.error) : (r.sent_at ? `Sent ${new Date(r.sent_at).toLocaleTimeString("en-GB", { timeZone: ctx.org.timezone, hour: "2-digit", minute: "2-digit" })}` : "")}</span> },
           ]}
         />
       </Card>
