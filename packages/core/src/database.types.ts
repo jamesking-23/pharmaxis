@@ -859,6 +859,84 @@ isOneToOne: false
       referencedColumns: ["supplier_id"]
     }
                   ]
+                },"help_article_revisions": {
+                  Row: {
+                    "article_id": string,"id": number,"saved_at": string,"saved_by": string,"snapshot": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "article_id": string,"id"?: never,"saved_at"?: string,"saved_by": string,"snapshot": NonNullable<Json>
+                  }
+                  Update: {
+                    "article_id"?: string,"id"?: never,"saved_at"?: string,"saved_by"?: string,"snapshot"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "help_article_revisions_article_id_fkey"
+      columns: ["article_id"]
+isOneToOne: false
+      referencedRelation: "help_articles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "help_article_revisions_saved_by_profile_fkey"
+      columns: ["saved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"help_articles": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string,"id": string,"keywords": (string)[],"kind": string,"module": string,"outdated_note": string | null,"slug": string,"status": string,"steps": (string)[],"summary": string,"title": string,"updated_at": string,"updated_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"created_by": string,"id"?: string,"keywords"?: (string)[],"kind"?: string,"module": string,"outdated_note"?: string | null,"slug": string,"status"?: string,"steps"?: (string)[],"summary"?: string,"title": string,"updated_at"?: string,"updated_by": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"keywords"?: (string)[],"kind"?: string,"module"?: string,"outdated_note"?: string | null,"slug"?: string,"status"?: string,"steps"?: (string)[],"summary"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "help_articles_created_by_profile_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "help_articles_updated_by_profile_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"help_feedback": {
+                  Row: {
+                    "app_version": string | null,"article_slug": string | null,"comment": string | null,"created_at": string,"helpful": boolean | null,"id": string,"kind": string,"org_id": string | null,"platform": string,"status": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version"?: string | null,"article_slug"?: string | null,"comment"?: string | null,"created_at"?: string,"helpful"?: boolean | null,"id"?: string,"kind": string,"org_id"?: string | null,"platform"?: string,"status"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "app_version"?: string | null,"article_slug"?: string | null,"comment"?: string | null,"created_at"?: string,"helpful"?: boolean | null,"id"?: string,"kind"?: string,"org_id"?: string | null,"platform"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "help_feedback_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "help_feedback_user_profile_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"inspection_records": {
                   Row: {
                     "attachment_path": string | null,"authority": string,"branch_id": string,"corrective_actions": string | null,"created_at": string,"created_by": string,"findings": string | null,"follow_up_date": string | null,"id": string,"inspection_date": string,"inspection_type": string,"inspector_names": string | null,"org_id": string,"outcome": string
@@ -1116,6 +1194,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"platform_staff": {
+                  Row: {
+                    "created_at": string,"note": string | null,"role": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"note"?: string | null,"role": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"note"?: string | null,"role"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "platform_staff_user_profile_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"prescription_items": {
                   Row: {
@@ -2711,6 +2809,96 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"support_attachments": {
+                  Row: {
+                    "content_type": string,"created_at": string,"file_name": string,"id": string,"path": string,"size_bytes": number,"ticket_id": string,"uploaded_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_type": string,"created_at"?: string,"file_name": string,"id"?: string,"path": string,"size_bytes": number,"ticket_id": string,"uploaded_by": string
+                  }
+                  Update: {
+                    "content_type"?: string,"created_at"?: string,"file_name"?: string,"id"?: string,"path"?: string,"size_bytes"?: number,"ticket_id"?: string,"uploaded_by"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_attachments_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "support_tickets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_attachments_uploaded_by_profile_fkey"
+      columns: ["uploaded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"support_ticket_messages": {
+                  Row: {
+                    "author_id": string,"body": string,"created_at": string,"from_support": boolean,"id": string,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"body": string,"created_at"?: string,"from_support"?: boolean,"id"?: string,"ticket_id": string
+                  }
+                  Update: {
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"from_support"?: boolean,"id"?: string,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_ticket_messages_author_profile_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_ticket_messages_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "support_tickets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"support_tickets": {
+                  Row: {
+                    "actual": string | null,"branch_id": string | null,"category": string,"client_ticket_id": string,"consented_at": string,"contact_preference": string,"created_at": string,"created_by": string,"description": string,"diagnostics": NonNullable<Json>,"expected": string | null,"id": string,"kind": string,"module": string | null,"org_id": string,"reference": string,"resolved_at": string | null,"status": string,"subject": string,"trying_to": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actual"?: string | null,"branch_id"?: string | null,"category": string,"client_ticket_id": string,"consented_at": string,"contact_preference"?: string,"created_at"?: string,"created_by": string,"description": string,"diagnostics"?: NonNullable<Json>,"expected"?: string | null,"id"?: string,"kind": string,"module"?: string | null,"org_id": string,"reference": string,"resolved_at"?: string | null,"status"?: string,"subject": string,"trying_to"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "actual"?: string | null,"branch_id"?: string | null,"category"?: string,"client_ticket_id"?: string,"consented_at"?: string,"contact_preference"?: string,"created_at"?: string,"created_by"?: string,"description"?: string,"diagnostics"?: NonNullable<Json>,"expected"?: string | null,"id"?: string,"kind"?: string,"module"?: string | null,"org_id"?: string,"reference"?: string,"resolved_at"?: string | null,"status"?: string,"subject"?: string,"trying_to"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_tickets_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_tickets_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "v_branch_stock"
+      referencedColumns: ["branch_id"]
+    },{
+      foreignKeyName: "support_tickets_created_by_profile_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_tickets_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sync_conflicts": {
                   Row: {
                     "branch_id": string,"created_at": string,"details": NonNullable<Json>,"device_id": string | null,"id": string,"kind": string,"org_id": string,"resolution_notes": string | null,"resolved_at": string | null,"resolved_by": string | null,"sale_id": string | null,"status": string
@@ -3066,6 +3254,9 @@ isOneToOne: false
             "accept_pending_invitations":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"add_support_attachment":
+{ Args: { "p_file_name": string,"p_path": string,"p_ticket": string }; Returns: Json
+                           },
 "approve_stocktake":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -3166,10 +3357,16 @@ isOneToOne: false
 "get_pos_snapshot":
 { Args: { "p_branch": string }; Returns: Json
                            },
+"get_support_ticket":
+{ Args: { "p_ticket": string }; Returns: Json
+                           },
 "global_search":
 { Args: { "p_org": string,"p_query": string }; Returns: {
               "id": string,"kind": string,"subtitle": string,"title": string
             }[]
+                           },
+"help_feedback_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "leave_organisation":
 { Args: { "p_org": string }; Returns: undefined
@@ -3184,8 +3381,14 @@ isOneToOne: false
               "last_login_at": string,"locked_until": string,"login_email": string,"pin_set_at": string,"user_id": string
             }[]
                            },
+"list_support_tickets":
+{ Args: { "p_org"?: string,"p_scope"?: string,"p_status"?: string }; Returns: Json
+                           },
 "map_prescription_item":
 { Args: { "p_item": string,"p_product": string }; Returns: undefined
+                           },
+"mark_help_feedback_reviewed":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "my_permissions":
 { Args: { "p_org": string }; Returns: {
@@ -3262,6 +3465,9 @@ isOneToOne: false
               "base_unit": string,"name": string,"on_hand": number,"product_id": string,"reorder_level": number,"sku": string,"sold_30_days": number,"suggested_qty": number,"supplier_id": string,"supplier_name": string
             }[]
                            },
+"reply_support_ticket":
+{ Args: { "p_body": string,"p_ticket": string }; Returns: Json
+                           },
 "report_expiry":
 { Args: { "p_branch": string,"p_days": number,"p_org": string }; Returns: {
               "batch_id": string,"batch_number": string,"branch_name": string,"days_to_expiry": number,"expiry_date": string,"product_id": string,"product_name": string,"qty_on_hand": number,"status": Database["public"]['Enums']["batch_status"],"stock_value": number
@@ -3315,6 +3521,9 @@ isOneToOne: false
 "save_goods_receipt":
 { Args: { "p_branch": string,"p_id": string | null,"p_invoice_date": string | null,"p_invoice_number": string | null,"p_lines": Json,"p_notes": string | null,"p_po": string | null,"p_received_date": string,"p_supplier": string }; Returns: string
                            },
+"save_help_article":
+{ Args: { "p_body": string,"p_keywords": (string)[],"p_kind": string,"p_module": string,"p_outdated_note": string,"p_slug": string,"p_status": string,"p_steps": (string)[],"p_summary": string,"p_title": string }; Returns: string
+                           },
 "save_purchase_order":
 { Args: { "p_branch": string,"p_expected_date": string | null,"p_id": string | null,"p_lines": Json,"p_notes": string | null,"p_supplier": string }; Returns: string
                            },
@@ -3333,6 +3542,9 @@ isOneToOne: false
 "set_device_allocation":
 { Args: { "p_device": string,"p_name"?: string,"p_pct": number }; Returns: undefined
                            },
+"set_help_article_status":
+{ Args: { "p_outdated_note"?: string,"p_slug": string,"p_status": string }; Returns: undefined
+                           },
 "set_member_roles":
 { Args: { "p_assignments": Json,"p_org": string,"p_user": string }; Returns: undefined
                            },
@@ -3342,17 +3554,26 @@ isOneToOne: false
 "set_profile_photo":
 { Args: { "p_path": string,"p_user": string }; Returns: undefined
                            },
+"set_support_ticket_status":
+{ Args: { "p_status": string,"p_ticket": string }; Returns: undefined
+                           },
 "staff_login_available":
 { Args: { "p_local": string,"p_org": string }; Returns: boolean
                            },
 "start_stocktake":
 { Args: { "p_branch": string,"p_category"?: string,"p_title": string }; Returns: string
                            },
+"submit_help_feedback":
+{ Args: { "p_app_version": string,"p_article": string,"p_comment": string,"p_helpful": boolean,"p_kind": string,"p_org": string,"p_platform": string }; Returns: undefined
+                           },
 "submit_purchase_order":
 { Args: { "p_id": string }; Returns: undefined
                            },
 "submit_stocktake":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"submit_support_ticket":
+{ Args: { "p_actual": string,"p_branch": string,"p_category": string,"p_client_id": string,"p_consent": boolean,"p_contact_preference": string,"p_description": string,"p_diagnostics": Json,"p_expected": string,"p_kind": string,"p_module": string,"p_org": string,"p_subject": string,"p_trying_to": string }; Returns: Json
                            },
 "suggest_staff_login":
 { Args: { "p_full_name": string,"p_org": string }; Returns: string

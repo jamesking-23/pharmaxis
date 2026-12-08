@@ -22,7 +22,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("min-w-0", className)}>
+    <div className={cn("min-w-0", className)} data-field={typeof label === "string" ? label : undefined}>
       {label && (
         <div className="flex items-start">
           <label htmlFor={htmlFor} className="label">

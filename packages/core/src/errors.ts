@@ -2,7 +2,7 @@
  * Maps error tokens raised by PharmAxis database functions to user-facing messages.
  * Database functions raise `token` or `token: detail`.
  */
-const MESSAGES: Record<string, string> = {
+export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   not_authenticated: "Your session has expired. Please sign in again.",
   invalid_pin: "The PIN must be exactly 6 digits.",
   weak_pin: "Choose a less predictable PIN (no repeated or sequential digits).",
@@ -57,6 +57,17 @@ const MESSAGES: Record<string, string> = {
   map_all_items_to_products_before_verifying: "Link every prescribed item to a product before verifying.",
   cannot_change_own_roles: "You cannot change your own roles.",
   no_products_selected: "Tick at least one active product to change.",
+  client_id_required: "Something went wrong preparing this request. Please try again.",
+  invalid_branch: "That branch does not belong to this pharmacy.",
+  not_found: "That record no longer exists.",
+  support_consent_required: "Tick the box to confirm you are happy to send this report.",
+  support_subject_required: "Give your request a short title.",
+  support_description_too_short: "Describe the problem in a little more detail (at least 10 characters).",
+  too_many_support_requests: "You have sent a lot of requests today. Please wait before sending more, or add to an existing request.",
+  support_ticket_closed: "This request is closed. Reopen it to add a message.",
+  invalid_attachment_path: "The attachment could not be linked to this request.",
+  attachment_not_uploaded: "The attachment did not finish uploading. Please try again.",
+  invalid_feedback: "That feedback could not be saved.",
   expiry_in_past: "The expiry date has already passed. Check the date on the pack.",
   invalid_percentage: "Enter a change between -99% and +1000%.",
 };
@@ -77,13 +88,13 @@ export function parseDbError(error: unknown): FriendlyError {
   const match = raw.match(/^([a-z_]+)(?::\s*([\s\S]*))?$/);
   const token = match?.[1] ?? "unknown";
   const detail = match?.[2];
-  const known = MESSAGES[token];
+  const known = ERROR_MESSAGES[token];
   // The detail names the product and its lowest price; show it as the message.
   if (token === "price_below_minimum" && detail) return { token, message: `${detail}.`, detail };
   if (token === "category_required" && detail) return { token, message: `${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`, detail };
   if (known) return { token, message: known, detail };
   if (/duplicate key value/.test(raw)) return { token: "duplicate", message: "A record with these details already exists." };
-  if (/row-level security/.test(raw)) return { token: "permission_denied", message: MESSAGES.permission_denied! };
+  if (/row-level security/.test(raw)) return { token: "permission_denied", message: ERROR_MESSAGES.permission_denied! };
   if (/Failed to fetch|NetworkError|fetch failed/i.test(raw)) return { token: "network", message: "Network unavailable. Check your connection." };
   return { token, message: raw.replace(/_/g, " "), detail };
 }

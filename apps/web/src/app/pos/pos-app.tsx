@@ -40,6 +40,7 @@ import { applyLocalAllocations, isNetworkError, nextReceiptSeq, pendingSoldByBat
 import { usePosEngine } from "./use-pos-engine";
 import { CustomerPicker, HeldDrawer, PaymentModal, ReceiptModal, RxPicker, SessionControls, SyncDrawer, CameraScanner, type PaymentDraft } from "./pos-ui";
 import { AutoInfo } from "@/components/ui/info-tip";
+import { HelpButton } from "@/components/help/help-button";
 
 export interface PosContext {
   org: { id: string; name: string; currency: string; timezone: string };
@@ -445,8 +446,8 @@ export function PosApp({ context }: { context: PosContext }) {
           <p className="truncate text-2xs text-ivory/60">{user.name}{engine.device ? ` · ${engine.device.name} (${engine.device.code})` : " · terminal not registered"}</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <SessionControls online={engine.online} session={session} canManage={perms.manageSession} branchId={branch.id} deviceId={engine.device?.id ?? null} currency={cur} onChange={loadSession} />
-          <button onClick={() => setModal("sync")} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium", engine.online ? "bg-white/10 hover:bg-white/15" : "bg-warning-600 text-forest-950")} title="Synchronisation status">
+          <span data-tour="pos-session" className="inline-flex"><SessionControls online={engine.online} session={session} canManage={perms.manageSession} branchId={branch.id} deviceId={engine.device?.id ?? null} currency={cur} onChange={loadSession} /></span>
+          <button data-tour="pos-sync" onClick={() => setModal("sync")} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium", engine.online ? "bg-white/10 hover:bg-white/15" : "bg-warning-600 text-forest-950")} title="Synchronisation status">
             {engine.syncing ? <RefreshCw className="size-3.5 animate-spin" /> : engine.online ? <Wifi className="size-3.5" /> : <CloudOff className="size-3.5" />}
             {engine.online ? "Online" : "Offline"}
             {engine.pending > 0 && <span className="rounded bg-warning-600 px-1.5 text-forest-950">{engine.pending} pending</span>}
@@ -456,6 +457,7 @@ export function PosApp({ context }: { context: PosContext }) {
             <Archive className="size-3.5" /> <span className="hidden sm:inline">Held</span>
           </button>
           {perms.viewSales && <Link href="/sales" className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-white/10"><Receipt className="size-3.5" /> <span className="hidden sm:inline">Sales</span></Link>}
+          <HelpButton tone="dark" />
         </div>
       </header>
 
@@ -471,7 +473,7 @@ export function PosApp({ context }: { context: PosContext }) {
       <div className="flex min-h-0 flex-1">
         {/* Products */}
         <section className={cn("min-w-0 flex-1 flex-col p-3 sm:p-4 md:flex", pane === "cart" ? "hidden" : "flex")}>
-          <div className="relative">
+          <div className="relative" data-tour="pos-search">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-faint" />
             <input
               ref={searchRef}
@@ -576,7 +578,7 @@ export function PosApp({ context }: { context: PosContext }) {
           <button type="button" onClick={() => setPane("products")} className="flex items-center gap-2 border-b border-line px-4 py-2.5 text-sm font-semibold text-brand-700 md:hidden">
             <ArrowLeft className="size-4" /> Back to products
           </button>
-          <button onClick={() => setModal("customer")} className="flex items-center gap-2 border-b border-line px-4 py-3 text-left hover:bg-cloud">
+          <button data-tour="pos-customer" onClick={() => setModal("customer")} className="flex items-center gap-2 border-b border-line px-4 py-3 text-left hover:bg-cloud">
             <User className="size-4 text-muted" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-bold">{cart.customer?.name ?? "Walk-in customer"}</span>
@@ -584,7 +586,7 @@ export function PosApp({ context }: { context: PosContext }) {
             </span>
             {cart.customer && <span onClick={(e) => { e.stopPropagation(); setCart((c) => ({ ...c, customer: null, lines: c.lines.filter((l) => !l.prescription_item_id) })); }} className="text-xs text-muted hover:text-danger-700">Clear</span>}
           </button>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto" data-tour="pos-cart">
             {cart.lines.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center p-8 text-center">
                 <ScanIcon />
@@ -610,9 +612,9 @@ export function PosApp({ context }: { context: PosContext }) {
             )}
             {cashRequired && <p className="mt-2 flex items-center gap-1.5 text-xs text-warning-700"><ShieldAlert className="size-3.5" /> Open a cash session to accept cash.</p>}
             <div className="mt-3 grid grid-cols-[auto_auto_1fr] gap-2">
-              <Button variant="secondary" size="lg" icon={<PauseCircle className="size-4" />} onClick={holdCart} disabled={!cart.lines.length} title="Hold (F8)"><span className="md:sr-only lg:not-sr-only">Hold</span></Button>
+              <Button variant="secondary" size="lg" icon={<PauseCircle className="size-4" />} onClick={holdCart} disabled={!cart.lines.length} title="Hold (F8)" data-tour="pos-hold"><span className="md:sr-only lg:not-sr-only">Hold</span></Button>
               <Button variant="ghost" size="lg" icon={<Trash2 className="size-4" />} onClick={() => cart.lines.length && confirm("Clear this sale?") && setCart(() => emptyCart())} disabled={!cart.lines.length} title="Clear sale"><span className="md:sr-only lg:not-sr-only">Clear</span></Button>
-              <Button size="lg" onClick={() => setModal("pay")} disabled={!cart.lines.length || !totals} className="h-12 bg-gold-500 text-base font-extrabold text-forest-950 shadow-[0_8px_20px_-10px_rgb(168_132_63/0.9)] hover:bg-gold-600 hover:text-forest-950 active:bg-gold-700">Pay {totals ? money(totals.total) : ""}</Button>
+              <Button size="lg" data-tour="pos-pay" onClick={() => setModal("pay")} disabled={!cart.lines.length || !totals} className="h-12 bg-gold-500 text-base font-extrabold text-forest-950 shadow-[0_8px_20px_-10px_rgb(168_132_63/0.9)] hover:bg-gold-600 hover:text-forest-950 active:bg-gold-700">Pay {totals ? money(totals.total) : ""}</Button>
             </div>
           </div>
         </aside>

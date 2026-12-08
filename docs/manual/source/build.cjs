@@ -1,4 +1,4 @@
-// Assemble the PharmAxis User Manual v1.0
+// Assemble the PharmAxis User Manual
 const fs = require('fs');
 const path = require('path');
 const {
@@ -9,7 +9,7 @@ const {
 const L = require('./doclib.cjs');
 const { C, FONT_H, FONT_B, TEXT_W, Tbl, H1, P } = L;
 
-const VERSION = '1.0';
+const VERSION = '1.1';
 const DATE = '8 December 2026';
 const OUT = process.argv[2] || path.join(__dirname, 'out', `PharmAxis-User-Manual-v${VERSION}.docx`);
 
@@ -49,7 +49,7 @@ const info = [
     ['Title', 'PharmAxis User Manual'],
     ['Document version', VERSION],
     ['Date of issue', DATE],
-    ['Applies to', 'PharmAxis web application, release eab9bff (8 December 2026)\nPharmAxis for Android, version 0.1.0 (build 1)'],
+    ['Applies to', 'PharmAxis web application, December 2026 release with Help & Support\nPharmAxis for Android, version 0.1.0 (build 1) and later'],
     ['Audience', 'Pharmacy owners, administrators, branch managers, pharmacists, inventory officers, cashiers and accountants'],
     ['Status', 'Released'],
   ], [28, 72], { noHead: true, boldFirst: true, size: 20 }),
@@ -57,7 +57,7 @@ const info = [
   ...P('**Conventions.** Names of buttons, menus and fields are shown in **bold**. Menu paths are written **Inventory → Stock**. Permission codes are shown as `inventory.adjust`. Callouts mark notes, good practice, important warnings, differences between web and Android, illustrative examples, features not available in this version, and how to verify a result.'),
   ...P('**Scope.** This manual describes only what is implemented in the release above. Features that are not available are stated as such (Chapter 21). It does not give legal, tax or regulatory advice; confirm such requirements with the relevant authority.'),
   new Paragraph({ spacing: { before: 200, after: 100 }, children: [new TextRun({ text: 'Revision history', bold: true, size: 24, font: FONT_H, color: C.e800 })] }),
-  ...Tbl(['Version', 'Date', 'Description'], [[VERSION, DATE, 'First issue, covering the web application and the Android app.']], [14, 22, 64], { size: 19 }),
+  ...Tbl(['Version', 'Date', 'Description'], [['1.0', '8 December 2026', 'First issue, covering the web application and the Android app.'], [VERSION, DATE, 'Adds the in-app Help & Support centre (Chapter 23), problem reporting and the daily report download (17.4).']], [14, 22, 64], { size: 19 }),
 ];
 
 // ── Table of contents

@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { cn } from "./cn";
 import { AutoInfo } from "./info-tip";
 
-export function Card({ className, children, id }: { className?: string; children: ReactNode; id?: string }) {
+export function Card({ className, children, id, "data-tour": tour }: { className?: string; children: ReactNode; id?: string; "data-tour"?: string }) {
   return (
-    <section id={id} className={cn("card", className)}>
+    <section id={id} className={cn("card", className)} data-tour={tour}>
       {children}
     </section>
   );

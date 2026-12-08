@@ -1,4 +1,7 @@
+import { Suspense } from "react";
 import { hasPermissionAnywhere } from "@pharmaxis/core";
+import { HELP_TOURS } from "@pharmaxis/core/help-center";
+import { TourRunner } from "@/components/help/tour-runner";
 import { requireContext } from "@/lib/session";
 import { NAV } from "@/components/shell/nav";
 import { Sidebar, type VisibleNavItem } from "@/components/shell/sidebar";
@@ -35,6 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <SaleNotifier orgId={ctx.org.id} userId={ctx.user.id} branchId={ctx.branch?.id ?? null} currency={ctx.org.currency_code} branchNames={Object.fromEntries(ctx.branches.map((b) => [b.id, b.name]))} />
         )}
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6 lg:px-8">{children}</main>
+        <Suspense fallback={null}><TourRunner allowed={HELP_TOURS.filter((t) => (t.needs ?? []).every((p) => ctx.canAnywhere(p as Parameters<typeof ctx.canAnywhere>[0]))).map((t) => t.id)} /></Suspense>
       </div>
     </div>
   );

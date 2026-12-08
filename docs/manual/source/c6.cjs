@@ -143,6 +143,7 @@ module.exports = () => [
   ]),
   ...P('The report is prepared once per day after the last branch closes; days marked closed get no report, and branches without hours are treated as closing at 20:00. It covers sales, refunds, payments, gross profit, top products, cash-session variances and items that need attention. A preview and the **Recent reports** list with each report\'s status are on the same page.'),
   ...Fig('daily-report-bottom', 'Report preview and Recent reports.'),
+  ...P('The preview shows exactly the figures the email contains. Pick any **Date** to see that day, then select **Download** to save the report as a file or **Print / save as PDF** to open a printable copy. This works whether or not email is configured.'),
   ...Callout('note', 'Email delivery', 'Reports are emailed only when an email provider is configured for your PharmAxis installation. Without one, a report shows **Not emailed — no email provider**. In the demo environment shown, reports remain **Sending** because no provider is connected to the local test system.'),
   ...H2('17.5 Devices'),
   ...Fig('devices', 'Devices: registered terminals, last sync, offline share and status.'),
@@ -296,10 +297,21 @@ module.exports = () => [
 
   // ───────────────────────── 23. Support
   ...H1('23. Getting help'),
+  ...Lead('Help is built into PharmAxis. Open it from the **?** button at the top of every page (web), from **Others → Help & Support** or the **?** in the header (Android), or from **Settings → Help & Support**.'),
   ...Bullets([
+    '**Help for the page you are on.** The **?** button opens the help for the module you are using, for example Inventory help while you are in Inventory.',
+    '**Search.** Type a question or a few words: PharmAxis searches this manual, frequently asked questions, troubleshooting, the meaning of error messages and field explanations.',
+    '**Show me.** Guided tours highlight the real buttons and fields on the page, step by step. A tour never saves, sells or posts anything for you.',
     '**In the app.** Most fields and features have an ⓘ symbol beside them; hover over it, click it or tap it for a short explanation.',
     '**Your administrator.** For access, roles, PINs and settings, contact the owner or administrator of your pharmacy.',
-    '**Your PharmAxis provider.** For faults, data problems or email configuration, contact whoever supplied and supports your PharmAxis installation, using the contact details they gave you.',
   ]),
-  ...P('When reporting a problem, include: your pharmacy and branch; the page or screen; what you did and what you expected; the exact message shown; the date and time; any document number (sale, PO, GRN); and whether you were using the web or Android app and were online or offline. Do not send passwords or PINs.'),
+  ...H2('23.1 Reporting a problem'),
+  ...Steps([
+    'Open **Help → Report a problem** (or **Get help** on a troubleshooting article).',
+    'Choose what kind of problem it is and which part of PharmAxis, then describe what you were trying to do, what you expected and what happened.',
+    'Optionally attach a screenshot (PNG, JPEG, WebP, PDF or text, up to 5 MB each, at most 3).',
+    'Review the technical details PharmAxis will attach — the page, app version, device and browser, time and any recent error messages. They never include passwords, PINs, customer, patient or prescription details. Untick them if you prefer.',
+    'Tick the consent box and select **Send report**. You receive a reference such as `PX-261208-4F2A9`.',
+  ]),
+  ...P('Follow your requests under **Help → My requests**. Replies from PharmAxis support appear there, and you can add information or close the request. Owners also see the requests raised by their staff. If your PharmAxis provider has set up email or WhatsApp support, those options appear under **Help → Contact support**, with your reference filled in.'),
 ];

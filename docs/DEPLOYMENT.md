@@ -19,6 +19,8 @@
 2. Link and push migrations: `npx supabase link --project-ref <ref>` then `npx supabase db push` (applies `supabase/migrations/*` in order; review the plan first).
 3. Auth settings: Site URL = production URL; redirect URLs `https://<domain>/auth/callback`, `https://<domain>/auth/confirm`; enable email confirmations; configure SMTP (Supabase's built-in email is rate-limited and for testing only).
 4. Vercel project → import the GitHub repo, root `apps/web`, env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, and (server-only, encrypted) `SUPABASE_SECRET_KEY` for invitation emails.
+   Optional, for **Help & Support → Contact support**: `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_WHATSAPP` (international number, digits only) and `NEXT_PUBLIC_SUPPORT_HOURS` (free text). A channel is shown only when its variable is set; with none set, people use in-app problem reports only.
+   PharmAxis support staff are granted with SQL by an operator (there is no API for it): `insert into public.platform_staff(user_id, role) values ('<auth user id>', 'support' | 'editor' | 'admin');` — `support` answers requests, `editor` manages help content, `admin` does both.
 5. Deploy a **preview** first; run smoke tests; then promote to production only with your approval.
 6. Android: see below.
 

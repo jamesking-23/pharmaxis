@@ -89,7 +89,7 @@ function SidebarContent({ items, orgName, collapsed, onNavigate, footer, headerA
         </Link>
         {headerAction}
       </div>
-      <nav className="flex-1 overflow-y-auto overscroll-contain px-2 py-3">
+      <nav className="flex-1 overflow-y-auto overscroll-contain px-2 py-3" data-tour="nav">
         <ul className="space-y-0.5">
           {items.map((item) => {
             const Icon = ICONS[item.icon as keyof typeof ICONS] ?? LayoutDashboard;

@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import { cn } from "./cn";
+import { recordClientError } from "@/lib/help-client";
 
 type ToastTone = "success" | "error" | "info";
 interface ToastItem {
@@ -16,6 +17,7 @@ const ToastContext = createContext<{ push: (t: Omit<ToastItem, "id">) => void } 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const push = useCallback((t: Omit<ToastItem, "id">) => {
+    if (t.tone === "error") recordClientError([t.title, t.description].filter(Boolean).join(" — "));
     const id = Date.now() + Math.random();
     setItems((xs) => [...xs.slice(-3), { ...t, id }]);
     setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), t.tone === "error" ? 8000 : 4500);

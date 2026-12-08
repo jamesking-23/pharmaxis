@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/session";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { Suspense } from "react";
+import { HELP_TOURS } from "@pharmaxis/core/help-center";
+import { TourRunner } from "@/components/help/tour-runner";
 import { PosApp, type PosContext } from "./pos-app";
 
 export const metadata = { title: "Point of Sale" };
@@ -39,5 +42,11 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
       isOwner: ctx.isOwner,
     },
   };
-  return <PosApp context={context} />;
+  const tours = HELP_TOURS.filter((t) => (t.needs ?? []).every((p) => ctx.canAnywhere(p as Parameters<typeof ctx.canAnywhere>[0]))).map((t) => t.id);
+  return (
+    <>
+      <PosApp context={context} />
+      <Suspense fallback={null}><TourRunner allowed={tours} /></Suspense>
+    </>
+  );
 }

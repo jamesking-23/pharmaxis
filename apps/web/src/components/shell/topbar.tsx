@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Building2, Check, ChevronDown, LogOut, Menu, Plus, Search, Settings2, Store, User, Wifi, WifiOff } from "lucide-react";
+import { Bell, Building2, Check, ChevronDown, LifeBuoy, LogOut, Menu, Plus, Search, Settings2, Store, User, Wifi, WifiOff } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { getOperationalAlerts, selectBranch, selectOrganisation, signOut } from "@/app/(app)/shell-actions";
@@ -10,6 +10,7 @@ import { openNavDrawer, useNavDrawerOpen } from "./sidebar";
 import { clearSavedPages } from "@/components/sw-register";
 import { Logo } from "./logo";
 import { Avatar } from "@/components/ui/avatar";
+import { HelpButton } from "@/components/help/help-button";
 
 export interface Alert {
   label: string;
@@ -35,12 +36,12 @@ function useClickOutside(ref: React.RefObject<HTMLElement | null>, onOutside: ()
   }, [ref, onOutside]);
 }
 
-function Dropdown({ trigger, children, align = "right" }: { trigger: (open: boolean) => React.ReactNode; children: (close: () => void) => React.ReactNode; align?: "left" | "right" }) {
+function Dropdown({ trigger, children, align = "right", tour }: { trigger: (open: boolean) => React.ReactNode; children: (close: () => void) => React.ReactNode; align?: "left" | "right"; tour?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setOpen(false));
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative" data-tour={tour}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="flex items-center">
         {trigger(open)}
       </button>
@@ -98,8 +99,9 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
       {/* Pharmacy switcher: always visible so users can create or join another pharmacy. */}
       <Dropdown
         align="left"
+        tour="org-switcher"
         trigger={() => (
-          <span className="flex max-w-[11rem] items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-ink hover:bg-cloud sm:max-w-[16rem]" title="Switch pharmacy">
+          <span className="flex max-w-[max(3.5rem,calc(100vw-19rem))] items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-ink hover:bg-cloud sm:max-w-[16rem]" title="Switch pharmacy">
             <Store className="size-4 shrink-0 text-brand-700" aria-hidden />
             <span className="truncate">{orgs.find((o) => o.id === orgId)?.name}</span>
             <ChevronDown className="size-3.5 shrink-0 text-muted" />
@@ -138,6 +140,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
 
       <Dropdown
         align="left"
+        tour="branch-switcher"
         trigger={() => (
           <span className={cn("flex items-center gap-1.5 rounded-md border border-line-strong bg-white px-2.5 py-1.5 text-sm transition-colors hover:border-brand-600/40", pending && "opacity-60")}>
             <Building2 className="size-4 text-brand-600" aria-hidden />
@@ -174,7 +177,9 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
           {online ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5" />}
           {online ? "Online" : "Offline"}
         </span>
+        <HelpButton />
         <Dropdown
+          tour="alerts"
           trigger={() => (
               <span className="relative rounded-md p-2 text-ink-2 hover:bg-cloud" aria-label={alertsStatus === "loading" ? "Loading operational alerts" : `${totalAlerts} alerts`}>
               <Bell className="size-[1.125rem]" />
@@ -226,6 +231,9 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
               <Link href="/account" role="menuitem" className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-cloud">
                 <User className="size-4 text-muted" /> My account
               </Link>
+              <Link href="/help" role="menuitem" className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-cloud">
+                <LifeBuoy className="size-4 text-muted" /> Help & Support
+              </Link>
               <form action={signOut} onSubmit={clearSavedPages}>
                 <button role="menuitem" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-danger-700 hover:bg-danger-50">
                   <LogOut className="size-4" /> Sign out
@@ -270,7 +278,7 @@ function GlobalSearch({ orgId }: { orgId: string }) {
   const href = (r: { kind: string; id: string }) =>
     ({ product: `/inventory/products/${r.id}`, customer: `/customers/${r.id}`, sale: `/sales/${r.id}`, supplier: `/purchasing/suppliers/${r.id}` })[r.kind] ?? "/";
   return (
-    <div ref={ref} className="relative hidden flex-1 md:block md:max-w-md">
+    <div ref={ref} className="relative hidden flex-1 md:block md:max-w-md" data-tour="global-search">
       <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden />
       <input
         ref={inputRef}

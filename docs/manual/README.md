@@ -1,9 +1,11 @@
 # PharmAxis User Manual
 
-- `PharmAxis-User-Manual-v1.0.docx` — editable Word version (131 pages, 107 figures).
-- `PharmAxis-User-Manual-v1.0.pdf` — the same manual as PDF.
+- `PharmAxis-User-Manual-v1.1.docx` — editable Word version (132 pages, 107 figures).
+- `PharmAxis-User-Manual-v1.1.pdf` — the same manual as PDF. A copy is served in the app at `/help/PharmAxis-User-Manual.pdf`.
 
-Version 1.0, 8 December 2026. Covers the web release `eab9bff` and PharmAxis for Android 0.1.0 (build 1).
+Version 1.1, 8 December 2026 (1.0 the same day). Covers the web release with Help & Support and PharmAxis for Android 0.1.0 (build 1).
+The in-app Help Centre is generated from the same chapter sources: `pnpm help:content` (see `source/help-export.cjs`).
+After rebuilding, copy the PDF to `apps/web/public/help/PharmAxis-User-Manual.pdf` and bump `VERSION` in both `build.cjs` and `help-export.cjs`.
 Screenshots were taken from the running application with the local demonstration data.
 
 ## Regenerating
