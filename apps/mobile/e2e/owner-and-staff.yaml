@@ -81,7 +81,24 @@ appId: com.pharmaxis.app
     timeout: 15000
 - tapOn: "Product name"
 - inputText: "E2E Cetamol 500mg"
-- hideKeyboard
+# Category is required: create one from the list (works on a freshly seeded database)
+- scrollUntilVisible:
+    element: "Choose a category…"
+- tapOn: "Choose a category…"
+- scrollUntilVisible:
+    element: "+ New category…"
+- tapOn: "+ New category…"
+- extendedWaitUntil:
+    visible: "New category"
+    timeout: 10000
+- inputText: "E2E Analgesics"
+- tapOn: "Add category"
+- extendedWaitUntil:
+    visible: "E2E Analgesics"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Price per tablet"
+    centerElement: true
 - tapOn: "Price per tablet"
 - inputText: "300"
 - hideKeyboard

@@ -117,6 +117,8 @@ export default function ReportProblem() {
       setStep("review");
       return;
     }
+    // Best-effort email to the support team; never blocks or fails the report.
+    void supabase.functions.invoke("support-notify", { body: { ticket_id: res.id } }).catch(() => {});
     success();
     setResult(res);
     setStep("sent");

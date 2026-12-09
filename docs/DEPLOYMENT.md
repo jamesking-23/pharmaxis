@@ -22,6 +22,7 @@
    Optional, for **Help & Support → Contact support**: `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_WHATSAPP` (international number, digits only) and `NEXT_PUBLIC_SUPPORT_HOURS` (free text). A channel is shown only when its variable is set; with none set, people use in-app problem reports only.
    The Android app shows the same channels from `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_SUPPORT_WHATSAPP` and `EXPO_PUBLIC_SUPPORT_HOURS`, read at build time (add them to the `env:` of the build step in `.github/workflows/android-release.yml`).
    PharmAxis support staff are granted with SQL by an operator (there is no API for it): `insert into public.platform_staff(user_id, role) values ('<auth user id>', 'support' | 'editor' | 'admin');` — `support` answers requests, `editor` manages help content, `admin` does both.
+   Support email notifications: deploy the Edge Function `support-notify` (JWT verification on) and set its secrets `RESEND_API_KEY`, optionally `SUPPORT_NOTIFY_EMAIL` (comma-separated; default: emails of support/admin `platform_staff`), `SUPPORT_FROM_EMAIL` (verified sender) and `APP_URL`.
 5. Deploy a **preview** first; run smoke tests; then promote to production only with your approval.
 6. Android: see below.
 

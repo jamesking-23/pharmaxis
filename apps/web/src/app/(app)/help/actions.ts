@@ -1,9 +1,19 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { callRpc } from "@/lib/actions";
+import { getServerSupabase } from "@/lib/supabase/server";
 import { requireContext } from "@/lib/session";
 import { APP_VERSION } from "@/lib/help";
+
+/** Emails support (new request / customer reply) or the reporter (support reply) once the response is sent. Never blocks or fails the action. */
+async function notifySupport(ticketId: string) {
+  const supabase = await getServerSupabase();
+  after(async () => {
+    try { await supabase.functions.invoke("support-notify", { body: { ticket_id: ticketId } }); } catch { /* notifications are best-effort */ }
+  });
+}
 
 type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
 
@@ -41,6 +51,7 @@ export async function submitSupportTicket(input: TicketInput): Promise<Result<{ 
     p_diagnostics: v.diagnostics ?? {}, p_contact_preference: v.contact, p_consent: v.consent,
   });
   if (res.error || !res.data) return { ok: false, error: res.error ?? "The report could not be sent." };
+  await notifySupport(res.data.id);
   revalidatePath("/help/requests");
   return { ok: true, data: { ...res.data, orgId: ctx.org.id } };
 }
@@ -56,6 +67,7 @@ export async function replyToTicket(ticketId: string, body: string): Promise<Res
   if (text.length > 4000) return { ok: false, error: "Keep the message under 4,000 characters." };
   const res = await callRpc("reply_support_ticket", { p_ticket: ticketId, p_body: text });
   if (res.error) return { ok: false, error: res.error };
+  await notifySupport(ticketId);
   revalidatePath(`/help/requests/${ticketId}`);
   return { ok: true };
 }

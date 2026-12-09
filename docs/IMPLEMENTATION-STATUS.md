@@ -249,7 +249,7 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - **Manual v1.1** adds chapter 23 (Help & Support) and the daily report download; served at `/help/PharmAxis-User-Manual.pdf`.
 - **Database:** migration `20261209000027_help_support_centre.sql` (applied locally only). DB tests: `help-support.test.ts`. E2E: `apps/web/e2e/help.spec.ts` (search, panel, every tour, report with consent and sanitised diagnostics, support console, authorisation, phone layout).
 - **Note on generated types:** `pnpm db:types` loses the nullable `p_id`/`p_invoice_*`/`p_notes`/`p_po`/`p_expected_date` args of `save_goods_receipt` and `save_purchase_order`; they were restored by hand.
-- **Not yet done:** email notification to the support team when a request arrives (support staff see new requests in the console).
+- **Email notifications** (Edge Function `support-notify`, 2026-12-09): a new request or a customer reply emails the support team (`SUPPORT_NOTIFY_EMAIL`, else `platform_staff` with the support/admin role); a support reply emails the reporter (not staff system accounts). Emails carry only the reference, title, pharmacy and a link — no description, messages or diagnostics. Idempotent per message; best-effort (never blocks the action); needs `RESEND_API_KEY`.
 
 ## Help & Support centre (Android) — 2026-12-09
 - **Where:** the **?** button in the tab header and in the header of every other screen (opens Help for that screen), Others → **Help & Support**, Settings → **Help & Support**.
@@ -259,3 +259,7 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - **Report a problem:** same RPCs, limits, consent step and reference as the web; diagnostics are app version and build, screen (IDs removed), device model, Android version, language, time zone, connection and recent on-screen error messages (redacted, remembered by `FloatingError`). Up to 3 attachments via the document picker.
 - **Contact:** only `EXPO_PUBLIC_SUPPORT_EMAIL` / `_WHATSAPP` / `_HOURS` that are set at build time are shown; none are set. The manual PDF opens from `EXPO_PUBLIC_HELP_SITE_URL` (default: the production web app; `proxy.ts` now serves `.pdf` without sign-in).
 - **Tests:** mobile typecheck and unit tests; Metro/Hermes release bundle; Maestro flow `apps/mobile/e2e/help.yaml` (? button, typo search, module, article, tour Next/Back/Close, report with consent and reference, request detail) runs in the Android E2E workflow.
+
+## Fixes — 2026-12-09
+- Android E2E `owner-and-staff.yaml`: Add product now creates a category with "+ New category…" (category became required on 7 Dec) and scrolls to "Price per tablet".
+- Support email notifications (see the web Help & Support section); called from the web server actions (`after()`) and from the Android report and reply screens.

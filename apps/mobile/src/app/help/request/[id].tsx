@@ -40,6 +40,7 @@ export default function RequestDetail() {
     const { error: e } = await supabase.rpc("reply_support_ticket", { p_ticket: id, p_body: text.slice(0, 4000) });
     setBusy(false);
     if (e) { setError(`The message could not be sent: ${e.message}`); return; }
+    void supabase.functions.invoke("support-notify", { body: { ticket_id: id } }).catch(() => {});
     success(); setReply(""); void load();
   };
   const setStatus = async (status: string) => {
