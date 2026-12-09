@@ -487,12 +487,14 @@ export function PosApp({ context }: { context: PosContext }) {
                   e.preventDefault();
                   // One scan = one item. Scanners can send Enter twice (CR + LF) before React re-renders,
                   // so read the field itself and ignore Enter while the previous one is still being handled.
-                  const q = e.currentTarget.value;
+                  const field = e.currentTarget;
+                  const q = field.value;
                   if (enterBusy.current || !q.trim()) return;
                   enterBusy.current = true;
                   try {
-                    // Barcode scanners type the code then Enter.
-                    if (await scan(q)) { setQuery(""); return; }
+                    // Barcode scanners type the code then Enter. Clear the field itself straight away: a second
+                    // Enter can arrive after the scan finishes but before React re-renders the emptied query.
+                    if (await scan(q)) { field.value = ""; setQuery(""); return; }
                     // Never act on results computed for an earlier query (fast typing / scanners).
                     const list = resultsFor === q ? results : await runSearch(q);
                     const p = list[resultsFor === q ? activeIdx : 0];

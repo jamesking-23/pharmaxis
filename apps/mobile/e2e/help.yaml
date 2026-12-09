@@ -106,9 +106,17 @@ appId: com.pharmaxis.app
 - tapOn:
     id: "cat-not_working"
 - assertVisible: "Before you send — quick checks"
+- scrollUntilVisible:
+    element:
+      id: "report-subject"
+    direction: DOWN
 - tapOn:
     id: "report-subject"
 - inputText: "Android E2E report"
+- scrollUntilVisible:
+    element:
+      id: "report-description"
+    direction: DOWN
 - tapOn:
     id: "report-description"
 - inputText: "The receipt preview did not open on the test emulator."
