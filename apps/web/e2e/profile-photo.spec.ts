@@ -6,11 +6,13 @@ test("a user uploads and removes their profile photo; it appears in the top bar 
   const errors = collectErrors(page);
   await login(page, OWNER);
   await page.goto("/account");
-  // Until the page has hydrated the file input has no change handler; retry until the uploader responds.
-  await expect(async () => {
-    await page.setInputFiles("input[type=file]", path.join(__dirname, "../public/icon-512.png"));
-    await expect(page.getByText("Photo updated").first()).toBeVisible({ timeout: 4000 });
-  }).toPass({ timeout: 30000 });
+  // The input gets data-ready once the uploader has hydrated (before that it has no change handler).
+  const file = page.locator("input[type=file][data-ready=true]");
+  await expect(file).toBeAttached({ timeout: 30000 });
+  await file.setInputFiles(path.join(__dirname, "../public/icon-512.png"));
+  const toast = page.locator("div.fixed[role=status] p.font-semibold").first(); // first toast: "Photo updated" or the error
+  await expect(toast).toBeVisible({ timeout: 30000 });
+  expect(await toast.textContent(), "upload result").toBe("Photo updated");
   const [row] = await db<{ avatar_path: string | null }>("select avatar_path from public.profiles where email = $1", [OWNER]);
   expect(row!.avatar_path).toMatch(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/);
 

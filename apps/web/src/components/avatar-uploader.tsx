@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Trash2 } from "lucide-react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
@@ -33,6 +33,8 @@ export function AvatarUploader({ userId, name, src, size = "lg" }: { userId: str
   const [, start] = useTransition();
   const toast = useToast();
   const router = useRouter();
+  // Marks the input once hydrated (its change handler is attached); E2E tests wait for it.
+  useEffect(() => { input.current?.setAttribute("data-ready", "true"); }, []);
 
   async function upload(file: File) {
     if (!file.type.startsWith("image/")) return toast.error("Choose an image file (JPG, PNG or WebP).");
