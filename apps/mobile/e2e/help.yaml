@@ -56,7 +56,6 @@ appId: com.pharmaxis.app
     visible: "Point of Sale & sales"
     timeout: 10000
 - takeScreenshot: help-03-module
-- hideKeyboard
 - scrollUntilVisible:
     element: "Refunds and reversals"
     direction: DOWN
@@ -65,8 +64,10 @@ appId: com.pharmaxis.app
     visible: "Was this article helpful?|Show me on the screen|User Manual section.*"
     timeout: 10000
 - takeScreenshot: help-04-article
-- back
-- back
+- tapOn: "Help"
+- extendedWaitUntil:
+    visible: "How can we help?"
+    timeout: 10000
 
 # Guided tour: Next / Back / Close; the screen behind cannot be used while the guide is open
 - scrollUntilVisible:
