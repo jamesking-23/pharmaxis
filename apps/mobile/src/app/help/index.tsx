@@ -57,7 +57,7 @@ export default function HelpHome() {
       <View style={{ backgroundColor: "#0C3F2D", paddingHorizontal: 16, paddingTop: 18, paddingBottom: 20, gap: 12, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
         <Text accessibilityRole="header" style={{ color: "#FFFDF5", fontSize: 24, fontWeight: "700", letterSpacing: -0.3 }}>How can we help?</Text>
         <Text style={{ color: "#D7E9DF", fontSize: 13.5, lineHeight: 19 }}>Search the PharmAxis guides, troubleshooting, error messages and the user manual.</Text>
-        <HelpSearch index={index} />
+        <HelpSearch index={index} onDark />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           <Chip icon="alert" label="Report a problem" gold onPress={() => router.push(`/help/report${from ? `?from=${encodeURIComponent(from)}` : ""}` as never)} testID="help-report" />
           <Chip icon="message" label={openCount ? `My requests · ${openCount} open` : "My requests"} onPress={() => router.push("/help/requests")} testID="help-requests" />

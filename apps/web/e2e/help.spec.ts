@@ -22,7 +22,8 @@ test.describe("Help & Support", () => {
     await page.goto("/help/article/" + (await firstSlug("7.5")));
     const img = page.locator("article img, main img").first();
     await expect(img).toBeVisible();
-    expect(await img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), { timeout: 15000 }).toBe(true);
     await expect(page.getByText("Was this article helpful?")).toBeVisible();
     expect(errors).toEqual([]);
   });

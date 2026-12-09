@@ -198,7 +198,7 @@ const GROUPS: { label: string; kinds: HelpSearchKind[]; icon: IconName }[] = [
   { label: "Fields, buttons & terms", kinds: ["field", "glossary"], icon: "book" },
 ];
 
-export function HelpSearch({ index, autoFocus, module }: { index: HelpSearchIndex; autoFocus?: boolean; module?: string }) {
+export function HelpSearch({ index, autoFocus, module, onDark }: { index: HelpSearchIndex; autoFocus?: boolean; module?: string; onDark?: boolean }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const { start } = useTour();
@@ -223,23 +223,21 @@ export function HelpSearch({ index, autoFocus, module }: { index: HelpSearchInde
       {q.trim().length >= 2 ? (
         hits.length ? (
           <View style={{ gap: 14 }} testID="help-results">
-            <Text accessibilityLiveRegion="polite" style={{ color: colors.muted, fontSize: 12.5 }}>{hits.length} result{hits.length === 1 ? "" : "s"}</Text>
+            <Text accessibilityLiveRegion="polite" style={{ color: onDark ? "#D7E9DF" : colors.muted, fontSize: 12.5 }}>{hits.length} result{hits.length === 1 ? "" : "s"}</Text>
             {GROUPS.map((g) => {
               const list = hits.filter((h) => g.kinds.includes(h.doc.kind)).slice(0, g.kinds.includes("article") ? 6 : 4);
               if (!list.length) return null;
               return (
                 <View key={g.label} style={{ gap: 6 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Icon name={g.icon} color={GOLD} size={15} />
-                    <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.5 }}>{g.label}</Text>
+                    <Icon name={g.icon} color={onDark ? "#E9C46A" : GOLD} size={15} />
+                    <Text style={{ color: onDark ? "#E9C46A" : colors.muted, fontSize: 12, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.5 }}>{g.label}</Text>
                   </View>
                   {list.map((h) => (
                     <Pressable key={h.doc.id} accessibilityRole="button" onPress={() => { tap(); openHit(h); }}
                       style={({ pressed }) => ({ padding: 12, borderRadius: 14, backgroundColor: pressed ? colors.surface2 : colors.white, borderWidth: 1, borderColor: colors.line, gap: 3 })}>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                        <Text style={{ flex: 1, color: colors.fg, fontWeight: "600", fontSize: 15 }} numberOfLines={2}>{plainText(h.doc.title)}</Text>
-                        <Text style={{ color: colors.accent, fontSize: 11, fontWeight: "700" }}>{h.doc.module ? helpModule(h.doc.module)?.title.split(" ")[0] : HELP_SEARCH_KIND_LABELS[h.doc.kind]}</Text>
-                      </View>
+                      <Text style={{ color: colors.fg, fontWeight: "600", fontSize: 15 }} numberOfLines={2}>{plainText(h.doc.title)}</Text>
+                      <Text style={{ color: colors.accent, fontSize: 11.5, fontWeight: "700" }} numberOfLines={1}>{h.doc.module ? helpModule(h.doc.module)?.title ?? HELP_SEARCH_KIND_LABELS[h.doc.kind] : HELP_SEARCH_KIND_LABELS[h.doc.kind]}</Text>
                       <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }} numberOfLines={open === h.doc.id ? undefined : 3}>{open === h.doc.id ? plainText(h.doc.text) : h.snippet}</Text>
                     </Pressable>
                   ))}

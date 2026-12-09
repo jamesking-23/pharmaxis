@@ -37,7 +37,7 @@ appId: com.pharmaxis.app
 - extendedWaitUntil:
     visible: ".*[0-9]+ results?.*"
     timeout: 10000
-- assertVisible: ".*[Rr]efund.*"
+- assertVisible: "Refunds and reversals"
 - takeScreenshot: help-02-search
 - hideKeyboard
 - tapOn:
@@ -56,10 +56,11 @@ appId: com.pharmaxis.app
     visible: "Point of Sale & sales"
     timeout: 10000
 - takeScreenshot: help-03-module
+- hideKeyboard
 - scrollUntilVisible:
-    element: ".*[Rr]efund.*"
+    element: "Refunds and reversals"
     direction: DOWN
-- tapOn: ".*[Rr]efund.*"
+- tapOn: "Refunds and reversals"
 - extendedWaitUntil:
     visible: "Was this article helpful?|Show me on the screen|User Manual section.*"
     timeout: 10000
