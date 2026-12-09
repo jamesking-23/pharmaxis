@@ -247,7 +247,7 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - **Support console** (`/help/admin`, PharmAxis staff only — `platform_staff`): request queue for every pharmacy with status filters, replies and status changes; help feedback (helpful / not helpful, comments, suggested topics); help content: edit or add articles, mark them outdated (with a note), hide them, keep drafts. Every save writes a revision. Ordinary pharmacy users, owners included, cannot edit help content.
 - **Contact:** only channels configured with `NEXT_PUBLIC_SUPPORT_*` are shown (see `DEPLOYMENT.md`); none are configured yet.
 - **Manual v1.1** adds chapter 23 (Help & Support) and the daily report download; served at `/help/PharmAxis-User-Manual.pdf`.
-- **Database:** migration `20261209000027_help_support_centre.sql` (applied locally only). DB tests: `help-support.test.ts`. E2E: `apps/web/e2e/help.spec.ts` (search, panel, every tour, report with consent and sanitised diagnostics, support console, authorisation, phone layout).
+- **Database:** migration `20261209000027_help_support_centre.sql` (applied to production 2026-12-09 as `help_support_centre_a`/`_b`). DB tests: `help-support.test.ts`. E2E: `apps/web/e2e/help.spec.ts` (search, panel, every tour, report with consent and sanitised diagnostics, support console, authorisation, phone layout).
 - **Note on generated types:** `pnpm db:types` loses the nullable `p_id`/`p_invoice_*`/`p_notes`/`p_po`/`p_expected_date` args of `save_goods_receipt` and `save_purchase_order`; they were restored by hand.
 - **Email notifications** (Edge Function `support-notify`, 2026-12-09): a new request or a customer reply emails the support team (`SUPPORT_NOTIFY_EMAIL`, else `platform_staff` with the support/admin role); a support reply emails the reporter (not staff system accounts). Emails carry only the reference, title, pharmacy and a link — no description, messages or diagnostics. Idempotent per message; best-effort (never blocks the action); needs `RESEND_API_KEY`.
 
@@ -263,3 +263,5 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 ## Fixes — 2026-12-09
 - Android E2E `owner-and-staff.yaml`: Add product now creates a category with "+ New category…" (category became required on 7 Dec) and scrolls to "Price per tablet".
 - Support email notifications (see the web Help & Support section); called from the web server actions (`after()`) and from the Android report and reply screens.
+- Production (2026-12-09): help-centre migration applied, Edge Function `support-notify` deployed (JWT required), web deployed (dpl_6tTxv7CPeS7JpBqECPrc2NUCmywX). Not configured yet: `RESEND_API_KEY`/`SUPPORT_NOTIFY_EMAIL` secrets for `support-notify`, `NEXT_PUBLIC_SUPPORT_*`/`EXPO_PUBLIC_SUPPORT_*` contact channels, and no `platform_staff` rows.
+- Web E2E `profile-photo.spec.ts` waits for the uploader's `data-ready` hydration marker instead of retrying uploads.
