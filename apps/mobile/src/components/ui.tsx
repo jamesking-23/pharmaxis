@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from "react-native";
 import { colors, radius, spacing } from "@/lib/theme";
 import { tap } from "@/lib/feedback";
+import { noteAppError } from "@/lib/help";
 import { LabelText } from "./info";
 
 export function Screen({ children }: { children: ReactNode }) {
@@ -44,6 +45,8 @@ export function Banner({ text, tone = "warning" }: { text: string; tone?: "warni
  * scrolled to (e.g. after tapping Save at the bottom of a long form). Tap × to dismiss.
  */
 export function FloatingError({ text, onClose }: { text: string | null; onClose: () => void }) {
+  // Remembered (redacted) so a problem report can include the messages the person saw.
+  useEffect(() => { if (text) noteAppError(text); }, [text]);
   if (!text) return null;
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", top: 8, left: 12, right: 12, zIndex: 20, elevation: 8 }}>

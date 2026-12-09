@@ -14,6 +14,9 @@ set +e
 ( cd e2e-output && maestro test ../apps/mobile/e2e/manual-screens.yaml --test-output-dir manual ) || true
 ( cd e2e-output && maestro test ../apps/mobile/e2e/owner-and-staff.yaml --format junit --output report.xml --debug-output debug --test-output-dir . )
 STATUS=$?
+( cd e2e-output && maestro test ../apps/mobile/e2e/help.yaml --format junit --output help-report.xml --debug-output help-debug --test-output-dir help )
+HELP_STATUS=$?
+[ "$STATUS" -eq 0 ] && STATUS=$HELP_STATUS
 set -e
 adb exec-out screencap -p > e2e-output/final-screen.png || true
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml e2e-output/final-ui.xml >/dev/null 2>&1 || true

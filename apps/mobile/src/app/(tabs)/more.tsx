@@ -29,6 +29,7 @@ export default function Others() {
     { title: "Customers & Rx", icon: "users", path: canAnywhere("customers.view") ? "/customers" : "/prescriptions", visible: canAnywhere("customers.view") || canAnywhere("patients.view") },
     { title: "Cash & Till", icon: "wallet", path: "/cash", visible: canAnywhere("cash.manage_session") || canAnywhere("cash.view_all_sessions") || canAnywhere("sales.view") },
     { title: "Settings", icon: "settings", path: canAnywhere("settings.manage") ? "/settings" : "/devices", visible: canAnywhere("settings.manage") || canAnywhere("devices.manage") },
+    { title: "Help & Support", icon: "help", path: "/help", visible: true },
   ];
   const more = [
     { title: "Sales history", icon: "receipt" as IconName, path: "/sales", visible: canAnywhere("sales.view") },

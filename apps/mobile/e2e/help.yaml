@@ -1,0 +1,139 @@
+# Android Help & Support centre (Maestro): contextual ? button, typo-tolerant search, an article,
+# a guided tour (Back/Next/Close, never acts), and a problem report with consent and a reference number.
+appId: com.pharmaxis.app
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
+- extendedWaitUntil:
+    visible: "Email & password"
+    timeout: 90000
+- tapOn: "Email"
+- inputText: "owner@demo.pharmaxis.local"
+- tapOn: "Password"
+- inputText: "DemoPass2026!"
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Search medicines"
+    timeout: 60000
+
+# The ? button in the header opens Help for this screen
+- tapOn:
+    id: "help-button"
+- extendedWaitUntil:
+    visible: "How can we help?"
+    timeout: 30000
+- takeScreenshot: help-01-home
+
+# Search tolerates typos
+- tapOn:
+    id: "help-search"
+- inputText: "refnd a sale"
+- extendedWaitUntil:
+    visible: ".*[0-9]+ results?.*"
+    timeout: 10000
+- assertVisible: ".*[Rr]efund.*"
+- takeScreenshot: help-02-search
+- hideKeyboard
+- tapOn:
+    id: "help-search"
+- eraseText: 20
+- hideKeyboard
+
+# Browse a module and open an article
+- scrollUntilVisible:
+    element:
+      id: "module-pos"
+    direction: DOWN
+- tapOn:
+    id: "module-pos"
+- extendedWaitUntil:
+    visible: "Point of Sale & sales"
+    timeout: 10000
+- takeScreenshot: help-03-module
+- scrollUntilVisible:
+    element: ".*[Rr]efund.*"
+    direction: DOWN
+- tapOn: ".*[Rr]efund.*"
+- extendedWaitUntil:
+    visible: "Was this article helpful?|Show me on the screen|User Manual section.*"
+    timeout: 10000
+- takeScreenshot: help-04-article
+- back
+- back
+
+# Guided tour: Next / Back / Close; the screen behind cannot be used while the guide is open
+- scrollUntilVisible:
+    element: "Sell on Android"
+    direction: DOWN
+- tapOn: "Sell on Android"
+- extendedWaitUntil:
+    visible: "STEP 1 OF 5"
+    timeout: 20000
+- takeScreenshot: help-05-tour
+- tapOn:
+    id: "tour-next"
+- assertVisible: "STEP 2 OF 5"
+- tapOn:
+    id: "tour-back"
+- assertVisible: "STEP 1 OF 5"
+- tapOn:
+    id: "tour-close"
+- assertNotVisible:
+    id: "tour-overlay"
+
+# Report a problem from Others → Help & Support
+- tapOn: "Others"
+- scrollUntilVisible:
+    element: "Help & Support"
+    direction: DOWN
+- tapOn: "Help & Support"
+- extendedWaitUntil:
+    visible: "How can we help?"
+    timeout: 20000
+- tapOn:
+    id: "help-report"
+- extendedWaitUntil:
+    visible: "What kind of problem?"
+    timeout: 10000
+- tapOn:
+    id: "cat-not_working"
+- assertVisible: "Before you send — quick checks"
+- tapOn:
+    id: "report-subject"
+- inputText: "Android E2E report"
+- tapOn:
+    id: "report-description"
+- inputText: "The receipt preview did not open on the test emulator."
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Next: review"
+    direction: DOWN
+- tapOn: "Next: review"
+- extendedWaitUntil:
+    visible: "Review before sending"
+    timeout: 10000
+- assertVisible: "Android app.*"
+- takeScreenshot: help-06-review
+- scrollUntilVisible:
+    element:
+      id: "report-consent"
+    direction: DOWN
+- tapOn:
+    id: "report-consent"
+- tapOn: "Send report"
+- extendedWaitUntil:
+    visible: "Report sent"
+    timeout: 30000
+- assertVisible: "PX-[0-9]{6}-[0-9A-F]{5}"
+- takeScreenshot: help-07-sent
+- tapOn: "View my request"
+- extendedWaitUntil:
+    visible: "Android E2E report"
+    timeout: 20000
+- takeScreenshot: help-08-request

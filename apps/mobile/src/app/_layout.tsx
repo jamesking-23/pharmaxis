@@ -7,6 +7,8 @@ import { colors } from "@/lib/theme";
 import { UpdateProvider } from "@/lib/updates";
 import { UpdatePrompt } from "@/components/update-ui";
 import { IdleLock } from "@/components/idle-lock";
+import { TourProvider } from "@/lib/tour";
+import { HelpHeaderButton } from "@/components/help";
 
 export default function RootLayout() {
   return (
@@ -17,7 +19,8 @@ export default function RootLayout() {
         <IdleLock>
         {/* Edge-to-edge Android does not resize the window for the keyboard: pad every screen instead. */}
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.fg, headerShadowVisible: false, headerTitleStyle: { fontWeight: "600" }, contentStyle: { backgroundColor: colors.bg } }}>
+        <TourProvider>
+        <Stack screenOptions={{ headerRight: () => <HelpHeaderButton />, headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.fg, headerShadowVisible: false, headerTitleStyle: { fontWeight: "600" }, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="product/[id]" options={{ title: "Product" }} />
@@ -50,7 +53,15 @@ export default function RootLayout() {
           <Stack.Screen name="sales" options={{ title: "Sales history" }} />
           <Stack.Screen name="stocktakes" options={{ title: "Stocktake" }} />
           <Stack.Screen name="cash" options={{ title: "Cash & Till" }} />
+          <Stack.Screen name="help/index" options={{ title: "Help & Support", headerRight: undefined }} />
+          <Stack.Screen name="help/module/[id]" options={{ title: "Help", headerRight: undefined }} />
+          <Stack.Screen name="help/article/[slug]" options={{ title: "Help", headerRight: undefined }} />
+          <Stack.Screen name="help/troubleshooting" options={{ title: "Troubleshooting", headerRight: undefined }} />
+          <Stack.Screen name="help/report" options={{ title: "Report a problem", headerRight: undefined }} />
+          <Stack.Screen name="help/requests" options={{ title: "My requests", headerRight: undefined }} />
+          <Stack.Screen name="help/request/[id]" options={{ title: "Request", headerRight: undefined }} />
         </Stack>
+        </TourProvider>
         </KeyboardAvoidingView>
         </IdleLock>
         <UpdatePrompt />
