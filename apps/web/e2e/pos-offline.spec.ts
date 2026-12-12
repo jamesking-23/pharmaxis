@@ -139,7 +139,7 @@ test("POS: items already in the sale that are short of stock are marked before p
   await page.keyboard.press("Enter");
   const line = page.locator("aside li").filter({ hasText: "Oral rehydration salts sachet" });
   await expect(line).toBeVisible();
-  await line.getByLabel("Quantity").fill("99999");
+  await line.getByRole("textbox", { name: "Quantity", exact: true }).fill("99999");
   await expect(line).toHaveAttribute("data-short", "true");
   await expect(line).toContainText("Not enough stock");
   const summary = page.getByTestId("stock-shortages");
