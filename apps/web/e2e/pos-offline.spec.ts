@@ -130,3 +130,23 @@ test("POS: the printed receipt is the whole receipt, outside the dialog", async 
   await page.emulateMedia({ media: "screen" });
   await page.keyboard.press("Enter");
 });
+
+test("POS: items already in the sale that are short of stock are marked before paying", async ({ page }) => {
+  await login(page, OWNER);
+  await page.goto("/pos");
+  await expect(page.locator(search)).toBeEnabled();
+  await page.fill(search, "6009880000066");
+  await page.keyboard.press("Enter");
+  const line = page.locator("aside li").filter({ hasText: "Oral rehydration salts sachet" });
+  await expect(line).toBeVisible();
+  await line.getByLabel("Quantity").fill("99999");
+  await expect(line).toHaveAttribute("data-short", "true");
+  await expect(line).toContainText("Not enough stock");
+  const summary = page.getByTestId("stock-shortages");
+  await expect(summary).toContainText("1 item is short of stock");
+  await expect(summary).toContainText("Oral rehydration salts sachet");
+  // "Sell N instead" brings the line back within stock.
+  await line.getByRole("button", { name: /^Sell \d+ instead$/ }).click();
+  await expect(line).not.toHaveAttribute("data-short", "true");
+  await expect(summary).toHaveCount(0);
+});

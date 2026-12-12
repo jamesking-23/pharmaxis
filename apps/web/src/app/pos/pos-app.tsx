@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  AlertTriangle,
   Trash2,
   User,
   Wifi,
@@ -209,6 +210,21 @@ export function PosApp({ context }: { context: PosContext }) {
     availableRef.current = available;
   }, [available]);
   const stockLoaded = batches.size > 0;
+  // Items in this sale that need more units than this terminal's stock picture shows
+  // (several lines of one product count together). The server stays the authority at payment.
+  const shortages = useMemo(() => {
+    const m = new Map<string, { name: string; need: number; have: number; short: number }>();
+    if (!stockLoaded) return m;
+    for (const l of cart.lines) {
+      const cur = m.get(l.product_id) ?? { name: l.name, need: 0, have: Math.max(0, available(l.product_id)), short: 0 };
+      cur.need += l.quantity * l.factor;
+      cur.short = Math.max(0, cur.need - cur.have);
+      m.set(l.product_id, cur);
+    }
+    for (const [k, v] of m) if (v.short <= 0) m.delete(k);
+    return m;
+  }, [cart.lines, available, stockLoaded]);
+  const shortList = [...shortages.values()];
   const runSearch = useCallback(
     async (raw: string): Promise<LocalProduct[]> => {
       const term = raw.trim().toLowerCase();
@@ -409,6 +425,17 @@ export function PosApp({ context }: { context: PosContext }) {
         } catch (e) {
           if (!isNetworkError(e)) {
             const f = parseDbError(e);
+            if (f.token === "insufficient_stock") {
+              // Name the items: from this terminal's stock picture, refreshed so the cart marks them.
+              void engine.sync({ snapshot: true });
+              toast.error(
+                "Sale not completed — not enough stock",
+                shortList.length
+                  ? shortList.map((x) => `${x.name}: ${x.short} unit${x.short === 1 ? "" : "s"} short`).join(" · ")
+                  : `Stock changed since this screen last updated${f.detail ? ` (${f.detail})` : ""}. The cart is refreshing; items that are short will be marked in red.`,
+              );
+              return;
+            }
             toast.error("Sale not completed", f.detail ? `${f.message} (${f.detail})` : f.message);
             return;
           }
@@ -639,12 +666,21 @@ export function PosApp({ context }: { context: PosContext }) {
             ) : (
               <ul className="divide-y divide-line">
                 {cart.lines.map((l, i) => (
-                  <CartRow key={l.key} line={l} totals={totals?.lines[i]} currency={cur} perms={perms} maxDiscountPct={settings.max_discount_pct ?? 10} onChange={(p) => updateLine(l.key, p)} onRemove={() => removeLine(l.key)} />
+                  <CartRow key={l.key} line={l} shortage={shortages.get(l.product_id)} totals={totals?.lines[i]} currency={cur} perms={perms} maxDiscountPct={settings.max_discount_pct ?? 10} onChange={(p) => updateLine(l.key, p)} onRemove={() => removeLine(l.key)} />
                 ))}
               </ul>
             )}
           </div>
           <div className="border-t border-line bg-paper p-4">
+            {shortList.length > 0 && (
+              <div role="alert" data-testid="stock-shortages" className="mb-3 rounded-md border border-danger-600/25 bg-danger-50 px-3 py-2 text-xs text-danger-700">
+                <p className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="size-3.5" aria-hidden /> {shortList.length === 1 ? "1 item is" : `${shortList.length} items are`} short of stock</p>
+                <ul className="mt-1 space-y-0.5">
+                  {shortList.map((x) => <li key={x.name}>{x.name}: {x.short} unit{x.short === 1 ? "" : "s"} short (only {x.have} in stock)</li>)}
+                </ul>
+                {engine.online && <p className="mt-1 text-danger-700/80">Reduce or remove these before paying, or receive more stock.</p>}
+              </div>
+            )}
             {totals && (
               <dl className="space-y-1 text-sm">
                 <div className="flex justify-between text-muted"><dt>Subtotal</dt><dd className="tabular">{money(totals.subtotal)}</dd></div>
@@ -700,8 +736,8 @@ export function PosApp({ context }: { context: PosContext }) {
   );
 }
 
-function CartRow({ line, totals, currency, perms, maxDiscountPct, onChange, onRemove }: {
-  line: CartLine; totals?: { lineTotal: number; gross: number }; currency: string; perms: PosContext["perms"]; maxDiscountPct: number;
+function CartRow({ line, shortage, totals, currency, perms, maxDiscountPct, onChange, onRemove }: {
+  line: CartLine; shortage?: { need: number; have: number; short: number }; totals?: { lineTotal: number; gross: number }; currency: string; perms: PosContext["perms"]; maxDiscountPct: number;
   onChange: (p: Partial<CartLine>) => void; onRemove: () => void;
 }) {
   const [edit, setEdit] = useState(false);
@@ -711,7 +747,7 @@ function CartRow({ line, totals, currency, perms, maxDiscountPct, onChange, onRe
   const netEach = line.quantity ? (line.unit_price * line.quantity - line.discount_amount) / line.quantity : line.unit_price;
   const belowMin = !perms.isOwner && line.min_price != null && netEach < line.list_price && netEach < line.min_price - 0.005;
   return (
-    <li className="animate-fade-up px-4 py-3">
+    <li className={cn("animate-fade-up px-4 py-3", shortage && "border-l-4 border-l-danger-600 bg-danger-50/60")} data-short={shortage ? "true" : undefined}>
       <div className="flex items-start gap-2">
         <button className="min-w-0 flex-1 text-left" onClick={() => setEdit((e) => !e)}>
           <span className="block truncate text-sm font-semibold">{line.name}</span>
@@ -733,6 +769,16 @@ function CartRow({ line, totals, currency, perms, maxDiscountPct, onChange, onRe
         <span className="flex items-start text-xs text-muted">{line.unit_name}{line.factor > 1 ? ` (${line.factor * line.quantity} units)` : ""}<AutoInfo label="Quantity" /></span>
         <button className="ml-auto rounded p-1.5 text-faint hover:bg-danger-50 hover:text-danger-700" onClick={onRemove} aria-label={`Remove ${line.name}`}><Trash2 className="size-4" /></button>
       </div>
+      {shortage && (
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs font-medium text-danger-700">
+          <span className="flex items-center gap-1"><AlertTriangle className="size-3.5" aria-hidden /> Not enough stock: {shortage.short} unit{shortage.short === 1 ? "" : "s"} short · only {shortage.have} in stock</span>
+          {Math.floor((shortage.have - (shortage.need - line.quantity * line.factor)) / line.factor) >= 1 && (
+            <button type="button" className="font-semibold underline hover:no-underline" onClick={() => onChange({ quantity: Math.floor((shortage.have - (shortage.need - line.quantity * line.factor)) / line.factor) })}>
+              Sell {Math.floor((shortage.have - (shortage.need - line.quantity * line.factor)) / line.factor)} instead
+            </button>
+          )}
+        </p>
+      )}
       {edit && (perms.discount || perms.overridePrice) && (
         <div className="mt-2 grid grid-cols-2 gap-2 rounded-md bg-cloud p-2">
           <div className="text-2xs text-muted">
