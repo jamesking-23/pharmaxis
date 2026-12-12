@@ -2,50 +2,83 @@ import { expect, test } from "@playwright/test";
 import { login, OWNER } from "./helpers";
 
 const bell = "[data-tour='alerts'] > button";
+const banner = "[data-holiday-banner]";
 
-test("holiday theme: on by default in season, switched off and back on from the notifications menu", async ({ page }) => {
+test("festive theme: Christmas by default, switched off and back on from the notifications menu", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-12T10:00:00"));
   await login(page, OWNER);
   await page.goto("/dashboard");
-  const banner = page.locator("[data-holiday-banner]");
-  await expect(banner).toContainText("Season's greetings");
+  await expect(page.locator(banner)).toContainText("Merry Christmas");
   await expect(page.locator("html")).toHaveAttribute("data-holiday", "christmas");
 
   await page.click(bell);
-  const toggle = page.getByRole("switch", { name: "Christmas theme" });
+  const toggle = page.getByRole("switch", { name: "Festive theme" });
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
-  await expect(banner).toHaveCount(0);
+  await expect(page.locator(banner)).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-holiday", /.*/);
-  // No leftover festive accents anywhere on the page.
   expect(await page.locator(".holiday-only:visible").count()).toBe(0);
 
-  // The choice is remembered on this browser.
   await page.reload();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  await expect(banner).toHaveCount(0);
+  await expect(page.locator(banner)).toHaveCount(0);
   await page.click(bell);
-  await page.getByRole("switch", { name: "Christmas theme" }).click();
-  await expect(banner).toBeVisible();
-
-  // The banner's close button is an opt-out too.
-  await page.getByRole("button", { name: "Turn off the holiday theme" }).click();
-  await expect(banner).toHaveCount(0);
+  await page.getByRole("switch", { name: "Festive theme" }).click();
+  await expect(page.locator(banner)).toBeVisible();
+  await page.getByRole("button", { name: "Turn off the festive theme" }).click();
+  await expect(page.locator(banner)).toHaveCount(0);
 });
 
-test("holiday theme: New Year greeting after Boxing Day, and nothing festive out of season", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-12-30T10:00:00"));
+test("festive schedule: pre-New Year from 26 Dec, fireworks on 1 Jan, default UI and no toggle from 3 Jan", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-26T00:05:00"));
   await login(page, OWNER);
   await page.goto("/dashboard");
-  await expect(page.locator("[data-holiday-banner]")).toContainText("Happy New Year");
-  await expect(page.locator("[data-holiday-banner]")).toContainText("2027");
+  await expect(page.locator(banner)).toContainText("Wish you a Happy New Year");
+  await expect(page.locator("html")).toHaveAttribute("data-holiday", "prenewyear");
 
-  await page.clock.setFixedTime(new Date("2026-07-15T10:00:00"));
+  await page.clock.setFixedTime(new Date("2027-01-01T00:05:00"));
+  await page.reload();
+  await expect(page.locator(banner)).toContainText("Welcome to the New Year 2027");
+  await expect(page.locator("canvas[data-fireworks]")).toBeAttached();
+  // Fireworks play once per day when the platform opens, not on every page.
+  await expect(page.locator("canvas[data-fireworks]")).toHaveCount(0, { timeout: 15_000 });
+  await page.reload();
+  await expect(page.locator(banner)).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(page.locator("canvas[data-fireworks]")).toHaveCount(0);
+
+  await page.clock.setFixedTime(new Date("2027-01-03T00:00:30"));
   await page.reload();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  await expect(page.locator("[data-holiday-banner]")).toHaveCount(0);
+  await expect(page.locator(banner)).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-holiday", /.*/);
   await page.click(bell);
   await expect(page.getByRole("switch")).toHaveCount(0);
+});
+
+test("festive preview: switch between the 10 samples and 3 phases on the real dashboard", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-12T10:00:00"));
+  await login(page, OWNER);
+  await page.goto("/dashboard?festive-preview=1");
+  const bar = page.getByRole("region", { name: "Festive design preview" });
+  await expect(bar).toBeVisible();
+  await expect(page.locator(banner)).toHaveAttribute("data-sample", "1");
+  for (const n of [4, 10]) {
+    await bar.getByRole("button", { name: new RegExp(`^Sample ${n}:`) }).click();
+    await expect(page.locator(banner)).toHaveAttribute("data-sample", String(n));
+  }
+  await bar.getByRole("button", { name: "Pre-New Year" }).click();
+  await expect(page.locator(banner)).toContainText("Wish you a Happy New Year");
+  await bar.getByRole("button", { name: "New Year Fireworks" }).click();
+  await expect(page.locator(banner)).toContainText("Welcome to the New Year");
+  await expect(page.locator("canvas[data-fireworks]")).toBeAttached();
+  // Preview follows navigation within the tab, then exits cleanly.
+  await page.goto("/inventory");
+  await expect(bar).toBeVisible();
+  await bar.getByRole("button", { name: "Exit preview" }).click();
+  await expect(bar).toHaveCount(0);
+  await page.goto("/dashboard");
+  await expect(page.locator(banner)).toContainText("Merry Christmas");
+  await expect(page.locator(banner)).toHaveAttribute("data-sample", "1");
 });

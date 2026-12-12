@@ -15,6 +15,7 @@ export function EmptyState({ title, description, action, icon, className, headin
       <H className="display text-xl text-ink">{title}</H>
       {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
       <p className="holiday-only holiday-christmas mt-2 text-xs font-medium text-gold-700">{holidayEmptyNote("christmas")}</p>
+      <p className="holiday-only holiday-prenewyear mt-2 text-xs font-medium text-gold-700">{holidayEmptyNote("prenewyear")}</p>
       <p className="holiday-only holiday-newyear mt-2 text-xs font-medium text-gold-700">{holidayEmptyNote("newyear")}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>

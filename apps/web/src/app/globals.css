@@ -279,21 +279,72 @@
   }
 }
 
-/* Holiday theme (components/holiday.tsx). Nothing here applies unless <html data-holiday> is set,
-   so switching the theme off leaves no festive trace. Accents sit on card edges only, never over
-   figures, inputs, tables or buttons. */
+/* Festive theme (components/holiday.tsx, components/festive/*). Nothing here applies unless
+   <html data-holiday> is set, so switching the theme off leaves no festive trace. Accents sit on
+   card edges and inside the greeting banner only, never over figures, inputs, tables or buttons. */
 .holiday-only {
   display: none;
 }
-html[data-holiday] .holiday-only:not(.holiday-christmas):not(.holiday-newyear),
+html[data-holiday] .holiday-only:not(.holiday-christmas):not(.holiday-prenewyear):not(.holiday-newyear),
 html[data-holiday="christmas"] .holiday-christmas,
+html[data-holiday="prenewyear"] .holiday-prenewyear,
 html[data-holiday="newyear"] .holiday-newyear {
   display: block;
 }
 html[data-holiday] main .card {
   box-shadow:
     var(--shadow-card),
-    inset 0 2px 0 0 color-mix(in srgb, var(--color-gold-500) 70%, transparent);
+    inset 0 2px 0 0 color-mix(in srgb, var(--festive-accent, var(--color-gold-500)) 75%, transparent);
+}
+@keyframes px-fall {
+  from { transform: translate3d(0, -12px, 0); }
+  to { transform: translate3d(var(--dx, 0px), 130px, 0); }
+}
+@keyframes px-fall-spin {
+  from { transform: translate3d(0, -12px, 0) rotate(0deg); }
+  to { transform: translate3d(var(--dx, 0px), 130px, 0) rotate(540deg); }
+}
+@keyframes px-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+@keyframes px-shimmer {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(380%); }
+}
+@keyframes px-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes px-swing {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes px-wave {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+@keyframes px-banner-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.fx-fall { animation: px-fall 9s linear infinite; will-change: transform; }
+.fx-fall.fx-spin { animation-name: px-fall-spin; }
+.fx-twinkle { animation: px-twinkle 2.6s ease-in-out infinite; }
+.fx-shimmer { animation: px-shimmer 6.5s ease-in-out infinite; }
+.fx-pulse { animation: px-pulse 4s ease-in-out infinite; }
+.fx-swing { animation: px-swing 3.2s ease-in-out infinite; }
+.fx-wave { animation: px-wave 3s ease-in-out infinite; }
+.fx-banner-in { animation: px-banner-in 0.45s ease-out both; }
+@keyframes px-scrim {
+  0% { opacity: 0; }
+  12%, 72% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.fx-scrim { background: radial-gradient(ellipse at 50% 30%, rgba(4, 21, 15, 0.42), rgba(4, 21, 15, 0.22)); opacity: 0; animation: px-scrim 5.4s ease-in-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .fx-fall, .fx-twinkle, .fx-shimmer, .fx-pulse, .fx-swing, .fx-wave, .fx-banner-in { animation: none !important; }
+  .fx-fall { display: none; }
 }
 
 @media print {
