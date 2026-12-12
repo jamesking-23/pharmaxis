@@ -82,6 +82,9 @@ async function readLocal(db: ReturnType<typeof usePosEngine>["db"]) {
 
 const emptyCart = (): Cart => ({ id: crypto.randomUUID(), lines: [], customer: null, note: "", created_at: new Date().toISOString() });
 
+const letterOf = (name: string) => { const c = name.trim().charAt(0).toUpperCase(); return c >= "A" && c <= "Z" ? c : "#"; };
+const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "#"];
+
 export function PosApp({ context }: { context: PosContext }) {
   const { org, branch, user, perms } = context;
   const engine = usePosEngine(org.id, branch.id);
@@ -211,8 +214,10 @@ export function PosApp({ context }: { context: PosContext }) {
       const term = raw.trim().toLowerCase();
       const inStock = (p: LocalProduct) => Number(availableRef.current(p.id) <= 0);
       if (!term) {
-        const all = await db.products.orderBy("name").limit(1000).toArray();
-        return all.sort((a, b) => inStock(a) - inStock(b)).slice(0, 40); // stable: A–Z within each group
+        // Browsing: every product, A–Z with sellable ones first in each letter; the list is paged and
+        // can be narrowed by the A–Z bar.
+        const all = await db.products.orderBy("name").toArray();
+        return all.sort((a, b) => inStock(a) - inStock(b));
       }
       const words = term.split(/\s+/);
       const matches = await db.products.filter((p) => words.every((w) => p.search.includes(w))).limit(60).toArray();
@@ -221,6 +226,19 @@ export function PosApp({ context }: { context: PosContext }) {
     },
     [db],
   );
+  // Browse (no search text): A–Z letter filter and paging.
+  const BROWSE_PAGE = 100;
+  const [letter, setLetter] = useState<string | null>(null);
+  const [browseLimit, setBrowseLimit] = useState(BROWSE_PAGE);
+  const listRef = useRef<HTMLDivElement>(null);
+    const browsing = !query.trim();
+  const browseAll = useMemo(() => (browsing ? results : []), [browsing, results]);
+  const letters = useMemo(() => new Set(browseAll.map((p) => letterOf(p.name))), [browseAll]);
+  // Already A–Z with sellable products first (runSearch); a letter keeps that order.
+  const browseList = useMemo(() => (letter ? browseAll.filter((p) => letterOf(p.name) === letter) : browseAll), [browseAll, letter]);
+  const shown = browsing ? browseList.slice(0, browseLimit) : results;
+  const pickLetter = (l: string | null) => { setLetter(l); setBrowseLimit(BROWSE_PAGE); listRef.current?.scrollTo({ top: 0 }); };
+
   useEffect(() => {
     let alive = true;
     runSearch(query).then((r) => {
@@ -523,12 +541,27 @@ export function PosApp({ context }: { context: PosContext }) {
           ) : !engine.snapshotAt ? (
             <div className="mt-10 text-center text-sm text-muted">Product data has not been downloaded to this terminal yet. Connect to the internet once to start selling.</div>
           ) : (
-            <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-line bg-white shadow-card">
-              {results.length === 0 ? (
-                <p className="p-8 text-center text-sm text-muted">No products match “{query}”.</p>
+            <>
+            {browsing && browseAll.length > 0 && (
+              <nav aria-label="Browse products by first letter" className="mt-3 flex flex-wrap items-center gap-1">
+                <button type="button" onClick={() => pickLetter(null)} aria-pressed={letter === null}
+                  className={cn("h-7 rounded-md px-2 text-xs font-semibold", letter === null ? "bg-forest-900 text-ivory" : "text-ink-2 hover:bg-brand-50")}>All</button>
+                {LETTERS.map((l) => {
+                  const has = letters.has(l);
+                  return (
+                    <button key={l} type="button" disabled={!has} onClick={() => pickLetter(l)} aria-pressed={letter === l} aria-label={l === "#" ? "Names starting with a number or symbol" : `Names starting with ${l}`}
+                      className={cn("h-7 min-w-7 rounded-md px-1 text-xs font-semibold tabular", letter === l ? "bg-forest-900 text-ivory" : has ? "text-ink-2 hover:bg-brand-50" : "cursor-default text-faint/50")}>{l}</button>
+                  );
+                })}
+              </nav>
+            )}
+            <div ref={listRef} className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-line bg-white shadow-card">
+              {shown.length === 0 ? (
+                <p className="p-8 text-center text-sm text-muted">{browsing ? (letter ? `No products start with ${letter}.` : "No products yet.") : <>No products match “{query}”.</>}</p>
               ) : (
+                <>
                 <ul className="divide-y divide-line">
-                  {results.map((p, i) => {
+                  {shown.map((p, i) => {
                     const qty = available(p.id);
                     const restricted = restrictedQty(p.id);
                     const rx = p.prescription_class === "prescription_only" || p.prescription_class === "controlled";
@@ -561,8 +594,16 @@ export function PosApp({ context }: { context: PosContext }) {
                     );
                   })}
                 </ul>
+                {browsing && browseList.length > shown.length && (
+                  <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs text-muted">
+                    <span>Showing {shown.length} of {browseList.length}{letter ? ` starting with ${letter}` : ""}</span>
+                    <Button size="sm" variant="secondary" onClick={() => setBrowseLimit((n) => n + BROWSE_PAGE)}>Show {Math.min(BROWSE_PAGE, browseList.length - shown.length)} more</Button>
+                  </div>
+                )}
+                </>
               )}
             </div>
+            </>
           )}
           <p className="mt-2 hidden text-2xs text-muted md:block">F2 search · F4 customer · F8 hold · F9 pay · Expired, recalled and quarantined batches are never offered.</p>
           {/* Phone: sticky summary that opens the cart */}

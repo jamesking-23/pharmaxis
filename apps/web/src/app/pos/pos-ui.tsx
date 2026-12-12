@@ -1,6 +1,7 @@
 "use client";
 import { fmtDate } from "@/lib/format";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AlertTriangle, Banknote, CheckCircle2, Clock, CreditCard, Landmark, Printer, RefreshCw, Smartphone, Trash2, X } from "lucide-react";
 import { formatMoney, parseDbError, validatePayments } from "@pharmaxis/core";
@@ -132,36 +133,51 @@ export function ReceiptModal({ receipt, onClose }: { receipt: LocalReceipt; onCl
         </div>
       </div>
       {receipt.origin === "offline" && <Notice tone="warning">Saved on this terminal as {r.number}. It will be sent to the server automatically when the connection returns.</Notice>}
-      <div id="print-receipt" className="mx-auto mt-4 w-[300px] rounded border border-dashed border-line-strong bg-white p-4 font-mono text-[11px] leading-[1.45] text-black">
-        <p className="text-center text-[13px] font-bold">{r.orgName}</p>
-        <p className="text-center">{r.branchName}</p>
-        {r.branchAddress && <p className="text-center">{r.branchAddress}</p>}
-        {r.header && <p className="mt-1 whitespace-pre-line text-center">{r.header}</p>}
-        <p className="mt-2 border-t border-dashed border-black pt-1">Receipt: {r.number}</p>
-        <p>{new Date(r.at).toLocaleString("en-GB")}</p>
-        <p>Cashier: {r.cashier}</p>
-        {r.customer && <p>Customer: {r.customer}</p>}
-        <div className="mt-1 border-t border-dashed border-black pt-1">
-          {r.lines.map((l, i) => (
-            <div key={i} className="mb-0.5">
-              <p>{l.name}</p>
-              <p className="flex justify-between"><span>{l.qty} {l.unit} x {money(l.price)}{l.discount ? ` -${money(l.discount)}` : ""}</span><span>{money(l.total)}</span></p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-1 border-t border-dashed border-black pt-1">
-          <p className="flex justify-between"><span>Subtotal</span><span>{money(r.subtotal)}</span></p>
-          {r.discount > 0 && <p className="flex justify-between"><span>Discount</span><span>-{money(r.discount)}</span></p>}
-          {r.tax > 0 && <p className="flex justify-between"><span>Tax incl.</span><span>{money(r.tax)}</span></p>}
-          <p className="flex justify-between text-[13px] font-bold"><span>TOTAL {r.currency}</span><span>{money(r.total)}</span></p>
-          {r.payments.map((p, i) => <p key={i} className="flex justify-between"><span>{p.name}{p.reference ? ` (${p.reference})` : ""}</span><span>{money(p.amount)}</span></p>)}
-          {r.change > 0 && <p className="flex justify-between"><span>Change</span><span>{money(r.change)}</span></p>}
-        </div>
-        {r.offline && <p className="mt-1 text-center">* Recorded offline — pending sync *</p>}
-        {r.footer && <p className="mt-2 whitespace-pre-line border-t border-dashed border-black pt-1 text-center">{r.footer}</p>}
-      </div>
-      <style>{`@media print { body * { visibility: hidden !important; } #print-receipt, #print-receipt * { visibility: visible !important; } #print-receipt { position: fixed; left: 0; top: 0; width: 72mm; border: none; padding: 0; } @page { size: 80mm auto; margin: 4mm; } }`}</style>
+      <ReceiptPaper r={r} money={money} className="mx-auto mt-4 w-[300px] rounded border border-dashed border-line-strong p-4" />
+      {/* The printed copy lives directly under <body>, outside the dialog, so the dialog's scrolling,
+          centring and animation cannot clip or move it. Only it is printed, from the top-left of the page. */}
+      {typeof document !== "undefined" && createPortal(<div id="print-receipt"><ReceiptPaper r={r} money={money} /></div>, document.body)}
+      <style>{`#print-receipt { display: none; }
+@media print {
+  body > *:not(#print-receipt) { display: none !important; }
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  #print-receipt { display: block !important; width: 72mm; margin: 0; padding: 0; }
+  @page { margin: 4mm; }
+}`}</style>
     </Modal>
+  );
+}
+
+function ReceiptPaper({ r, money, className }: { r: LocalReceipt["print"]; money: (n: number) => string; className?: string }) {
+  return (
+    <div className={cn("bg-white font-mono text-[11px] leading-[1.45] text-black", className)}>
+      <p className="text-center text-[13px] font-bold">{r.orgName}</p>
+      <p className="text-center">{r.branchName}</p>
+      {r.branchAddress && <p className="text-center">{r.branchAddress}</p>}
+      {r.header && <p className="mt-1 whitespace-pre-line text-center">{r.header}</p>}
+      <p className="mt-2 border-t border-dashed border-black pt-1">Receipt: {r.number}</p>
+      <p>{new Date(r.at).toLocaleString("en-GB")}</p>
+      <p>Cashier: {r.cashier}</p>
+      {r.customer && <p>Customer: {r.customer}</p>}
+      <div className="mt-1 border-t border-dashed border-black pt-1">
+        {r.lines.map((l, i) => (
+          <div key={i} className="mb-0.5">
+            <p>{l.name}</p>
+            <p className="flex justify-between"><span>{l.qty} {l.unit} x {money(l.price)}{l.discount ? ` -${money(l.discount)}` : ""}</span><span>{money(l.total)}</span></p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 border-t border-dashed border-black pt-1">
+        <p className="flex justify-between"><span>Subtotal</span><span>{money(r.subtotal)}</span></p>
+        {r.discount > 0 && <p className="flex justify-between"><span>Discount</span><span>-{money(r.discount)}</span></p>}
+        {r.tax > 0 && <p className="flex justify-between"><span>Tax incl.</span><span>{money(r.tax)}</span></p>}
+        <p className="flex justify-between text-[13px] font-bold"><span>TOTAL {r.currency}</span><span>{money(r.total)}</span></p>
+        {r.payments.map((p, i) => <p key={i} className="flex justify-between"><span>{p.name}{p.reference ? ` (${p.reference})` : ""}</span><span>{money(p.amount)}</span></p>)}
+        {r.change > 0 && <p className="flex justify-between"><span>Change</span><span>{money(r.change)}</span></p>}
+      </div>
+      {r.offline && <p className="mt-1 text-center">* Recorded offline — pending sync *</p>}
+      {r.footer && <p className="mt-2 whitespace-pre-line border-t border-dashed border-black pt-1 text-center">{r.footer}</p>}
+    </div>
   );
 }
 

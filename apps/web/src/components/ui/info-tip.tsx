@@ -13,6 +13,13 @@ export function InfoTip({ text, label }: { text: string; label?: string }) {
   const [pos, setPos] = useState<{ top: number; left: number; above: boolean } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const id = useId();
+  // Shown as a manual popover so it joins the browser's top layer: otherwise a tip inside a native
+  // <dialog> (also top layer) would render behind the dialog whatever its z-index.
+  const asPopover = useCallback((el: HTMLDivElement | null) => {
+    if (el && typeof el.showPopover === "function" && !el.matches(":popover-open")) {
+      try { el.showPopover(); } catch { /* not supported: falls back to a fixed element */ }
+    }
+  }, []);
 
   const place = useCallback(() => {
     const r = btn.current?.getBoundingClientRect();
@@ -66,10 +73,12 @@ export function InfoTip({ text, label }: { text: string; label?: string }) {
       {open && pos && typeof document !== "undefined"
         ? createPortal(
             <div
+              ref={asPopover}
               id={id}
               role="tooltip"
-              style={{ top: pos.top, left: pos.left, width: Math.min(288, window.innerWidth - 24), transform: pos.above ? "translateY(-100%)" : undefined }}
-              className="pointer-events-none fixed z-[100] rounded-lg bg-forest-950 px-3 py-2.5 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-paper shadow-lg"
+              popover="manual"
+              style={{ inset: "auto", margin: 0, top: pos.top, left: pos.left, width: Math.min(288, window.innerWidth - 24), transform: pos.above ? "translateY(-100%)" : undefined }}
+              className="pointer-events-none fixed z-[100] overflow-visible rounded-lg border-0 bg-forest-950 px-3 py-2.5 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-paper shadow-lg"
             >
               {text}
             </div>,
