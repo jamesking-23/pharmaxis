@@ -11,6 +11,7 @@ import { clearSavedPages } from "@/components/sw-register";
 import { Logo } from "./logo";
 import { Avatar } from "@/components/ui/avatar";
 import { HelpButton } from "@/components/help/help-button";
+import { HolidayToggle } from "@/components/holiday";
 
 export interface Alert {
   label: string;
@@ -212,6 +213,7 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
                     </Link>
                   ))
               )}
+              <HolidayToggle />
             </div>
           )}
         </Dropdown>

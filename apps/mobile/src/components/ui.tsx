@@ -4,6 +4,8 @@ import { colors, radius, spacing } from "@/lib/theme";
 import { tap } from "@/lib/feedback";
 import { noteAppError } from "@/lib/help";
 import { LabelText } from "./info";
+import { holidayEmptyNote } from "@pharmaxis/core";
+import { useHolidayTheme } from "@/lib/holiday";
 
 export function Screen({ children }: { children: ReactNode }) {
   return <View style={s.screen}>{children}</View>;
@@ -62,7 +64,14 @@ export function FloatingError({ text, onClose }: { text: string | null; onClose:
 }
 
 export function Empty({ text }: { text: string }) {
-  return <Text style={[s.muted, { textAlign: "center", padding: 24 }]}>{text}</Text>;
+  const holiday = useHolidayTheme();
+  if (!holiday.enabled || !holiday.season) return <Text style={[s.muted, { textAlign: "center", padding: 24 }]}>{text}</Text>;
+  return (
+    <View style={{ alignItems: "center", padding: 24, gap: 4 }}>
+      <Text style={[s.muted, { textAlign: "center" }]}>{text}</Text>
+      <Text style={{ color: "#8A6A2C", fontSize: 12, fontWeight: "600", textAlign: "center" }}>❄ {holidayEmptyNote(holiday.season)}</Text>
+    </View>
+  );
 }
 
 export function SectionTitle({ children, style }: { children: ReactNode; style?: TextStyle }) {

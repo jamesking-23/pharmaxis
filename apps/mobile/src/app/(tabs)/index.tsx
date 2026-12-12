@@ -10,6 +10,8 @@ import { Icon, type IconName } from "@/components/icons";
 import { useAttention } from "@/lib/attention";
 import { colors, spacing, fmtDateTime } from "@/lib/theme";
 import { tap } from "@/lib/feedback";
+import { HolidayCard } from "@/components/holiday";
+import { useHolidayTheme } from "@/lib/holiday";
 import { LabelText } from "@/components/info";
 
 interface Day { day: string; sales: number; transactions: number }
@@ -65,6 +67,8 @@ export default function Home() {
   ].filter((item) => item.count > 0);
   const money = (value: number) => formatMoney(value, org?.currency_code ?? "UGX");
   const att = useAttention();
+  const festive = useHolidayTheme().enabled;
+  const festiveEdge = festive ? { borderTopWidth: 2, borderTopColor: "#C9A85C" } : null;
   const first = ((session?.user.user_metadata?.full_name as string | undefined) || session?.user.email || "").split(/[\s@]+/)[0] ?? "";
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -96,6 +100,7 @@ export default function Home() {
           <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontWeight: "700", fontSize: 13 }}>{initials}</Text></View>
         </Pressable>
         <Text style={{ color: colors.fg, fontSize: 26, fontWeight: "500", marginTop: 2 }}>{greet}{first ? `, ${first}` : ""}</Text>
+        <HolidayCard firstName={first || undefined} />
         {chips.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8 }}>
           {chips.map((c) => <Pressable key={c.title} accessibilityRole="button" onPress={c.onPress} style={{ height: 36, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 14, borderRadius: 8, borderWidth: 1, borderColor: colors.outline }}>
             <Icon name={c.icon} color={colors.accent} size={18} />
@@ -105,7 +110,7 @@ export default function Home() {
         {data && !data.live ? <Banner text={`Offline · showing cached data from ${fmtDateTime(data.fetchedAt)}`} /> : null}
         {error && !summary ? <Banner text={error} tone="danger" /> : null}
 
-        <View style={{ backgroundColor: colors.accentSoft, borderRadius: 24, padding: 18 }}>
+        <View style={[{ backgroundColor: colors.accentSoft, borderRadius: 24, padding: 18 }, festiveEdge]}>
           <Text style={{ color: colors.onAccentSoft, fontSize: 13, fontWeight: "600" }}>Sales today · {branch?.name ?? "All branches"}</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onAccentSoft, fontSize: 34, fontWeight: "600", letterSpacing: -0.5, marginTop: 4, fontVariant: ["tabular-nums"] }}>{today ? money(Number(today.sales)) : loading ? "…" : "—"}</Text>
           <View style={{ height: 56, flexDirection: "row", alignItems: "flex-end", gap: 6, marginTop: 12 }}>
@@ -118,7 +123,7 @@ export default function Home() {
         </View>
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-          {kpis.map((k) => <View key={k.label} style={{ width: "48.4%", backgroundColor: colors.surface2, borderRadius: 18, padding: 14, gap: 8 }}>
+          {kpis.map((k) => <View key={k.label} style={[{ width: "48.4%", backgroundColor: colors.surface2, borderRadius: 18, padding: 14, gap: 8 }, festiveEdge]}>
             <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" }}><Icon name={k.icon} color={k.tone ?? colors.accent} size={18} /></View>
             <Text style={{ color: k.tone ?? colors.fg, fontSize: 22, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{k.value}</Text>
             <LabelText style={{ color: colors.muted, fontSize: 12.5 }}>{k.label}</LabelText>

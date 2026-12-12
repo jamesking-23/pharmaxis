@@ -40,7 +40,7 @@ export async function cacheClear() {
   const d = await db();
   // Pending POS writes belong to a terminal transaction, not the current UI session.
   // Preserve them across sign-out so a later authorised user can finish synchronisation.
-  await d.runAsync("DELETE FROM cache WHERE key NOT LIKE 'pos-outbox:%' AND key NOT LIKE 'pos-sequence:%' AND key NOT LIKE 'pos-device:%'");
+  await d.runAsync("DELETE FROM cache WHERE key NOT LIKE 'pos-outbox:%' AND key NOT LIKE 'pos-sequence:%' AND key NOT LIKE 'pos-device:%' AND key NOT LIKE 'pref:%'");
 }
 
 export async function cacheDelete(key: string) {

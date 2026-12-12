@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, Notice } from "@/components/ui/states";
 import { StatusBadge, Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { RankedBars, TimeBarChart } from "@/components/charts";
+import { HolidayBanner } from "@/components/holiday";
 
 export const metadata = { title: "Dashboard" };
 
@@ -86,6 +87,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </>
         }
       />
+      <HolidayBanner firstName={ctx.user.fullName?.trim().split(/\s+/)[0]} />
       {sp.denied && (
         <div className="mb-4">
           <Notice tone="warning" title="Access restricted">

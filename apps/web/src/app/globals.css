@@ -279,6 +279,23 @@
   }
 }
 
+/* Holiday theme (components/holiday.tsx). Nothing here applies unless <html data-holiday> is set,
+   so switching the theme off leaves no festive trace. Accents sit on card edges only, never over
+   figures, inputs, tables or buttons. */
+.holiday-only {
+  display: none;
+}
+html[data-holiday] .holiday-only:not(.holiday-christmas):not(.holiday-newyear),
+html[data-holiday="christmas"] .holiday-christmas,
+html[data-holiday="newyear"] .holiday-newyear {
+  display: block;
+}
+html[data-holiday] main .card {
+  box-shadow:
+    var(--shadow-card),
+    inset 0 2px 0 0 color-mix(in srgb, var(--color-gold-500) 70%, transparent);
+}
+
 @media print {
   .no-print {
     display: none !important;

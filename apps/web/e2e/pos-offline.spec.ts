@@ -42,7 +42,7 @@ test("POS: online sale, offline sale, terminal restart while offline, then sync 
   await page.keyboard.press("F9");
   await page.click("button:has-text('Complete sale')");
   await expect(page.getByRole("heading", { name: "Sale saved offline" })).toBeVisible();
-  const receipt = (await page.locator("#print-receipt").innerText()).match(/Receipt: (\S+)/)![1]!;
+  const receipt = (await page.locator("dialog[open]").innerText()).match(/Receipt: (\S+)/)![1]!;
   await page.keyboard.press("Enter");
   await page.reload(); // served by the service worker; state comes from IndexedDB
   await expect(page.locator("text=Offline").first()).toBeVisible();
