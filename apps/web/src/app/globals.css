@@ -296,6 +296,21 @@ html[data-holiday] main .card {
     var(--shadow-card),
     inset 0 2px 0 0 color-mix(in srgb, var(--festive-accent, var(--color-gold-500)) 75%, transparent);
 }
+/* Festive decorations (pictures come from components/festive/styles.tsx, per phase). They sit on
+   edges, corners and empty space only: garland above the page, a hat on the title's first letter,
+   an ornament in a card's bottom-right corner, faint flakes behind the cards. */
+.festive-orn, .festive-snow, .festive-empty, .festive-sky { display: none; }
+html[data-holiday] main { position: relative; padding-top: 3.5rem; }
+html[data-holiday] main::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 44px; background-repeat: repeat-x; background-position: left top; pointer-events: none; }
+html[data-holiday] [data-page-title] { position: relative; }
+html[data-holiday] [data-page-title]::before { content: ""; position: absolute; left: -18px; top: -11px; width: 32px; height: 32px; transform: rotate(-22deg); background: no-repeat center / contain; pointer-events: none; }
+html[data-holiday] [data-festive-eyebrow]::after { color: var(--color-gold-700); }
+html[data-holiday] .festive-orn { display: block; position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; background: no-repeat center / contain; pointer-events: none; }
+html[data-holiday] .stat-card .stat-sub { padding-right: 2.25rem; }
+html[data-holiday="christmas"] .festive-snow { display: block; position: absolute; top: 0; right: 0; width: 46%; height: 11px; background: no-repeat right top / 100% 100%; pointer-events: none; }
+html[data-holiday] .festive-empty { display: block; width: 72px; height: 72px; margin: 0 auto 12px; background: no-repeat center / contain; }
+html[data-holiday] .empty-icon { display: none; }
+html[data-holiday] .festive-sky { display: block; position: fixed; inset: 0; z-index: -1; background-repeat: no-repeat; pointer-events: none; }
 @keyframes px-fall {
   from { transform: translate3d(0, -12px, 0); }
   to { transform: translate3d(var(--dx, 0px), 130px, 0); }
@@ -348,6 +363,8 @@ html[data-holiday] main .card {
 }
 
 @media print {
+  .festive-orn, .festive-snow, .festive-empty, .festive-sky, main::before, [data-page-title]::before { display: none !important; }
+  html[data-holiday] main { padding-top: 0; }
   .no-print {
     display: none !important;
   }

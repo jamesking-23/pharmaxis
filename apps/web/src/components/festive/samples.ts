@@ -101,6 +101,6 @@ export const FESTIVE_SAMPLES: FestiveSample[] = [
  * The design used for each phase outside preview. Change these numbers to the winning
  * samples (1–10) once they are chosen.
  */
-export const FESTIVE_CHOICE: Record<HolidaySeason, number> = { christmas: 1, prenewyear: 1, newyear: 1 };
+export const FESTIVE_CHOICE: Record<HolidaySeason, number> = { christmas: 10, prenewyear: 10, newyear: 3 };
 
 export const sampleById = (id: number) => FESTIVE_SAMPLES.find((s) => s.id === id) ?? FESTIVE_SAMPLES[0]!;

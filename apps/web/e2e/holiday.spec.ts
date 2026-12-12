@@ -10,6 +10,13 @@ test("festive theme: Christmas by default, switched off and back on from the not
   await page.goto("/dashboard");
   await expect(page.locator(banner)).toContainText("Merry Christmas");
   await expect(page.locator("html")).toHaveAttribute("data-holiday", "christmas");
+  // The chosen Christmas design, with ornaments on the KPI cards, a garland and a hat on the title.
+  await expect(page.locator(banner)).toHaveAttribute("data-sample", "10");
+  const ornament = page.locator(".stat-card .festive-orn").first();
+  await expect(ornament).toBeVisible();
+  expect(await ornament.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("data:image/svg+xml");
+  expect(await page.locator("main").evaluate((el) => getComputedStyle(el, "::before").backgroundImage)).toContain("data:image/svg+xml");
+  expect(await page.locator("[data-page-title]").evaluate((el) => getComputedStyle(el, "::before").backgroundImage)).toContain("data:image/svg+xml");
 
   await page.click(bell);
   const toggle = page.getByRole("switch", { name: "Festive theme" });
@@ -19,6 +26,7 @@ test("festive theme: Christmas by default, switched off and back on from the not
   await expect(page.locator(banner)).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-holiday", /.*/);
   expect(await page.locator(".holiday-only:visible").count()).toBe(0);
+  await expect(page.locator(".stat-card .festive-orn").first()).toBeHidden();
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
@@ -63,8 +71,8 @@ test("festive preview: switch between the 10 samples and 3 phases on the real da
   await page.goto("/dashboard?festive-preview=1");
   const bar = page.getByRole("region", { name: "Festive design preview" });
   await expect(bar).toBeVisible();
-  await expect(page.locator(banner)).toHaveAttribute("data-sample", "1");
-  for (const n of [4, 10]) {
+  await expect(page.locator(banner)).toHaveAttribute("data-sample", "10");
+  for (const n of [4, 1]) {
     await bar.getByRole("button", { name: new RegExp(`^Sample ${n}:`) }).click();
     await expect(page.locator(banner)).toHaveAttribute("data-sample", String(n));
   }
@@ -80,5 +88,5 @@ test("festive preview: switch between the 10 samples and 3 phases on the real da
   await expect(bar).toHaveCount(0);
   await page.goto("/dashboard");
   await expect(page.locator(banner)).toContainText("Merry Christmas");
-  await expect(page.locator(banner)).toHaveAttribute("data-sample", "1");
+  await expect(page.locator(banner)).toHaveAttribute("data-sample", "10");
 });

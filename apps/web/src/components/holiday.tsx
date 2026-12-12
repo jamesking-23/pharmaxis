@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Gift, PartyPopper, Snowflake, Sparkles, X, Eye, RotateCcw, ChevronDown } from "lucide-react";
-import { HOLIDAY_PHASES, HOLIDAY_PREF_KEY, holidayGreeting, holidayPhaseLabel, holidaySeason, holidayThemeEnabled, type HolidaySeason } from "@pharmaxis/core";
+import { FESTIVE_SET, HOLIDAY_PHASES, HOLIDAY_PREF_KEY, holidayGreeting, holidayPhaseLabel, holidaySeason, holidayThemeEnabled, type HolidaySeason } from "@pharmaxis/core";
 import { cn } from "@/components/ui/cn";
 import { FESTIVE_CHOICE, FESTIVE_SAMPLES, sampleById, type FestiveSample } from "./festive/samples";
 import { FestiveEffects } from "./festive/effects";
+import { ArtSvg } from "./festive/art";
 import { FireworksLayer, playFireworks } from "./festive/fireworks";
 
 /*
@@ -110,7 +111,7 @@ export function HolidayThemeSync() {
     if (q.get("festive-preview") === "0") return setFestivePreview(null);
     const phase = (HOLIDAY_PHASES as string[]).includes(q.get("phase") ?? "") ? (q.get("phase") as HolidaySeason) : (holidaySeason() ?? "christmas");
     const n = Number(q.get("sample"));
-    setFestivePreview({ phase, sample: FESTIVE_SAMPLES.some((s) => s.id === n) ? n : 1 });
+    setFestivePreview({ phase, sample: FESTIVE_SAMPLES.some((s) => s.id === n) ? n : FESTIVE_CHOICE[phase] });
   }, []);
 
   const on = enabled && !!season;
@@ -197,6 +198,8 @@ export function HolidayBanner({ firstName }: { firstName?: string }) {
   if (!enabled || !season) return null;
   const { title, message } = holidayGreeting(season);
   const Icon = PHASE_ICON[season];
+  // The illustrated scene belongs to the chosen design for each phase (other samples are preview-only).
+  const scene = sample.id === FESTIVE_CHOICE[season];
   return (
     <section
       key={`${sample.id}-${season}`}
@@ -210,7 +213,8 @@ export function HolidayBanner({ firstName }: { firstName?: string }) {
       <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full" style={{ background: sample.iconBg, color: sample.iconColor, boxShadow: `inset 0 0 0 1px ${sample.border}` }}>
         <Icon className="size-4.5" aria-hidden />
       </span>
-      <div className="relative min-w-0 flex-1">
+      {scene && <ArtSvg name={FESTIVE_SET[season].scene} className="pointer-events-none absolute bottom-0 right-10 h-14 w-[6.5rem] sm:right-12 sm:h-16 sm:w-[7.5rem]" />}
+      <div className={cn("relative min-w-0 flex-1", scene && "pr-24 sm:pr-32")}>
         <p className={cn("text-base leading-tight", sample.titleFont === "display" ? "display" : "font-semibold")} style={{ color: sample.titleColor }}>
           {title}
           {firstName ? `, ${firstName}` : ""}

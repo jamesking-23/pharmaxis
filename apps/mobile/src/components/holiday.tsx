@@ -1,9 +1,8 @@
 import { Pressable, Switch, Text, View } from "react-native";
-import { holidayGreeting, holidayPhaseLabel } from "@pharmaxis/core";
+import { FESTIVE_SET, holidayGreeting, holidayPhaseLabel, type HolidaySeason } from "@pharmaxis/core";
+import { ArtView } from "./festive-art";
 import { useHolidayTheme } from "@/lib/holiday";
 import { colors } from "@/lib/theme";
-
-const GOLD = "#E8CF8F";
 
 /** Holiday theme switch for the Notifications (alerts) screen. Shown only during the season. */
 export function HolidayToggle() {
@@ -21,22 +20,28 @@ export function HolidayToggle() {
   );
 }
 
+/* The chosen designs (web components/festive/samples.ts): Confetti Pop for Christmas and pre-New Year, Nordic Frost for New Year. */
+const LOOK: Record<HolidaySeason, { bg: string; border: string; title: string; text: string; iconBg: string; icon: string }> = {
+  christmas: { bg: "#FFF8EF", border: "#F3DCC0", title: "#1F2937", text: "#4B5563", iconBg: "#FFF1E0", icon: "#EA580C" },
+  prenewyear: { bg: "#FFF8EF", border: "#F3DCC0", title: "#1F2937", text: "#4B5563", iconBg: "#FFF1E0", icon: "#EA580C" },
+  newyear: { bg: "#EEF5FB", border: "#BCD6EA", title: "#12324A", text: "#40607A", iconBg: "#FFFFFF", icon: "#2F6F9F" },
+};
+
 /** Compact seasonal greeting card for Home. Renders nothing when the theme is off. */
 export function HolidayCard({ firstName }: { firstName?: string }) {
   const { season, enabled, setEnabled } = useHolidayTheme();
   if (!enabled || !season) return null;
   const { title, message } = holidayGreeting(season);
+  const look = LOOK[season];
   return (
-    <View testID="holiday-card" accessibilityLabel="Seasonal greeting" style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#12402F", borderRadius: 20, borderWidth: 1, borderColor: "rgba(232,207,143,0.6)", paddingVertical: 12, paddingLeft: 14, paddingRight: 6 }}>
-      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(201,168,92,0.22)", alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontSize: 18 }}>{season === "christmas" ? "🎄" : season === "prenewyear" ? "✨" : "🎆"}</Text>
+    <View testID="holiday-card" accessibilityLabel="Seasonal greeting" style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: look.bg, borderRadius: 20, borderWidth: 1, borderColor: look.border, paddingVertical: 12, paddingLeft: 14, paddingRight: 4, overflow: "hidden" }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ color: look.title, fontSize: 16, fontWeight: "700" }}>{title}{firstName ? `, ${firstName}` : ""}</Text>
+        <Text style={{ color: look.text, fontSize: 13 }}>{message}</Text>
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: GOLD, fontSize: 15, fontWeight: "700" }}>{title}{firstName ? `, ${firstName}` : ""}</Text>
-        <Text style={{ color: "rgba(255,255,255,0.82)", fontSize: 13 }}>{message}</Text>
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Turn off the festive theme" hitSlop={8} onPress={() => setEnabled(false)} style={{ padding: 8 }}>
-        <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 16 }}>✕</Text>
+      <ArtView name={FESTIVE_SET[season].scene} width={92} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Turn off the festive theme" hitSlop={8} onPress={() => setEnabled(false)} style={{ padding: 8, alignSelf: "flex-start" }}>
+        <Text style={{ color: look.text, fontSize: 15 }}>✕</Text>
       </Pressable>
     </View>
   );

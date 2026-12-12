@@ -1,3 +1,4 @@
+import { FestiveStyles } from "@/components/festive/styles";
 import { Suspense } from "react";
 import { hasPermissionAnywhere } from "@pharmaxis/core";
 import { HELP_TOURS } from "@pharmaxis/core/help-center";
@@ -23,7 +24,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }));
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="relative isolate flex min-h-dvh">
+      <FestiveStyles />
+      <div className="festive-sky" aria-hidden />
       <Sidebar items={nav} orgName={ctx.org.name} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar

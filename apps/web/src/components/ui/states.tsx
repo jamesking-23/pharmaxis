@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Inbox, Lock, Snowflake } from "lucide-react";
+import { AlertTriangle, Inbox, Lock } from "lucide-react";
 import Link from "next/link";
-import { holidayEmptyNote, parseDbError, PERMISSIONS, type Permission } from "@pharmaxis/core";
+import { festivePick, holidayEmptyNote, parseDbError, PERMISSIONS, type Permission } from "@pharmaxis/core";
 import { cn } from "./cn";
 
 export function EmptyState({ title, description, action, icon, className, heading: H = "h3" }: { title: string; description?: ReactNode; action?: ReactNode; icon?: ReactNode; className?: string; heading?: "h1" | "h3" }) {
   return (
     <div className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
-      <div className="relative mb-4 flex size-12 items-center justify-center rounded-full bg-gold-50 text-gold-700 ring-1 ring-gold-300/70 ring-offset-4 ring-offset-white">
+      {/* Festive picture replaces the icon while the festive theme is on (components/festive/styles.tsx). */}
+      <span className="festive-empty" data-orn={festivePick([0, 1, 2, 3], title)} aria-hidden />
+      <div className="empty-icon relative mb-4 flex size-12 items-center justify-center rounded-full bg-gold-50 text-gold-700 ring-1 ring-gold-300/70 ring-offset-4 ring-offset-white">
         {icon ?? <Inbox className="size-5" aria-hidden />}
-        {/* Festive accents: hidden unless the holiday theme marks <html data-holiday> (globals.css). */}
-        <Snowflake className="holiday-only absolute -right-2 -top-2 size-4 text-gold-600" aria-hidden />
       </div>
       <H className="display text-xl text-ink">{title}</H>
       {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}

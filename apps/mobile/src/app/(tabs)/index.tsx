@@ -11,6 +11,8 @@ import { useAttention } from "@/lib/attention";
 import { colors, spacing, fmtDateTime } from "@/lib/theme";
 import { tap } from "@/lib/feedback";
 import { HolidayCard } from "@/components/holiday";
+import { ArtView, FestiveGarland, FestiveOrnament } from "@/components/festive-art";
+import { FESTIVE_SET } from "@pharmaxis/core";
 import { useHolidayTheme } from "@/lib/holiday";
 import { LabelText } from "@/components/info";
 
@@ -67,7 +69,9 @@ export default function Home() {
   ].filter((item) => item.count > 0);
   const money = (value: number) => formatMoney(value, org?.currency_code ?? "UGX");
   const att = useAttention();
-  const festive = useHolidayTheme().enabled;
+  const holiday = useHolidayTheme();
+  const festive = holiday.enabled;
+  const season = festive ? holiday.season : null;
   const festiveEdge = festive ? { borderTopWidth: 2, borderTopColor: "#C9A85C" } : null;
   const first = ((session?.user.user_metadata?.full_name as string | undefined) || session?.user.email || "").split(/[\s@]+/)[0] ?? "";
   const hour = new Date().getHours();
@@ -99,7 +103,12 @@ export default function Home() {
           <Text style={{ flex: 1, color: colors.muted, fontSize: 16 }}>Search medicines</Text>
           <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontWeight: "700", fontSize: 13 }}>{initials}</Text></View>
         </Pressable>
-        <Text style={{ color: colors.fg, fontSize: 26, fontWeight: "500", marginTop: 2 }}>{greet}{first ? `, ${first}` : ""}</Text>
+        {season ? <FestiveGarland season={season} /> : null}
+        <View style={{ marginTop: 2 }}>
+          {season ? <ArtView name={FESTIVE_SET[season].hat} width={26} style={{ position: "absolute", left: -9, top: -13, transform: [{ rotate: "-22deg" }], zIndex: 1 }} /> : null}
+          <Text style={{ color: colors.fg, fontSize: 26, fontWeight: "500" }}>{greet}{first ? `, ${first}` : ""}</Text>
+          {season ? <Text style={{ color: "#8A6A2C", fontSize: 12.5, fontWeight: "700", letterSpacing: 0.4 }}>{FESTIVE_SET[season].eyebrow}</Text> : null}
+        </View>
         <HolidayCard firstName={first || undefined} />
         {chips.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8 }}>
           {chips.map((c) => <Pressable key={c.title} accessibilityRole="button" onPress={c.onPress} style={{ height: 36, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 14, borderRadius: 8, borderWidth: 1, borderColor: colors.outline }}>
@@ -110,7 +119,8 @@ export default function Home() {
         {data && !data.live ? <Banner text={`Offline · showing cached data from ${fmtDateTime(data.fetchedAt)}`} /> : null}
         {error && !summary ? <Banner text={error} tone="danger" /> : null}
 
-        <View style={[{ backgroundColor: colors.accentSoft, borderRadius: 24, padding: 18 }, festiveEdge]}>
+        <View style={[{ backgroundColor: colors.accentSoft, borderRadius: 24, padding: 18, overflow: "hidden" }, festiveEdge]}>
+          {season === "christmas" ? <ArtView name="snowCap" width={150} height={16} style={{ position: "absolute", top: 0, right: 0 }} /> : null}
           <Text style={{ color: colors.onAccentSoft, fontSize: 13, fontWeight: "600" }}>Sales today · {branch?.name ?? "All branches"}</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onAccentSoft, fontSize: 34, fontWeight: "600", letterSpacing: -0.5, marginTop: 4, fontVariant: ["tabular-nums"] }}>{today ? money(Number(today.sales)) : loading ? "…" : "—"}</Text>
           <View style={{ height: 56, flexDirection: "row", alignItems: "flex-end", gap: 6, marginTop: 12 }}>
@@ -123,7 +133,8 @@ export default function Home() {
         </View>
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-          {kpis.map((k) => <View key={k.label} style={[{ width: "48.4%", backgroundColor: colors.surface2, borderRadius: 18, padding: 14, gap: 8 }, festiveEdge]}>
+          {kpis.map((k, i) => <View key={k.label} style={[{ width: "48.4%", backgroundColor: colors.surface2, borderRadius: 18, padding: 14, gap: 8, overflow: "hidden" }, festiveEdge]}>
+            {season ? <FestiveOrnament season={season} index={i} /> : null}
             <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" }}><Icon name={k.icon} color={k.tone ?? colors.accent} size={18} /></View>
             <Text style={{ color: k.tone ?? colors.fg, fontSize: 22, fontWeight: "600", fontVariant: ["tabular-nums"] }}>{k.value}</Text>
             <LabelText style={{ color: colors.muted, fontSize: 12.5 }}>{k.label}</LabelText>

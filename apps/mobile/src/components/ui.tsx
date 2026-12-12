@@ -4,7 +4,8 @@ import { colors, radius, spacing } from "@/lib/theme";
 import { tap } from "@/lib/feedback";
 import { noteAppError } from "@/lib/help";
 import { LabelText } from "./info";
-import { holidayEmptyNote } from "@pharmaxis/core";
+import { FESTIVE_SET, festivePick, holidayEmptyNote } from "@pharmaxis/core";
+import { ArtView } from "./festive-art";
 import { useHolidayTheme } from "@/lib/holiday";
 
 export function Screen({ children }: { children: ReactNode }) {
@@ -68,8 +69,9 @@ export function Empty({ text }: { text: string }) {
   if (!holiday.enabled || !holiday.season) return <Text style={[s.muted, { textAlign: "center", padding: 24 }]}>{text}</Text>;
   return (
     <View style={{ alignItems: "center", padding: 24, gap: 4 }}>
+      <ArtView name={FESTIVE_SET[holiday.season].empty[festivePick([0, 1, 2, 3], text)]!} width={60} style={{ marginBottom: 6 }} />
       <Text style={[s.muted, { textAlign: "center" }]}>{text}</Text>
-      <Text style={{ color: "#8A6A2C", fontSize: 12, fontWeight: "600", textAlign: "center" }}>❄ {holidayEmptyNote(holiday.season)}</Text>
+      <Text style={{ color: "#8A6A2C", fontSize: 12, fontWeight: "600", textAlign: "center" }}>{holidayEmptyNote(holiday.season)}</Text>
     </View>
   );
 }

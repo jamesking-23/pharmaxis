@@ -73,7 +73,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader
-        eyebrow={greeting(ctx.org.timezone, ctx.user.fullName)}
+        eyebrow={<span data-festive-eyebrow>{greeting(ctx.org.timezone, ctx.user.fullName)}</span>}
         title="Dashboard"
         description={`${scope} · ${ctx.org.name}`}
         actions={
