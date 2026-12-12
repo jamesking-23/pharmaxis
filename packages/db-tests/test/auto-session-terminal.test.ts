@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { addMember, admin, assertJournalBalanced, expectError, pool, rpc, setupPharmacy, type Pharmacy } from "./helpers";
+import { addMember, admin, assertJournalBalanced, expectError, pool, rpc, rpcRows, setupPharmacy, type Pharmacy } from "./helpers";
 
 type Session = { id: string; session_number: string; opening_float: number; auto_opened: boolean; opened_now: boolean };
 type Device = { id: string; code: string; name: string; status: string; branch_id: string };
@@ -52,16 +52,16 @@ describe("Automatic cash sessions", () => {
 
 describe("Automatic terminal registration", () => {
   it("a cashier registers the terminal without device-management permission, and keeps the same one", async () => {
-    const d = await rpc<Device>(cashier, "ensure_pos_device", ph.branchId, "pwa", "Chrome on Windows", "test-agent", null);
+    const d = (await rpcRows<Device>(cashier, "ensure_pos_device", ph.branchId, "pwa", "Chrome on Windows", "test-agent", null))[0]!;
     expect(d.status).toBe("active");
     expect(d.name).toBe("Chrome on Windows");
     expect(d.code).toMatch(/^D\d{2,}$/);
-    const same = await rpc<Device>(cashier, "ensure_pos_device", ph.branchId, "pwa", "Chrome on Windows", "test-agent", d.id);
+    const same = (await rpcRows<Device>(cashier, "ensure_pos_device", ph.branchId, "pwa", "Chrome on Windows", "test-agent", d.id))[0]!;
     expect(same.id).toBe(d.id);
   });
 
   it("a revoked terminal does not register itself again", async () => {
-    const d = await rpc<Device>(cashier, "ensure_pos_device", ph.branchId, "android", null, null, null);
+    const d = (await rpcRows<Device>(cashier, "ensure_pos_device", ph.branchId, "android", null, null, null))[0]!;
     expect(d.name).toMatch(/^Terminal \d+$/);
     await rpc(ph.owner, "revoke_device", d.id);
     await expectError(rpc(cashier, "ensure_pos_device", ph.branchId, "android", null, null, d.id), /device_revoked/);
