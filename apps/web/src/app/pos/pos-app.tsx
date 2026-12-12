@@ -570,7 +570,7 @@ export function PosApp({ context }: { context: PosContext }) {
                       <li key={p.id} className={cn("flex items-center gap-3 border-l-[3px] px-4 py-2.5 transition-colors", i === activeIdx && query ? "border-gold-500 bg-brand-50" : "border-transparent hover:bg-paper")}>
                         <button className="min-w-0 flex-1 text-left" onClick={() => addProduct(p)}>
                           <span className="flex items-center gap-2">
-                            <span className="line-clamp-2 text-sm font-semibold text-ink lg:truncate">{p.name}</span>
+                            <span data-product-name className="line-clamp-2 text-sm font-semibold text-ink lg:truncate">{p.name}</span>
                             {rx && <Badge tone={p.prescription_class === "controlled" ? "danger" : "warning"}>Rx</Badge>}
                           </span>
                           <span className="block truncate text-xs text-muted">{[p.generic_name, p.strength, p.sku].filter(Boolean).join(" · ")}</span>

@@ -95,3 +95,38 @@ test("POS: one scan adds one item even when the scanner sends Enter twice", asyn
   await expect(page.locator("aside").getByText("Oral rehydration salts sachet")).toBeVisible();
   await expect(page.locator("aside input[aria-label='Quantity']").first()).toHaveValue("1");
 });
+
+test("POS: browse every product with the A–Z bar", async ({ page }) => {
+  await login(page, OWNER);
+  await page.goto("/pos");
+  await expect(page.locator(search)).toBeEnabled();
+  const bar = page.getByRole("navigation", { name: "Browse products by first letter" });
+  await expect(bar).toBeVisible();
+  await bar.getByRole("button", { name: "Names starting with P" }).click();
+  const names = page.locator("[data-product-name]");
+  await expect(names.first()).toBeVisible();
+  for (const n of await names.allTextContents()) expect(n.trim().toUpperCase().startsWith("P")).toBe(true);
+  await bar.getByRole("button", { name: "All", exact: true }).click();
+  await expect(bar.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("POS: the printed receipt is the whole receipt, outside the dialog", async ({ page }) => {
+  await login(page, OWNER);
+  await page.goto("/pos");
+  const input = page.locator(search);
+  await expect(input).toBeEnabled();
+  await input.fill("6009880000066");
+  await input.press("Enter");
+  await expect(page.locator("aside").getByText("Oral rehydration salts sachet")).toBeVisible();
+  await page.keyboard.press("F9");
+  await page.click("button:has-text('Complete sale')");
+  await expect(page.getByRole("heading", { name: "Sale completed" })).toBeVisible();
+  // The printable copy is a direct child of <body>, hidden on screen and the only thing shown in print.
+  await expect(page.locator("body > #print-receipt")).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("body > #print-receipt")).toBeVisible();
+  await expect(page.locator("body > #print-receipt")).toContainText("TOTAL");
+  await expect(page.locator("dialog[open]")).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await page.keyboard.press("Enter");
+});
