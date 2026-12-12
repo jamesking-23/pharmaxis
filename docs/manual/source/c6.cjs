@@ -75,10 +75,11 @@ module.exports = () => [
     'Choose a **Role** and a **Branch** (one branch, or all branches).',
     'Enter a 6-digit **PIN** twice and select **Create login**. Give the login and PIN to the person privately.',
   ]),
-  ...P('The person signs in on the **Staff login** tab of the sign-in page (web or Android) with their login and PIN. Five wrong PINs lock the login for 15 minutes; **Reset PIN** on their row sets a new PIN and clears the lock.'),
+  ...P('The person signs in on the **Staff login** tab of the sign-in page (web or Android) with their login and PIN. Five wrong PINs lock the login for 15 minutes; **Reset PIN** in the ⋯ menu on their row sets a new PIN and clears the lock.'),
   ...H3('Inviting by email'),
   ...P('**Invite by email** asks for the person\'s name, email, role and branch. They receive an email to set a password. Pending invitations are listed on the page and can be revoked. Sending invitations needs a working email provider (Section 17.4).'),
   ...H3('Actions on a staff member'),
+  ...P('All of these are in the **⋯** (options) menu at the end of the person\'s row.'),
   ...Tbl(['Action', 'What it does'], [
     ['Roles', 'Add or remove roles and their branch scope.'],
     ['Photo', 'Set a profile photo shown in the staff list, receipts history and approvals.'],

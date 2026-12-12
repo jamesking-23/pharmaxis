@@ -8,7 +8,7 @@ import { DataTable } from "@/components/ui/table";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/states";
-import { CreateLoginButton, InviteButton, MemberActions, ResetPin, RevokeInvite } from "./client";
+import { CreateLoginButton, InviteButton, MemberActions, RevokeInvite } from "./client";
 import { Avatar } from "@/components/ui/avatar";
 import { signAvatars } from "@/lib/avatars";
 
@@ -45,7 +45,7 @@ export default async function StaffPage() {
           { key: "r", header: "Roles", cell: (s) => <span className="flex flex-wrap gap-1">{(s.roles as unknown as Role[]).map((r, i) => <Badge key={i} tone="brand">{r.role_name}{r.branch_name ? ` · ${r.branch_name}` : " · all branches"}</Badge>)}</span> },
           { key: "j", header: "Joined", cell: (s) => fmtDate(s.joined_at, ctx.org.timezone) },
           { key: "s", header: "Status", cell: (s) => <StatusBadge status={s.status} /> },
-          ...(canManage ? [{ key: "a", header: "", cell: (s: { user_id: string; is_owner: boolean; status: string; full_name: string; roles: unknown }) => (s.user_id !== ctx.user.id && s.user_id !== principal && (!s.is_owner || ctx.isOwner) ? <MemberActions userId={s.user_id} name={s.full_name} active={s.status === "active"} current={(s.roles as Role[]).map((r) => ({ role_id: r.role_id, branch_id: r.branch_id }))} roles={(roles ?? []).filter((r) => r.template_code !== "owner" || ctx.isOwner)} branches={allBranches} isOwner={s.is_owner} viewerIsOwner={ctx.isOwner} photoUrl={photo(s.user_id)} pinReset={loginOf.has(s.user_id) ? <ResetPin userId={s.user_id} name={s.full_name} locked={!!loginOf.get(s.user_id)?.locked_until} /> : null} /> : null) }] : []),
+          ...(canManage ? [{ key: "a", header: "", cell: (s: { user_id: string; is_owner: boolean; status: string; full_name: string; roles: unknown }) => (s.user_id !== ctx.user.id && s.user_id !== principal && (!s.is_owner || ctx.isOwner) ? <MemberActions userId={s.user_id} name={s.full_name} active={s.status === "active"} current={(s.roles as Role[]).map((r) => ({ role_id: r.role_id, branch_id: r.branch_id }))} roles={(roles ?? []).filter((r) => r.template_code !== "owner" || ctx.isOwner)} branches={allBranches} isOwner={s.is_owner} viewerIsOwner={ctx.isOwner} photoUrl={photo(s.user_id)} pin={loginOf.has(s.user_id) ? { locked: !!loginOf.get(s.user_id)?.locked_until } : null} /> : null) }] : []),
         ]} />
       </Card>
       {canManage && (invites ?? []).length > 0 && (

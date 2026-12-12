@@ -23,6 +23,8 @@ export function ConfirmAction({
   size = "md",
   icon,
   children,
+  open: openProp,
+  onOpenChange,
 }: {
   label: ReactNode;
   title: string;
@@ -35,8 +37,14 @@ export function ConfirmAction({
   size?: ButtonSize;
   icon?: ReactNode;
   children?: ReactNode;
+  /** Controlled mode (e.g. opened from an actions menu): no trigger button is rendered. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : openState;
+  const setOpen = (v: boolean) => (controlled ? onOpenChange?.(v) : setOpenState(v));
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
   const toast = useToast();
@@ -54,9 +62,11 @@ export function ConfirmAction({
     });
   return (
     <>
-      <Button variant={variant} size={size} icon={icon} onClick={() => setOpen(true)}>
-        {label}
-      </Button>
+      {!controlled && (
+        <Button variant={variant} size={size} icon={icon} onClick={() => setOpen(true)}>
+          {label}
+        </Button>
+      )}
       <Modal
         open={open}
         onClose={() => !pending && setOpen(false)}

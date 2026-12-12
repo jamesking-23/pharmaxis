@@ -1,7 +1,8 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, KeyRound, Mail, Plus, Trash2, UserPlus } from "lucide-react";
+import { ArrowRightLeft, Camera, Check, Copy, Crown, KeyRound, Mail, Plus, ShieldCheck, Trash2, UserCheck, UserMinus, UserPlus, UserX } from "lucide-react";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/action-menu";
 import { STAFF_EMAIL_DOMAIN, loginNameError, normaliseLoginName, pinError, suggestLoginName } from "@pharmaxis/core";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
@@ -54,31 +55,44 @@ export function InviteButton({ roles, branches }: { roles: Opt[]; branches: Opt[
   );
 }
 
-export function MemberActions({ userId, name, active, current, roles, branches, isOwner, viewerIsOwner, photoUrl, pinReset }: { userId: string; name: string; active: boolean; current: Assignment[]; roles: Opt[]; branches: Opt[]; isOwner: boolean; viewerIsOwner: boolean; photoUrl: string | null; pinReset?: React.ReactNode }) {
-  const [photoOpen, setPhotoOpen] = useState(false);
-  const [open, setOpen] = useState(false);
+type MemberDialog = "roles" | "photo" | "pin" | "status" | "coowner" | "transfer" | "remove" | null;
+
+export function MemberActions({ userId, name, active, current, roles, branches, isOwner, viewerIsOwner, photoUrl, pin }: { userId: string; name: string; active: boolean; current: Assignment[]; roles: Opt[]; branches: Opt[]; isOwner: boolean; viewerIsOwner: boolean; photoUrl: string | null; pin?: { locked: boolean } | null }) {
+  const [dialog, setDialog] = useState<MemberDialog>(null);
   const [value, setValue] = useState<Assignment[]>(current);
   const [pending, start] = useTransition();
   const toast = useToast();
   const router = useRouter();
+  const ctl = (d: Exclude<MemberDialog, null>) => ({ open: dialog === d, onOpenChange: (o: boolean) => setDialog(o ? d : null) });
+  const canOwn = viewerIsOwner && active && !isOwner;
+  const items: ActionMenuItem[] = [
+    { label: "Roles", icon: <ShieldCheck />, onSelect: () => { setValue(current); setDialog("roles"); } },
+    { label: "Photo", icon: <Camera />, onSelect: () => setDialog("photo") },
+    ...(pin ? [{ label: pin.locked ? "Unlock / PIN" : "Reset PIN", icon: <KeyRound />, onSelect: () => setDialog("pin") }] : []),
+    ...(canOwn
+      ? ["separator" as const, { label: "Make co-owner", icon: <Crown />, onSelect: () => setDialog("coowner") }, { label: "Transfer ownership", icon: <ArrowRightLeft />, onSelect: () => setDialog("transfer") }]
+      : []),
+    "separator",
+    { label: active ? "Suspend" : "Restore", icon: active ? <UserX /> : <UserCheck />, danger: active, onSelect: () => setDialog("status") },
+    { label: "Remove", icon: <UserMinus />, danger: true, onSelect: () => setDialog("remove") },
+  ];
   return (
-    <span className="ml-auto flex max-w-[16rem] flex-wrap justify-end gap-1">
-      <Button size="sm" variant="ghost" onClick={() => { setValue(current); setOpen(true); }}>Roles</Button>
-      <Button size="sm" variant="ghost" onClick={() => setPhotoOpen(true)}>Photo</Button>
-      {pinReset}
-      <Modal open={photoOpen} onClose={() => setPhotoOpen(false)} title={`Photo for ${name}`} size="sm" footer={<Button variant="secondary" onClick={() => setPhotoOpen(false)}>Done</Button>}>
+    <span className="ml-auto flex justify-end">
+      <ActionMenu label={`Actions for ${name}`} items={items} />
+      <Modal open={dialog === "photo"} onClose={() => setDialog(null)} title={`Photo for ${name}`} size="sm" footer={<Button variant="secondary" onClick={() => setDialog(null)}>Done</Button>}>
         <AvatarUploader userId={userId} name={name} src={photoUrl} />
       </Modal>
-      <ConfirmAction size="sm" variant="ghost" label={active ? "Suspend" : "Restore"} title={active ? `Suspend ${name}?` : `Restore ${name}?`} description={active ? "They immediately lose access to this organisation. Their history is kept." : undefined} confirmVariant={active ? "danger" : "primary"} action={() => setMemberStatus(userId, !active)} />
-      {viewerIsOwner && active && !isOwner && (
+      {pin && <ResetPin userId={userId} name={name} locked={pin.locked} {...ctl("pin")} />}
+      <ConfirmAction {...ctl("status")} label={active ? "Suspend" : "Restore"} title={active ? `Suspend ${name}?` : `Restore ${name}?`} description={active ? "They immediately lose access to this organisation. Their history is kept." : undefined} confirmVariant={active ? "danger" : "primary"} confirmLabel={active ? "Suspend" : "Restore"} action={() => setMemberStatus(userId, !active)} />
+      {canOwn && (
         <>
-          <ConfirmAction size="sm" variant="ghost" label="Make co-owner" title={`Make ${name} a co-owner?`} description="Co-owners have full control of this pharmacy, including billing-level settings, staff and ownership. Recommended so the pharmacy is never locked out if one owner loses access." action={() => makeOwner(userId, true)} />
-          <ConfirmAction size="sm" variant="ghost" label="Transfer ownership" title={`Transfer ownership to ${name}?`} description="They become the owner and you become an administrator. You keep access, but only an owner can make you an owner again." confirmVariant="danger" confirmLabel="Transfer ownership" action={() => makeOwner(userId, false)} />
+          <ConfirmAction {...ctl("coowner")} label="Make co-owner" title={`Make ${name} a co-owner?`} description="Co-owners have full control of this pharmacy, including billing-level settings, staff and ownership. Recommended so the pharmacy is never locked out if one owner loses access." confirmLabel="Make co-owner" action={() => makeOwner(userId, true)} />
+          <ConfirmAction {...ctl("transfer")} label="Transfer ownership" title={`Transfer ownership to ${name}?`} description="They become the owner and you become an administrator. You keep access, but only an owner can make you an owner again." confirmVariant="danger" confirmLabel="Transfer ownership" action={() => makeOwner(userId, false)} />
         </>
       )}
-      <ConfirmAction size="sm" variant="ghost" label="Remove" title={`Remove ${name} from this pharmacy?`} description="They lose access immediately and are removed from the staff list. Their past sales, dispensing and audit records are kept. You can invite them again later." confirmVariant="danger" confirmLabel="Remove member" reason={{ label: "Reason (recorded in the audit trail)" }} action={(reason) => removeMember(userId, reason)} />
-      <Modal open={open} onClose={() => setOpen(false)} title={`Roles for ${name}`} size="md"
-        footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button loading={pending} disabled={value.some((v) => !v.role_id)} onClick={() => start(async () => { const r = await setMemberRoles(userId, value); if (r.ok) { toast.success(r.message!); setOpen(false); router.refresh(); } else toast.error(r.message!); })}>Save roles</Button></>}>
+      <ConfirmAction {...ctl("remove")} label="Remove" title={`Remove ${name} from this pharmacy?`} description="They lose access immediately and are removed from the staff list. Their past sales, dispensing and audit records are kept. You can invite them again later." confirmVariant="danger" confirmLabel="Remove member" reason={{ label: "Reason (recorded in the audit trail)" }} action={(reason) => removeMember(userId, reason)} />
+      <Modal open={dialog === "roles"} onClose={() => setDialog(null)} title={`Roles for ${name}`} size="md"
+        footer={<><Button variant="secondary" onClick={() => setDialog(null)}>Cancel</Button><Button loading={pending} disabled={value.some((v) => !v.role_id)} onClick={() => start(async () => { const r = await setMemberRoles(userId, value); if (r.ok) { toast.success(r.message!); setDialog(null); router.refresh(); } else toast.error(r.message!); })}>Save roles</Button></>}>
         <AssignmentEditor value={value} onChange={setValue} roles={roles} branches={branches} />
       </Modal>
     </span>
@@ -169,8 +183,11 @@ export function CreateLoginButton({ roles, branches }: { roles: Opt[]; branches:
   );
 }
 
-export function ResetPin({ userId, name, locked }: { userId: string; name: string; locked: boolean }) {
-  const [open, setOpen] = useState(false);
+export function ResetPin({ userId, name, locked, open: openProp, onOpenChange }: { userId: string; name: string; locked: boolean; open?: boolean; onOpenChange?: (open: boolean) => void }) {
+  const [openState, setOpenState] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : openState;
+  const setOpen = (v: boolean) => (controlled ? onOpenChange?.(v) : setOpenState(v));
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
   const [pending, start] = useTransition();
@@ -179,7 +196,7 @@ export function ResetPin({ userId, name, locked }: { userId: string; name: strin
   const err = pin.length === 6 ? pinError(pin) : null;
   return (
     <>
-      <Button size="sm" variant="ghost" icon={<KeyRound className="size-3.5" />} onClick={() => setOpen(true)}>{locked ? "Unlock / PIN" : "Reset PIN"}</Button>
+      {!controlled && <Button size="sm" variant="ghost" icon={<KeyRound className="size-3.5" />} onClick={() => setOpen(true)}>{locked ? "Unlock / PIN" : "Reset PIN"}</Button>}
       <Modal open={open} onClose={() => setOpen(false)} title={`New PIN for ${name}`} description="Setting a new PIN also clears a lockout after too many wrong attempts." size="sm"
         footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button loading={pending} disabled={!!pinError(pin) || pin !== pin2} onClick={() => start(async () => { const r = await resetStaffPin(userId, pin); if (r.ok) { toast.success(r.message!); setOpen(false); setPin(""); setPin2(""); router.refresh(); } else toast.error(r.message!); })}>Save PIN</Button></>}>
         <div className="grid gap-3">

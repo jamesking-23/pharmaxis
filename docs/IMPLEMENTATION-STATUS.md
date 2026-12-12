@@ -279,6 +279,8 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 
 - **Clear notifications:** the bell menu (web) and the Alerts screen (Android) have a Clear button. Operational alerts are live stock counts, so clearing remembers the counts seen (web: localStorage, Android: local cache `pref:px.alertsSeen:<org>|<branch>`); the badge then counts only alerts that are new or have grown. Cleared alerts can be shown again (web) and the Android list still lists everything. Rules: `packages/core/src/alerts-seen.ts` (tested). E2E: `alerts-clear.spec.ts`.
 
+- **Staff row actions in one ⋯ menu (web):** Roles, Photo, Reset PIN, Make co-owner, Transfer ownership, Suspend/Restore and Remove moved from a block of buttons into an options menu (`components/ui/action-menu.tsx`, a top-layer popover so the table never clips it; arrow keys and Esc work). Each item opens the same confirmation dialog as before (`ConfirmAction` and `ResetPin` gained a controlled mode). Android staff cards already show only two buttons, so they are unchanged. E2E: `staff-menu.spec.ts`.
+
 ## Holiday theme — 2026-12-12
 - Season rules in `packages/core/src/holiday.ts` (tested): 1 Dec – 6 Jan; Christmas until 26 Dec, New Year after. On by default in season; never shows out of season.
 - **Web:** switch in the Notifications (bell) menu, saved per browser in `localStorage["px.holidayTheme"]` ("on"/"off"), applied instantly (`components/holiday.tsx`). While on: `<html data-holiday>` gives cards a thin gold top edge and empty states a snowflake and a seasonal line (CSS only, `globals.css`), and the dashboard shows a compact greeting card with its own "turn off" button. Off: nothing festive is rendered. E2E: `holiday.spec.ts` (clock pinned).

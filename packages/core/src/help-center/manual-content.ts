@@ -4610,7 +4610,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
      },
      {
       "t": "p",
-      "text": "The person signs in on the **Staff login** tab of the sign-in page (web or Android) with their login and PIN. Five wrong PINs lock the login for 15 minutes; **Reset PIN** on their row sets a new PIN and clears the lock."
+      "text": "The person signs in on the **Staff login** tab of the sign-in page (web or Android) with their login and PIN. Five wrong PINs lock the login for 15 minutes; **Reset PIN** in the ⋯ menu on their row sets a new PIN and clears the lock."
      },
      {
       "t": "h3",
