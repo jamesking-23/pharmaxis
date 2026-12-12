@@ -747,7 +747,7 @@ function CartRow({ line, shortage, totals, currency, perms, maxDiscountPct, onCh
   const netEach = line.quantity ? (line.unit_price * line.quantity - line.discount_amount) / line.quantity : line.unit_price;
   const belowMin = !perms.isOwner && line.min_price != null && netEach < line.list_price && netEach < line.min_price - 0.005;
   return (
-    <li className={cn("animate-fade-up px-4 py-3", shortage && "border-l-4 border-l-danger-600 bg-danger-50/60")} data-short={shortage ? "true" : undefined}>
+    <li className={cn("animate-fade-up px-4 py-3", shortage && "border-l-4 border-l-danger-600 bg-danger-50/60")} data-cart-line data-short={shortage ? "true" : undefined}>
       <div className="flex items-start gap-2">
         <button className="min-w-0 flex-1 text-left" onClick={() => setEdit((e) => !e)}>
           <span className="block truncate text-sm font-semibold">{line.name}</span>

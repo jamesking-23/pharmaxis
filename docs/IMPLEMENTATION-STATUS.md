@@ -277,6 +277,8 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 
 - **POS stock shortages shown before paying:** cart lines that need more units than the terminal's stock picture shows (several lines of one product counted together) are marked in red with "N units short · only M in stock" and a "Sell M instead" shortcut (web), and listed in a summary above the total. If the server still refuses a sale for stock, the message names each short item and the stock picture refreshes. Same on Android Sell (red lines, summary banner, named error). E2E: `pos-offline.spec.ts`.
 
+- **Clear notifications:** the bell menu (web) and the Alerts screen (Android) have a Clear button. Operational alerts are live stock counts, so clearing remembers the counts seen (web: localStorage, Android: local cache `pref:px.alertsSeen:<org>|<branch>`); the badge then counts only alerts that are new or have grown. Cleared alerts can be shown again (web) and the Android list still lists everything. Rules: `packages/core/src/alerts-seen.ts` (tested). E2E: `alerts-clear.spec.ts`.
+
 ## Holiday theme — 2026-12-12
 - Season rules in `packages/core/src/holiday.ts` (tested): 1 Dec – 6 Jan; Christmas until 26 Dec, New Year after. On by default in season; never shows out of season.
 - **Web:** switch in the Notifications (bell) menu, saved per browser in `localStorage["px.holidayTheme"]` ("on"/"off"), applied instantly (`components/holiday.tsx`). While on: `<html data-holiday>` gives cards a thin gold top edge and empty states a snowflake and a seasonal line (CSS only, `globals.css`), and the dashboard shows a compact greeting card with its own "turn off" button. Off: nothing festive is rendered. E2E: `holiday.spec.ts` (clock pinned).

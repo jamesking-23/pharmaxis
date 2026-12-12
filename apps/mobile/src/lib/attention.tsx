@@ -4,14 +4,15 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatMoney } from "@pharmaxis/core";
 import { colors } from "./theme";
-import { businessDate } from "@pharmaxis/core";
+import { alertsSeenKey, businessDate, clearAlerts as seenFrom, unclearedAlerts, type SeenAlerts } from "@pharmaxis/core";
+import { cacheGet, cachePut } from "./cache";
 import { supabase } from "./supabase";
 import { useSession } from "./session";
 
 /** Counts behind the bell badge, the Others tiles and the navigation dot. */
-export interface Attention { alerts: number; expiry: number; lowStock: number; purchaseOrders: number; adjustments: number; approvals: number; refresh: () => void }
+export interface Attention { alerts: number; /** Some alerts exist but all were cleared from the bell. */ alertsCleared: boolean; clearAlerts: () => void; expiry: number; lowStock: number; purchaseOrders: number; adjustments: number; approvals: number; refresh: () => void }
 
-const Ctx = createContext<Attention>({ alerts: 0, expiry: 0, lowStock: 0, purchaseOrders: 0, adjustments: 0, approvals: 0, refresh: () => undefined });
+const Ctx = createContext<Attention>({ alerts: 0, alertsCleared: false, clearAlerts: () => undefined, expiry: 0, lowStock: 0, purchaseOrders: 0, adjustments: 0, approvals: 0, refresh: () => undefined });
 
 export function AttentionProvider({ children }: { children: ReactNode }) {
   const { org, branch, branches, can, canAnywhere, session } = useSession();
@@ -65,12 +66,32 @@ export function AttentionProvider({ children }: { children: ReactNode }) {
     return () => { void supabase.removeChannel(ch); };
   }, [org, branch, branches, watchSales, session?.user.id, load]);
 
+  // "Clear notifications": counts seen on this device per pharmacy and branch (kept on sign-out).
+  const seenKey = org ? `pref:${alertsSeenKey(org.id, branch?.id ?? null)}` : null;
+  const [seen, setSeen] = useState<{ key: string; value: SeenAlerts } | null>(null);
+  useEffect(() => {
+    if (!seenKey) return;
+    let live = true;
+    void cacheGet<SeenAlerts>(seenKey).then((row) => { if (live) setSeen({ key: seenKey, value: row?.value ?? {} }); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [seenKey]);
+  const keyed = useMemo(() => [{ key: "expiry", count: c.expiry }, { key: "lowStock", count: c.lowStock }], [c.expiry, c.lowStock]);
+  const fresh = unclearedAlerts(keyed, seen?.key === seenKey ? seen.value : null);
+  const freshTotal = fresh.reduce((n, a) => n + a.count, 0);
+  const clearAll = useCallback(() => {
+    if (!seenKey) return;
+    const value = seenFrom(keyed);
+    setSeen({ key: seenKey, value });
+    void cachePut(seenKey, value).catch(() => undefined);
+  }, [seenKey, keyed]);
   const value = useMemo<Attention>(() => ({
     ...c,
-    alerts: c.expiry + c.lowStock,
+    alerts: freshTotal,
+    alertsCleared: freshTotal === 0 && c.expiry + c.lowStock > 0,
+    clearAlerts: clearAll,
     approvals: c.purchaseOrders + c.adjustments,
     refresh: () => void load().catch(() => undefined),
-  }), [c, load]);
+  }), [c, load, freshTotal, clearAll]);
   return <Ctx.Provider value={value}>{children}<SaleToast note={saleNote} onDone={clearNote} /></Ctx.Provider>;
 }
 

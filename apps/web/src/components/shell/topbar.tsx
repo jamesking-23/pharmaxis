@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { alertsSeenKey, clearAlerts, parseSeenAlerts, unclearedAlerts } from "@pharmaxis/core";
 import { useRouter } from "next/navigation";
-import { Bell, Building2, Check, ChevronDown, LifeBuoy, LogOut, Menu, Plus, Search, Settings2, Store, User, Wifi, WifiOff } from "lucide-react";
+import { Bell, Building2, Check, CheckCheck, ChevronDown, LifeBuoy, LogOut, Menu, Plus, Search, Settings2, Store, User, Wifi, WifiOff } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { getOperationalAlerts, selectBranch, selectOrganisation, signOut } from "@/app/(app)/shell-actions";
@@ -35,6 +36,38 @@ function useClickOutside(ref: React.RefObject<HTMLElement | null>, onOutside: ()
     document.addEventListener("mousedown", h);
     return () => document.removeEventListener("mousedown", h);
   }, [ref, onOutside]);
+}
+
+// "Clear notifications": remembers the counts seen on this browser, per pharmacy and branch.
+const SEEN_EVENT = "px-alerts-seen";
+function useSeenAlerts(key: string) {
+  const raw = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("storage", cb);
+      window.addEventListener(SEEN_EVENT, cb);
+      return () => {
+        window.removeEventListener("storage", cb);
+        window.removeEventListener(SEEN_EVENT, cb);
+      };
+    },
+    () => {
+      try {
+        return localStorage.getItem(key) ?? "";
+      } catch {
+        return "";
+      }
+    },
+    () => "",
+  );
+  const save = (value: Record<string, number>) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* storage blocked: nothing to remember */
+    }
+    window.dispatchEvent(new Event(SEEN_EVENT));
+  };
+  return [parseSeenAlerts(raw), save] as const;
 }
 
 function Dropdown({ trigger, children, align = "right", tour }: { trigger: (open: boolean) => React.ReactNode; children: (close: () => void) => React.ReactNode; align?: "left" | "right"; tour?: string }) {
@@ -86,7 +119,13 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
     };
   }, []);
   const branch = branches.find((b) => b.id === branchId);
-  const totalAlerts = alerts.reduce((s, a) => s + a.count, 0);
+  const [seen, saveSeen] = useSeenAlerts(alertsSeenKey(orgId, branchId));
+  const [showCleared, setShowCleared] = useState(false);
+  const keyed = alerts.map((a) => ({ ...a, key: a.label }));
+  const active = keyed.filter((a) => a.count > 0);
+  const fresh = unclearedAlerts(keyed, seen);
+  const totalAlerts = fresh.reduce((s, a) => s + a.count, 0);
+  const listed = showCleared ? active : fresh;
 
   return (
     <header className="no-print sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-paper/90 px-4 backdrop-blur-md sm:px-6">
@@ -190,7 +229,14 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
         >
           {(close) => (
             <div className="w-72 max-w-full">
-              <p className="eyebrow border-b border-line px-3 py-2.5">Operational alerts</p>
+              <div className="flex items-center justify-between border-b border-line py-1.5 pl-3 pr-1.5">
+                <p className="eyebrow">Operational alerts</p>
+                {alertsStatus === "ready" && fresh.length > 0 && (
+                  <button type="button" onClick={() => { saveSeen(clearAlerts(keyed)); setShowCleared(false); }} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-cloud" aria-label="Clear notifications" title="Clear notifications — they come back if the count grows">
+                    <CheckCheck className="size-3.5" aria-hidden /> Clear
+                  </button>
+                )}
+              </div>
               {alertsStatus === "loading" ? (
                 <p role="status" className="px-3 py-6 text-center text-sm text-muted">Loading operational alerts…</p>
               ) : alertsStatus === "error" ? (
@@ -198,13 +244,17 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
                   <p>Operational alerts could not be loaded.</p>
                   <button type="button" className="mt-2 font-semibold text-brand-700 hover:underline" onClick={() => setAlertsReload((n) => n + 1)}>Try again</button>
                 </div>
-              ) : alerts.filter((a) => a.count > 0).length === 0 ? (
+              ) : active.length === 0 ? (
                 <p className="px-3 py-6 text-center text-sm text-muted">No alerts. Everything is in order.</p>
+              ) : listed.length === 0 ? (
+                <div className="px-3 py-5 text-center text-sm text-muted">
+                  <p>All caught up. Cleared alerts come back here if they grow.</p>
+                  <button type="button" className="mt-2 font-semibold text-brand-700 hover:underline" onClick={() => setShowCleared(true)}>Show cleared alerts ({active.length})</button>
+                </div>
               ) : (
-                alerts
-                  .filter((a) => a.count > 0)
+                listed
                   .map((a) => (
-                    <Link key={a.label} href={a.href} onClick={close} className="flex items-center justify-between px-3 py-2.5 text-sm hover:bg-cloud">
+                    <Link key={a.label} href={a.href} onClick={close} className={cn("flex items-center justify-between px-3 py-2.5 text-sm hover:bg-cloud", !fresh.includes(a) && "text-muted")}>
                       <span className="flex items-center gap-2">
                         <span className={cn("size-2 rounded-full", a.tone === "danger" ? "bg-danger-600" : a.tone === "warning" ? "bg-warning-600" : "bg-info-600")} />
                         {a.label}
