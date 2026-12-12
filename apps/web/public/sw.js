@@ -8,14 +8,17 @@
  *   this worker answers from the saved pages.
  * - Next.js static assets (/_next/static, content-hashed), fonts and images: cache first.
  * - API, auth and all non-GET requests: never cached.
+ * - Warm-up: the signed-in app posts { type: "warm-pages", urls } with the pages in the person's menu;
+ *   each is fetched (one at a time, with the person's cookies) and saved with the scripts and
+ *   styles it references, so menu pages open offline even if they were never visited here.
  * - Saved pages are per user and per pharmacy: they are deleted on sign-out (a navigation that
  *   lands on /login) and when the page posts { type: "clear-pages" } (pharmacy switch).
  */
-const VERSION = "pharmaxis-sw-v2";
+const VERSION = "pharmaxis-sw-v3";
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const PAGES = `${VERSION}-pages`;
-const PAGE_LIMIT = 60;
+const PAGE_LIMIT = 150;
 const PRECACHE = ["/offline", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 // Public or one-off pages that must never be served from a saved copy.
 const NEVER_SAVE = ["/login", "/signup", "/forgot-password", "/reset-password", "/offline", "/auth", "/onboarding", "/legal"];
@@ -40,7 +43,46 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "clear-pages") event.waitUntil(caches.delete(PAGES));
+  if (event.data && event.data.type === "warm-pages" && Array.isArray(event.data.urls)) event.waitUntil(warmPages(event.data.urls));
 });
+
+let warming = false;
+async function warmPages(urls) {
+  if (warming) return;
+  warming = true;
+  try {
+    const assets = await caches.open(ASSETS);
+    for (const raw of urls.slice(0, 80)) {
+      const url = new URL(raw, self.location.origin);
+      if (url.origin !== self.location.origin || !isSavable(url.pathname)) continue;
+      let res;
+      try {
+        res = await Promise.race([fetch(url.href, { credentials: "same-origin", cache: "no-store" }), timeout(15000)]);
+      } catch {
+        break; // offline or very slow: stop, try again next time
+      }
+      const landed = new URL(res.url || url.href);
+      if (landed.pathname === "/login") { await caches.delete(PAGES); break; } // signed out meanwhile
+      if (!res.ok || res.redirected || !(res.headers.get("Content-Type") || "").includes("text/html")) continue;
+      const html = await res.clone().text();
+      await savePage(url.href, res);
+      // Scripts, styles and fonts the page needs (content-hashed, so safe to keep).
+      const refs = [...new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) ?? [])];
+      for (const ref of refs) {
+        const req = new Request(new URL(ref, self.location.origin).href);
+        if (await assets.match(req)) continue;
+        try {
+          const a = await fetch(req);
+          if (a.ok) await assets.put(req, a);
+        } catch {
+          /* skip this asset */
+        }
+      }
+    }
+  } finally {
+    warming = false;
+  }
+}
 
 function timeout(ms) {
   return new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms));

@@ -66,6 +66,30 @@ function subscribeDrawer(cb: () => void) {
   drawerListeners.add(cb);
   return () => void drawerListeners.delete(cb);
 }
+/**
+ * Once signed in and online, asks the service worker to save every page in this person's menu
+ * (and the scripts each needs) so they open offline even if never visited on this device.
+ * Repeated at most every 30 minutes per tab session; the worker fetches them one at a time in the background.
+ */
+function useWarmOfflinePages(items: VisibleNavItem[]) {
+  useEffect(() => {
+    if (!("serviceWorker" in navigator) || !navigator.onLine) return;
+    const urls = [...new Set([...items.flatMap((i) => [i.href, ...(i.children ?? []).map((c) => c.href)]), "/help", "/account"])].filter((u) => u.startsWith("/"));
+    const key = `px.warm:${urls.join(",")}`;
+    try {
+      const last = Number(sessionStorage.getItem(key) ?? 0);
+      if (Date.now() - last < 30 * 60_000) return;
+    } catch {}
+    const t = window.setTimeout(() => {
+      void navigator.serviceWorker.ready.then((reg) => {
+        (navigator.serviceWorker.controller ?? reg.active)?.postMessage({ type: "warm-pages", urls });
+        try { sessionStorage.setItem(key, String(Date.now())); } catch {}
+      });
+    }, 4000); // after the current page has finished loading
+    return () => window.clearTimeout(t);
+  }, [items]);
+}
+
 export function useNavDrawerOpen() {
   return useSyncExternalStore(subscribeDrawer, () => drawerOpen, () => false);
 }
@@ -142,6 +166,7 @@ function SidebarContent({ items, orgName, collapsed, onNavigate, footer, headerA
 }
 
 export function Sidebar({ items, orgName }: { items: VisibleNavItem[]; orgName: string }) {
+  useWarmOfflinePages(items);
   // Per-viewer preference stored in localStorage, read through an external-store subscription.
   const collapsed = useSyncExternalStore(subscribeSidebar, readSidebar, () => false);
   const toggle = () => {
