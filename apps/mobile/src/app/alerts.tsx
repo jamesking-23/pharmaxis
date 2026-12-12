@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, RefreshControl, SectionList, Text, View } from "react-native";
-import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
+import { alertsKey, loadAlerts } from "@/lib/loaders";
 import { Banner, Button, Empty, s } from "@/components/ui";
 import { colors, fmtDateTime } from "@/lib/theme";
 
@@ -22,19 +22,7 @@ export default function Alerts() {
     if (!scope.length) { setError("Your role does not have inventory access in this branch."); setSections([]); return; }
     setLoading(true); setError(null);
     try {
-      const res = await fetchCached(`alerts:${org.id}:${branch?.id ?? "all"}`, async () => {
-        const b = (branch?.id ?? null) as string;
-        const [exp, low] = await Promise.all([
-          supabase.rpc("report_expiry", { p_org: org.id, p_branch: b, p_days: 30 }),
-          supabase.rpc("report_low_stock", { p_org: org.id, p_branch: b }),
-        ]);
-        if (exp.error) throw exp.error;
-        if (low.error) throw low.error;
-        return [
-          { title: "Expired and expiring within 30 days", data: (exp.data ?? []).map((r) => ({ key: r.batch_id, title: `${r.product_name} · ${r.batch_number}`, detail: `${r.days_to_expiry <= 0 ? "Expired" : `${r.days_to_expiry} days left`} · ${r.qty_on_hand} on hand · ${r.branch_name}`, tone: r.days_to_expiry <= 0 ? ("danger" as const) : ("warning" as const) })) },
-          { title: "Low stock", data: (low.data ?? []).map((r) => ({ key: `${r.product_id}-${r.branch_id}`, title: r.product_name, detail: `${r.qty_sellable} left (reorder at ${r.reorder_level}) · ${r.branch_name}`, tone: "warning" as const })) },
-        ];
-      });
+      const res = await fetchCached(alertsKey(org.id, branch?.id ?? null), () => loadAlerts(org.id, branch?.id ?? null));
       setSections(res.value); setMeta(res);
       if (!res.live) setError("Live alerts are unavailable. Showing the last cached report.");
     } catch {

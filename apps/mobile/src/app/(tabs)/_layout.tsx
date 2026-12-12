@@ -7,6 +7,7 @@ import { useSession } from "@/lib/session";
 import { AttentionProvider, useAttention } from "@/lib/attention";
 import { colors, radius } from "@/lib/theme";
 import { useOnline } from "@/lib/network";
+import { alertsKey, cashKey, loadAlerts, loadCashSessions, loadStocktakes, stocktakesKey, warm } from "@/lib/loaders";
 import { HelpHeaderButton } from "@/components/help";
 import { Icon, type IconName } from "@/components/icons";
 import { tap } from "@/lib/feedback";
@@ -139,7 +140,31 @@ function Header({ routeName }: { routeName: string }) {
   );
 }
 
+/** Loads the data behind other screens in the background so they work offline even if never opened. */
+function useWarmOfflineData() {
+  const { org, branch, branches, can, session } = useSession();
+  const online = useOnline();
+  const all = branches.map((b) => b.id);
+  const scopeKey = (branch ? [branch.id] : all).join(",");
+  useEffect(() => {
+    if (!online || !org || !session) return;
+    const t = setTimeout(() => {
+      const scope = scopeKey ? scopeKey.split(",") : [];
+      const inv = scope.filter((id) => can("inventory.view", id));
+      const b = branch?.id ?? null;
+      void (async () => {
+        if (inv.length) await warm(alertsKey(org.id, b), () => loadAlerts(org.id, b));
+        if (inv.length) await warm(stocktakesKey(org.id, b), () => loadStocktakes(org.id, inv));
+        if (scope.length) await warm(cashKey(org.id, b), () => loadCashSessions(org.id, scope));
+      })();
+    }, 5000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online, org?.id, branch?.id, scopeKey, session?.user.id]);
+}
+
 export default function TabsLayout() {
+  useWarmOfflineData();
   const { ready, session } = useSession();
   if (!ready) return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg }}><ActivityIndicator color={colors.accent} /></View>;
   if (!session) return <Redirect href="/login" />;
@@ -148,7 +173,7 @@ export default function TabsLayout() {
       <Tabs
         backBehavior="history"
         tabBar={(props) => <PillTabBar {...(props as unknown as TabBarProps)} />}
-        screenOptions={({ route }) => ({ header: () => <Header routeName={route.name} />, tabBarHideOnKeyboard: true, sceneStyle: { backgroundColor: colors.bg } })}>
+        screenOptions={({ route }) => ({ lazy: false, header: () => <Header routeName={route.name} />, tabBarHideOnKeyboard: true, sceneStyle: { backgroundColor: colors.bg } })}>
         <Tabs.Screen name="index" options={{ title: "Home" }} />
         <Tabs.Screen name="pos" options={{ title: "Sell" }} />
         <Tabs.Screen name="inventory" options={{ title: "Inventory" }} />

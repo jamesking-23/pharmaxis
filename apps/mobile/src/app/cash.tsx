@@ -3,14 +3,14 @@ import { useStable } from "@/lib/use-stable";
 import { FlatList, RefreshControl, Text, View } from "react-native";
 import { router } from "expo-router";
 import { formatMoney } from "@pharmaxis/core";
-import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
+import { cashKey, loadCashSessions, type CashRow } from "@/lib/loaders";
 import { Banner, Button, Card, Empty, Pill, s } from "@/components/ui";
 import { colors, fmtDateTime } from "@/lib/theme";
 import { LabelText } from "@/components/info";
 
-type Row = { id: string; opened_by: string; session_number: string; status: string; opened_at: string; closed_at: string | null; opening_float: number; expected_cash: number | null; counted_cash: number | null; variance: number | null; opener: { full_name: string } | null };
+type Row = CashRow;
 
 /** Cash sessions (tills). Opening and closing the till happens on the Sell screen. */
 export default function CashTill() {
@@ -25,11 +25,7 @@ export default function CashTill() {
     if (!org || !scope.length) return;
     setLoading(true);
     try {
-      const r = await fetchCached(`cash:${org.id}:${branch?.id ?? "all"}`, async () => {
-        const { data, error: e } = await supabase.from("cash_sessions").select("id, opened_by, session_number, status, opened_at, closed_at, opening_float, expected_cash, counted_cash, variance, opener:opened_by(full_name)").eq("org_id", org.id).in("branch_id", scope).order("opened_at", { ascending: false }).limit(40);
-        if (e) throw e;
-        return (data ?? []) as unknown as Row[];
-      });
+      const r = await fetchCached(cashKey(org.id, branch?.id ?? null), () => loadCashSessions(org.id, scope));
       setRows(r.value); setMeta(r); setError(null);
     } catch {
       setError("Could not load cash sessions. Check your connection.");

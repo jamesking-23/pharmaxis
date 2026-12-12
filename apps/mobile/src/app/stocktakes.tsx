@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useStable } from "@/lib/use-stable";
 import { FlatList, RefreshControl, Text, View } from "react-native";
-import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
+import { stocktakesKey, loadStocktakes, type StocktakeRow } from "@/lib/loaders";
 import { Banner, Card, Empty, Pill, s } from "@/components/ui";
 import { colors, fmtDate, fmtDateTime } from "@/lib/theme";
 import { LabelText } from "@/components/info";
 
-type Row = { id: string; stocktake_number: string; title: string; status: string; started_at: string; branches: { name: string } | null };
+type Row = StocktakeRow;
 const TONE: Record<string, "success" | "warning" | "danger" | "neutral"> = { counting: "warning", submitted: "warning", approved: "success", posted: "success", cancelled: "neutral" };
 
 /** Stocktakes for the selected branch. Counts are entered and posted on the web app. */
@@ -23,11 +23,7 @@ export default function Stocktakes() {
     if (!org || !scope.length) return;
     setLoading(true);
     try {
-      const r = await fetchCached(`stocktakes:${org.id}:${branch?.id ?? "all"}`, async () => {
-        const { data, error: e } = await supabase.from("stocktakes").select("id, stocktake_number, title, status, started_at, branches(name)").eq("org_id", org.id).in("branch_id", scope).order("started_at", { ascending: false }).limit(50);
-        if (e) throw e;
-        return (data ?? []) as unknown as Row[];
-      });
+      const r = await fetchCached(stocktakesKey(org.id, branch?.id ?? null), () => loadStocktakes(org.id, scope));
       setRows(r.value); setMeta(r); setError(null);
     } catch {
       setError("Could not load stocktakes. Check your connection.");

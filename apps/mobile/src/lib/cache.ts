@@ -29,6 +29,13 @@ export async function cacheGet<T>(key: string): Promise<{ value: T; fetchedAt: s
   return row ? { value: JSON.parse(row.value) as T, fetchedAt: row.fetched_at } : null;
 }
 
+/** True when the entry exists and was fetched within maxAgeMs. */
+export async function isFresh(key: string, maxAgeMs: number) {
+  const d = await db();
+  const row = await d.getFirstAsync<{ fetched_at: string }>("SELECT fetched_at FROM cache WHERE key = ?", key);
+  return !!row && Date.now() - new Date(row.fetched_at).getTime() < maxAgeMs;
+}
+
 export async function cacheClear() {
   const d = await db();
   // Pending POS writes belong to a terminal transaction, not the current UI session.
