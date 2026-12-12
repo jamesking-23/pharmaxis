@@ -13,14 +13,9 @@ test("POS: online sale, offline sale, terminal restart while offline, then sync 
   await page.reload();
   await expect(page.locator("text=Paracetamol 500mg tablets").first()).toBeVisible();
 
-  // Register this terminal for offline selling if needed.
+  // The terminal registers itself for offline selling on its first sync; nobody has to do it by hand.
   await page.click("button[title='Synchronisation status']");
-  const register = page.locator("button:has-text('Register')");
-  if (await register.isVisible()) {
-    await page.fill("input[aria-label='Terminal name']", `E2E Till ${Date.now() % 1000}`);
-    await register.click();
-    await expect(page.locator("text=offline allocation")).toBeVisible();
-  }
+  await expect(page.locator("text=offline allocation")).toBeVisible({ timeout: 15_000 });
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator(search)).toBeEnabled();

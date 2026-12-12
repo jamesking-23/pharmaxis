@@ -350,11 +350,11 @@ export function SyncDrawer({ engine, perms, branch, onClose }: { engine: ReturnT
             <p className="mt-1 text-muted">{engine.device.name} · code {engine.device.code} · offline allocation {engine.device.offline_allocation_pct}%</p>
           ) : perms.manageDevices ? (
             <div className="mt-2 space-y-2">
-              <p className="text-muted">Register this terminal so it can keep selling during internet outages.</p>
+              <p className="text-muted">Terminals register themselves automatically when they sync. If this one was revoked, you can register it again here.</p>
               <div className="flex gap-2"><Input value={name} onChange={(e) => setName(e.target.value)} aria-label="Terminal name" /><Button onClick={register} loading={registering} disabled={!engine.online}>Register</Button></div>
             </div>
           ) : (
-            <p className="mt-1 text-warning-700">Not registered. Offline selling is disabled until a manager registers this terminal.</p>
+            <p className="mt-1 text-warning-700">{engine.online ? "Not registered yet. This terminal registers itself automatically on its next sync, unless a manager has revoked it." : "Not registered yet. It registers itself automatically once it is back online."}</p>
           )}
         </div>
 
@@ -395,10 +395,12 @@ function Stat({ label, value, tone, sub }: { label: string; value: string; tone?
 }
 
 // ============================================================ cash session
+export interface PosSession { id: string; session_number: string; opening_float: number; auto_opened: boolean }
+
 export function SessionControls({ online, session, canManage, branchId, deviceId, currency, onChange }: {
-  online: boolean; session: { id: string; session_number: string } | null; canManage: boolean; branchId: string; deviceId: string | null; currency: string; onChange: () => void;
+  online: boolean; session: PosSession | null; canManage: boolean; branchId: string; deviceId: string | null; currency: string; onChange: (closed?: boolean) => void;
 }) {
-  const [mode, setMode] = useState<null | "open" | "close">(null);
+  const [mode, setMode] = useState<null | "open" | "close" | "float">(null);
   const [amount, setAmount] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -410,21 +412,23 @@ export function SessionControls({ online, session, canManage, branchId, deviceId
     const sb = getBrowserSupabase();
     const { data, error } = mode === "open"
       ? await sb.rpc("open_cash_session", { p_branch: branchId, p_opening_float: Number(amount || 0), p_device: deviceId as string })
-      : await sb.rpc("close_cash_session", { p_session: session!.id, p_counted_cash: Number(amount || 0), p_notes: notes || undefined });
+      : mode === "float"
+        ? await sb.rpc("set_cash_session_float", { p_session: session!.id, p_opening_float: Number(amount || 0) })
+        : await sb.rpc("close_cash_session", { p_session: session!.id, p_counted_cash: Number(amount || 0), p_notes: notes || undefined });
     setBusy(false);
     if (error) return toast.error("Cash session", parseDbError(error).message);
     if (mode === "close") setResult(data as never);
-    else { toast.success("Cash session opened"); setMode(null); }
+    else { toast.success(mode === "float" ? "Starting cash updated" : "Cash session opened"); setMode(null); }
     setAmount("");
-    onChange();
+    onChange(mode === "close");
   };
   return (
     <>
       <button disabled={!online} onClick={() => { setResult(null); setMode(session ? "close" : "open"); }} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium disabled:opacity-50", session ? "hover:bg-white/10" : "bg-brand-600 hover:bg-brand-700")} title={online ? undefined : "Cash sessions are opened and closed online"}>
         <Banknote className="size-3.5" /> <span className="hidden sm:inline">{session ? session.session_number : "Open cash session"}</span>
       </button>
-      <Modal open={!!mode} onClose={() => setMode(null)} title={mode === "open" ? "Open cash session" : `Close ${session?.session_number ?? "session"}`} size="sm"
-        footer={result ? <Button onClick={() => setMode(null)}>Done</Button> : <><Button variant="secondary" onClick={() => setMode(null)}>Cancel</Button><Button loading={busy} onClick={submit}>{mode === "open" ? "Open session" : "Close session"}</Button></>}>
+      <Modal open={!!mode} onClose={() => setMode(null)} title={mode === "open" ? "Open cash session" : mode === "float" ? `Starting cash for ${session?.session_number ?? "session"}` : `Close ${session?.session_number ?? "session"}`} size="sm"
+        footer={result ? <Button onClick={() => setMode(null)}>Done</Button> : <><Button variant="secondary" onClick={() => setMode(null)}>Cancel</Button><Button loading={busy} onClick={submit}>{mode === "open" ? "Open session" : mode === "float" ? "Save" : "Close session"}</Button></>}>
         {result ? (
           <dl className="space-y-1.5 text-sm">
             <div className="flex justify-between"><dt>Expected cash</dt><dd className="tabular">{formatMoney(result.expected_cash, currency)}</dd></div>
@@ -433,7 +437,14 @@ export function SessionControls({ online, session, canManage, branchId, deviceId
           </dl>
         ) : (
           <div className="space-y-3">
-            <Field label={mode === "open" ? "Opening float (cash in drawer)" : "Counted cash in drawer"} required><Input type="number" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
+            {mode === "close" && session && (
+              <p className="rounded-md bg-cloud px-3 py-2 text-xs text-muted">
+                {session.auto_opened ? "Opened automatically" : "Opened"} with {formatMoney(session.opening_float, currency)} starting cash.{" "}
+                <button type="button" className="font-semibold text-brand-700 underline" onClick={() => { setAmount(String(session.opening_float || "")); setMode("float"); }}>Change starting cash</button>
+              </p>
+            )}
+            <Field label={mode === "open" ? "Opening float (cash in drawer)" : mode === "float" ? "Cash that was in the drawer when the session started" : "Counted cash in drawer"} required><Input type="number" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
+            {mode === "float" && <p className="text-xs text-muted">Sessions open automatically with 0. Enter the float you started with so the closing count balances. The change is recorded in the audit log.</p>}
             {mode === "close" && <Field label="Notes"><Input value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>}
             {mode === "close" && <p className="text-xs text-muted">Count the cash before seeing the expected figure. Any variance is recorded and posted.</p>}
           </div>

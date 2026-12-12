@@ -30,6 +30,8 @@ PharmAxis has not been certified or approved by any regulator. Requirements to v
 - **Catalogue permission scope.** `products.manage` is organisation-wide: a role granted at one branch can still create and edit products (matching the product tables' row policies). [2026-12-07]
 - Prescription-only and controlled products require a linked **verified** prescription item with remaining quantity, sold by a user with `dispensing.dispense` (enforcement configurable, on by default). Product classifications are business configuration. [Verify]
 - Cash sales require the cashier's open cash session; sessions close with a blind count and variance posting. [Policy]
+- Cash sessions are not daily: one stays open until the cashier closes it. It opens automatically (`ensure_cash_session`, 0 starting cash, `auto_opened`) when a cashier with `cash.manage_session` opens the POS online, except straight after they close one. The opener can correct the starting cash while it is open (`set_cash_session_float`, audited).
+- POS terminals register themselves for offline selling (`ensure_pos_device`, needs `sales.create`) on their first online sync. A terminal a manager revoked does not re-register itself; a manager can register it again from the Synchronisation panel.
 - Completed sales are immutable; corrections use refunds (stock to quarantine) or reversals (stock to original batch, `sales.reverse`).
 - Credit sales require the organisation setting, a credit-enabled customer, `sales.credit` and the credit limit. [Policy]
 

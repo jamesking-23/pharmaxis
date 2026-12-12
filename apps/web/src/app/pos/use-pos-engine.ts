@@ -55,12 +55,25 @@ export function usePosEngine(orgId: string, branchId: string) {
         patch({ online: reachable });
         if (!reachable) return;
         const sb = getBrowserSupabase();
-        const device = await getMeta<DeviceInfo>(db, "device");
+        let device = await getMeta<DeviceInfo>(db, "device");
+        if (!device && !(await getMeta<boolean>(db, "device_revoked"))) {
+          // Every terminal registers itself the first time it syncs, so it can sell offline later.
+          const { data, error } = await sb.rpc("ensure_pos_device", { p_branch: branchId, p_platform: "pwa", p_name: terminalName(), p_user_agent: navigator.userAgent.slice(0, 200) });
+          if (error) {
+            if (/device_revoked/.test(error.message)) await setMeta(db, "device_revoked", true);
+          } else if (data) {
+            const r = data as unknown as { id: string; code: string; name: string; offline_allocation_pct: number };
+            device = { id: r.id, code: r.code, name: r.name, offline_allocation_pct: Number(r.offline_allocation_pct) };
+            await setMeta(db, "device", device);
+            patch({ device });
+          }
+        }
         if (device) {
           // Keep device status current (revocation, allocation share).
           const { data: dev } = await sb.from("devices").select("id, code, name, status, offline_allocation_pct").eq("id", device.id).maybeSingle();
           if (dev && dev.status !== "active") {
             await setMeta(db, "device", null);
+            await setMeta(db, "device_revoked", true);
             patch({ device: null, error: "This terminal's registration was revoked. Offline selling is disabled." });
           } else if (dev) {
             const d = { id: dev.id, code: dev.code, name: dev.name, offline_allocation_pct: Number(dev.offline_allocation_pct) };
@@ -122,8 +135,17 @@ export function usePosEngine(orgId: string, branchId: string) {
 
   const setDevice = useCallback(async (d: DeviceInfo | null) => {
     await setMeta(db, "device", d);
+    if (d) await setMeta(db, "device_revoked", false);
     patch({ device: d });
   }, [db, patch]);
 
   return { ...s, sync, refreshCounts, setDevice, patch };
+}
+
+/** A readable default name for a terminal that registers itself, e.g. "Chrome on Windows". */
+function terminalName(): string {
+  const ua = navigator.userAgent;
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "Mac" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "";
+  return os ? `${browser} on ${os}` : browser;
 }

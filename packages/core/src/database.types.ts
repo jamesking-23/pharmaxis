@@ -291,14 +291,14 @@ isOneToOne: false
                   ]
                 },"cash_sessions": {
                   Row: {
-                    "branch_id": string,"closed_at": string | null,"closed_by": string | null,"closing_notes": string | null,"counted_cash": number | null,"device_id": string | null,"expected_cash": number | null,"id": string,"opened_at": string,"opened_by": string,"opening_float": number,"org_id": string,"session_number": string,"status": string,"variance": number | null
+                    "auto_opened": boolean,"branch_id": string,"closed_at": string | null,"closed_by": string | null,"closing_notes": string | null,"counted_cash": number | null,"device_id": string | null,"expected_cash": number | null,"id": string,"opened_at": string,"opened_by": string,"opening_float": number,"org_id": string,"session_number": string,"status": string,"variance": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "branch_id": string,"closed_at"?: string | null,"closed_by"?: string | null,"closing_notes"?: string | null,"counted_cash"?: number | null,"device_id"?: string | null,"expected_cash"?: number | null,"id"?: string,"opened_at"?: string,"opened_by": string,"opening_float"?: number,"org_id": string,"session_number": string,"status"?: string,"variance"?: number | null
+                    "auto_opened"?: boolean,"branch_id": string,"closed_at"?: string | null,"closed_by"?: string | null,"closing_notes"?: string | null,"counted_cash"?: number | null,"device_id"?: string | null,"expected_cash"?: number | null,"id"?: string,"opened_at"?: string,"opened_by": string,"opening_float"?: number,"org_id": string,"session_number": string,"status"?: string,"variance"?: number | null
                   }
                   Update: {
-                    "branch_id"?: string,"closed_at"?: string | null,"closed_by"?: string | null,"closing_notes"?: string | null,"counted_cash"?: number | null,"device_id"?: string | null,"expected_cash"?: number | null,"id"?: string,"opened_at"?: string,"opened_by"?: string,"opening_float"?: number,"org_id"?: string,"session_number"?: string,"status"?: string,"variance"?: number | null
+                    "auto_opened"?: boolean,"branch_id"?: string,"closed_at"?: string | null,"closed_by"?: string | null,"closing_notes"?: string | null,"counted_cash"?: number | null,"device_id"?: string | null,"expected_cash"?: number | null,"id"?: string,"opened_at"?: string,"opened_by"?: string,"opening_float"?: number,"org_id"?: string,"session_number"?: string,"status"?: string,"variance"?: number | null
                   }
                   Relationships: [
                     {
@@ -3387,6 +3387,32 @@ isOneToOne: false
 "map_prescription_item":
 { Args: { "p_item": string,"p_product": string }; Returns: undefined
                            },
+"ensure_cash_session":
+{ Args: { "p_branch": string,"p_device"?: string }; Returns: Json
+                           },
+"ensure_pos_device":
+{ Args: { "p_branch": string,"p_device"?: string,"p_name"?: string,"p_platform": Database["public"]['Enums']["device_platform"],"p_user_agent"?: string }; Returns: {
+              "branch_id": string,
+"code": string,
+"created_at": string,
+"id": string,
+"last_seen_at": string | null,
+"last_sync_at": string | null,
+"name": string,
+"offline_allocation_pct": number,
+"org_id": string,
+"platform": Database["public"]['Enums']["device_platform"],
+"registered_by": string | null,
+"revoked_at": string | null,
+"status": Database["public"]['Enums']["device_status"],
+"user_agent": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "devices"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "mark_help_feedback_reviewed":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -3397,6 +3423,9 @@ isOneToOne: false
                            },
 "open_cash_session":
 { Args: { "p_branch": string,"p_device"?: string,"p_opening_float": number }; Returns: string
+                           },
+"set_cash_session_float":
+{ Args: { "p_opening_float": number,"p_session": string }; Returns: undefined
                            },
 "post_goods_receipt":
 { Args: { "p_id": string }; Returns: undefined

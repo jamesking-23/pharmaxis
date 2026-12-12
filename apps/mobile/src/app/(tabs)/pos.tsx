@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, FlatList, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { Alert, FlatList, Platform, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { Modal } from "@/components/keyboard-modal";
 import * as Print from "expo-print";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -26,7 +26,7 @@ type Customer = { id: string; full_name: string; phone: string | null; allow_cre
 type PaymentDraft = { method: Method; amount: number; tendered: number; reference: string };
 type SaleRequest = QueuedSale;
 type Device = { id: string; code: string; name: string; offline_allocation_pct: number };
-type CashSession = { id: string; session_number: string };
+type CashSession = { id: string; session_number: string; opening_float?: number; auto_opened?: boolean };
 type Receipt = { number: string; total: number; lines: ReceiptLine[]; method: string; status: string };
 type RecentSale = { id: string; sale_number: string; total: number; sold_at: string };
 
@@ -67,6 +67,8 @@ export default function Pos() {
   const [device, setDevice] = useState<Device | null>(null);
   const [cashSession, setCashSession] = useState<CashSession | null>(null);
   const [sessionModal, setSessionModal] = useState(false);
+  const [floatMode, setFloatMode] = useState(false);
+  const closedThisVisit = useRef(false);
   const [sessionAmount, setSessionAmount] = useState("");
   const [sessionNotes, setSessionNotes] = useState("");
   const [deviceModal, setDeviceModal] = useState(false);
@@ -111,13 +113,57 @@ export default function Pos() {
   useEffect(() => {
     if (!snapshotLive || !branch || !org || !session?.user.id) return;
     let alive = true;
-    void supabase.from("cash_sessions").select("id, session_number").eq("branch_id", branch.id).eq("opened_by", session.user.id).eq("status", "open").maybeSingle().then(async ({ data }) => {
+    void (async () => {
+      let value: CashSession | null = null;
+      // Sessions open by themselves (0 starting cash) so the cashier never has to do it before selling.
+      if (can("cash.manage_session", branch.id) && !closedThisVisit.current) {
+        const { data } = await supabase.rpc("ensure_cash_session", { p_branch: branch.id, p_device: device?.id });
+        const r = data as unknown as { id: string; session_number: string; opening_float: number; auto_opened: boolean; opened_now: boolean } | null;
+        if (r) {
+          value = { id: r.id, session_number: r.session_number, opening_float: Number(r.opening_float), auto_opened: r.auto_opened };
+          if (r.opened_now && alive) setSuccess(`Cash session ${r.session_number} opened automatically. If the drawer already has cash in it, tap the session button to set the starting cash.`);
+        }
+      }
+      if (!value) {
+        const { data } = await supabase.from("cash_sessions").select("id, session_number, opening_float, auto_opened").eq("branch_id", branch.id).eq("opened_by", session.user.id).eq("status", "open").maybeSingle();
+        value = data ? { id: data.id, session_number: data.session_number, opening_float: Number(data.opening_float), auto_opened: data.auto_opened } : null;
+      }
       if (!alive) return;
-      const value = data ? { id: data.id, session_number: data.session_number } : null;
       setCashSession(value); await cachePut(`pos-session:${org.id}:${branch.id}:${session.user.id}`, value);
-    });
+    })();
     return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshotLive, branch, org, session?.user.id]);
+  // Every Android terminal registers itself for offline selling the first time it is online.
+  useEffect(() => {
+    if (!snapshotLive || !branch || !org || !can("sales.create", branch.id)) return;
+    let alive = true;
+    void (async () => {
+      const revokedKey = `pos-device-revoked:${org.id}:${branch.id}`;
+      if (device) {
+        const { data } = await supabase.from("devices").select("id, code, name, status, offline_allocation_pct").eq("id", device.id).maybeSingle();
+        if (!alive || !data) return;
+        if (data.status !== "active") {
+          await cachePut(`pos-device:${org.id}:${branch.id}`, null); await cachePut(revokedKey, true); setDevice(null);
+          setError("This terminal's registration was revoked by a manager. Offline selling is disabled.");
+        } else {
+          const d = { id: data.id, code: data.code, name: data.name, offline_allocation_pct: Number(data.offline_allocation_pct) };
+          await cachePut(`pos-device:${org.id}:${branch.id}`, d); setDevice(d);
+        }
+        return;
+      }
+      if ((await cacheGet<boolean>(revokedKey))?.value) return;
+      const model = (Platform.constants as { Model?: string } | undefined)?.Model;
+      const { data, error: e } = await supabase.rpc("ensure_pos_device", { p_branch: branch.id, p_platform: "android", p_name: model ? `Android ${model}` : "Android counter", p_user_agent: "PharmAxis Android / Expo" });
+      if (!alive) return;
+      if (e) { if (/device_revoked/.test(e.message)) await cachePut(revokedKey, true); return; }
+      const r = data as unknown as Device;
+      const d = { id: r.id, code: r.code, name: r.name, offline_allocation_pct: Number(r.offline_allocation_pct) };
+      await cachePut(`pos-device:${org.id}:${branch.id}`, d); setDevice(d);
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshotLive, branch?.id, org?.id, device?.id]);
   useEffect(() => {
     if (previousBranch.current !== (branch?.id ?? null)) {
       setCart([]);
@@ -303,13 +349,22 @@ export default function Pos() {
     const { data, error: e } = await supabase.rpc("register_device", { p_branch: branch.id, p_name: deviceName.trim() || "Android counter", p_platform: "android", p_user_agent: "PharmAxis Android / Expo" });
     setBusy(false);
     if (e) { setError(parseDbError(e).message); return; }
-    const d = data as unknown as Device; await cachePut(`pos-device:${org!.id}:${branch.id}`, d); setDevice(d); setDeviceModal(false); setSuccess(`Terminal registered · ${d.name} (${d.code}) · ${d.offline_allocation_pct}% offline stock allocation`);
+    const d = data as unknown as Device; await cachePut(`pos-device:${org!.id}:${branch.id}`, d); await cachePut(`pos-device-revoked:${org!.id}:${branch.id}`, false); setDevice(d); setDeviceModal(false); setSuccess(`Terminal registered · ${d.name} (${d.code}) · ${d.offline_allocation_pct}% offline stock allocation`);
   };
   const submitCashSession = async () => {
     if (!branch || !snapshotLive || !can("cash.manage_session", branch.id)) return;
     const amount = Number(sessionAmount);
     if (!Number.isFinite(amount) || amount < 0) { Alert.alert("Enter a valid amount", "Cash amounts cannot be negative."); return; }
     setBusy(true);
+    if (cashSession && floatMode) {
+      const { error: e } = await supabase.rpc("set_cash_session_float", { p_session: cashSession.id, p_opening_float: amount });
+      setBusy(false);
+      if (e) { setError(parseDbError(e).message); return; }
+      const value = { ...cashSession, opening_float: amount };
+      setCashSession(value); await cachePut(`pos-session:${org!.id}:${branch.id}:${session!.user.id}`, value);
+      setFloatMode(false); setSessionModal(false); setSessionAmount(""); setSuccess("Starting cash updated");
+      return;
+    }
     const response = cashSession
       ? await supabase.rpc("close_cash_session", { p_session: cashSession.id, p_counted_cash: amount, p_notes: sessionNotes || undefined })
       : await supabase.rpc("open_cash_session", { p_branch: branch.id, p_opening_float: amount, p_device: device?.id });
@@ -318,10 +373,11 @@ export default function Pos() {
     if (cashSession) {
       const result = response.data as unknown as { expected_cash: number; counted_cash: number; variance: number };
       Alert.alert("Cash session closed", `Expected ${formatMoney(result.expected_cash, currency)}\nCounted ${formatMoney(result.counted_cash, currency)}\nVariance ${formatMoney(result.variance, currency)}`);
+      closedThisVisit.current = true;
       setCashSession(null); await cachePut(`pos-session:${org!.id}:${branch.id}:${session!.user.id}`, null);
     } else {
-      const { data: opened } = await supabase.from("cash_sessions").select("id, session_number").eq("branch_id", branch.id).eq("opened_by", session!.user.id).eq("status", "open").maybeSingle();
-      const value = opened ? { id: opened.id, session_number: opened.session_number } : null;
+      const { data: opened } = await supabase.from("cash_sessions").select("id, session_number, opening_float, auto_opened").eq("branch_id", branch.id).eq("opened_by", session!.user.id).eq("status", "open").maybeSingle();
+      const value = opened ? { id: opened.id, session_number: opened.session_number, opening_float: Number(opened.opening_float), auto_opened: opened.auto_opened } : null;
       setCashSession(value); await cachePut(`pos-session:${org!.id}:${branch.id}:${session!.user.id}`, value);
       Alert.alert("Cash session opened", value?.session_number ?? "Session is active.");
     }
@@ -334,7 +390,7 @@ export default function Pos() {
     try { await Print.printAsync({ html }); } catch (e) { Alert.alert("Receipt print failed", parseDbError(e).message); }
   };
   return <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 102, gap: 8 }}>
-    {can("cash.manage_session", branch?.id ?? null) ? <View style={{ alignItems: "flex-end" }}><Pressable onPress={() => { setSessionAmount(""); setSessionModal(true); }} style={{ minHeight: 30, justifyContent: "center", paddingHorizontal: 10, borderRadius: 16, backgroundColor: cashSession ? colors.cardSolid : colors.accent }}><Text style={{ color: cashSession ? colors.accent : colors.onAccent, fontSize: 10, fontWeight: "700" }}>{cashSession?.session_number ?? "Open cash session"}</Text></Pressable></View> : null}
+    {can("cash.manage_session", branch?.id ?? null) ? <View style={{ alignItems: "flex-end" }}><Pressable onPress={() => { setSessionAmount(""); setFloatMode(false); setSessionModal(true); }} style={{ minHeight: 30, justifyContent: "center", paddingHorizontal: 10, borderRadius: 16, backgroundColor: cashSession ? colors.cardSolid : colors.accent }}><Text style={{ color: cashSession ? colors.accent : colors.onAccent, fontSize: 10, fontWeight: "700" }}>{cashSession?.session_number ?? "Open cash session"}</Text></Pressable></View> : null}
     {!snapshotLive && snapshot ? <Banner text={`Offline · using cached POS data from ${snapshotFetchedAt ? fmtDateTime(snapshotFetchedAt) : "an earlier session"}. Stock is an estimate. ${device ? `Terminal ${device.code} · ${device.offline_allocation_pct}% stock allocation.` : "Register this Android terminal before attempting offline sales."}`} /> : null}
     {retryRequest ? <Banner text="A previous charge has an uncertain network result. This transaction is saved on the device. Retry sends the exact same request with the same idempotency key." tone="warning"/> : null}
     {!branch ? <Banner text="Choose one branch in More before making a sale." /> : null}
@@ -370,7 +426,7 @@ export default function Pos() {
     <Modal visible={deviceModal} transparent animationType="slide" onRequestClose={() => setDeviceModal(false)}>
       <Pressable onPress={() => setDeviceModal(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)"}}/>
       <View style={{ backgroundColor: colors.cardSolid, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 12 }}><LabelText style={s.title}>Register this terminal</LabelText><Text style={s.muted}>The existing device registry allocates offline stock and validates synced sales. Registration is branch-specific and requires device-management permission.</Text><Input style={s.input} value={deviceName} onChangeText={setDeviceName} placeholder="Counter name" placeholderTextColor={colors.muted} accessibilityLabel="Android terminal name"/><Button title="Register Android device" onPress={() => void registerDevice()} loading={busy} disabled={!deviceName.trim() || !snapshotLive}/><Button title="Cancel" variant="secondary" onPress={() => setDeviceModal(false)}/></View>
-    </Modal>    <Modal visible={sessionModal} transparent animationType="slide" onRequestClose={() => setSessionModal(false)}><Pressable onPress={() => setSessionModal(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)" }}/><View style={{ backgroundColor: colors.cardSolid, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 12 }}><Text style={s.title}>{cashSession ? `Close ${cashSession.session_number}` : "Open cash session"}</Text><Text style={s.muted}>{cashSession ? "Count the drawer before seeing expected cash. The server records any variance." : "Enter the opening float. Cash-session changes require a network connection."}</Text><Input style={s.input} keyboardType="decimal-pad" value={sessionAmount} onChangeText={setSessionAmount} placeholder={cashSession ? "Counted cash" : "Opening float"} placeholderTextColor={colors.muted} accessibilityLabel={cashSession ? "Counted cash" : "Opening float"}/>{cashSession ? <Input style={s.input} value={sessionNotes} onChangeText={setSessionNotes} placeholder="Closing notes (optional)" placeholderTextColor={colors.muted}/> : null}<Button title={cashSession ? "Close session" : "Open session"} onPress={() => void submitCashSession()} loading={busy} disabled={!snapshotLive}/><Button title="Cancel" variant="secondary" onPress={() => setSessionModal(false)}/></View></Modal>
+    </Modal>    <Modal visible={sessionModal} transparent animationType="slide" onRequestClose={() => setSessionModal(false)}><Pressable onPress={() => setSessionModal(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)" }}/><View style={{ backgroundColor: colors.cardSolid, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, gap: 12 }}><Text style={s.title}>{cashSession ? (floatMode ? `Starting cash for ${cashSession.session_number}` : `Close ${cashSession.session_number}`) : "Open cash session"}</Text><Text style={s.muted}>{cashSession ? (floatMode ? "Sessions open automatically with 0. Enter the cash that was in the drawer at the start so the closing count balances. The change is audited." : "Count the drawer before seeing expected cash. The server records any variance.") : "Enter the opening float. Cash-session changes require a network connection."}</Text>{cashSession && !floatMode ? <Pressable onPress={() => { setFloatMode(true); setSessionAmount(String(cashSession.opening_float || "")); }} accessibilityRole="button"><Text style={[s.small, { color: colors.accent, fontWeight: "700" }]}>{cashSession.auto_opened ? "Opened automatically" : "Opened"} with {formatMoney(cashSession.opening_float ?? 0, currency)} starting cash · Change starting cash</Text></Pressable> : null}<Input style={s.input} keyboardType="decimal-pad" value={sessionAmount} onChangeText={setSessionAmount} placeholder={cashSession ? (floatMode ? "Starting cash" : "Counted cash") : "Opening float"} placeholderTextColor={colors.muted} accessibilityLabel={cashSession ? (floatMode ? "Starting cash" : "Counted cash") : "Opening float"}/>{cashSession && !floatMode ? <Input style={s.input} value={sessionNotes} onChangeText={setSessionNotes} placeholder="Closing notes (optional)" placeholderTextColor={colors.muted}/> : null}<Button title={cashSession ? (floatMode ? "Save starting cash" : "Close session") : "Open session"} onPress={() => void submitCashSession()} loading={busy} disabled={!snapshotLive}/><Button title="Cancel" variant="secondary" onPress={() => setSessionModal(false)}/></View></Modal>
     <Modal visible={discountProduct !== null} transparent animationType="slide" onRequestClose={() => setDiscountProduct(null)}><Pressable onPress={() => setDiscountProduct(null)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.64)" }}/>{(() => {
       const line = cart.find((l) => l.key === discountProduct);
       if (!line) return null;
