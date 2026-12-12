@@ -1,6 +1,7 @@
 import { Pressable, Switch, Text, View } from "react-native";
 import { FESTIVE_SET, holidayGreeting, holidayPhaseLabel, type HolidaySeason } from "@pharmaxis/core";
 import { ArtView } from "./festive-art";
+import { CardEffects, type CardEffect } from "./festive-effects";
 import { useHolidayTheme } from "@/lib/holiday";
 import { colors } from "@/lib/theme";
 
@@ -27,6 +28,13 @@ const LOOK: Record<HolidaySeason, { bg: string; border: string; title: string; t
   newyear: { bg: "#EEF5FB", border: "#BCD6EA", title: "#12324A", text: "#40607A", iconBg: "#FFFFFF", icon: "#2F6F9F" },
 };
 
+/* Moving effects and colours of the chosen designs, as on the web banner. */
+const EFFECTS: Record<HolidaySeason, { effects: CardEffect[]; colors: string[] }> = {
+  christmas: { effects: ["confetti", "snow"], colors: ["#dc2626", "#16a34a", "#f59e0b"] },
+  prenewyear: { effects: ["confetti", "streamers"], colors: ["#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4"] },
+  newyear: { effects: ["stars", "sparkles"], colors: ["#2f6f9f", "#7fb3d5"] },
+};
+
 /** Compact seasonal greeting card for Home. Renders nothing when the theme is off. */
 export function HolidayCard({ firstName }: { firstName?: string }) {
   const { season, enabled, setEnabled } = useHolidayTheme();
@@ -35,6 +43,7 @@ export function HolidayCard({ firstName }: { firstName?: string }) {
   const look = LOOK[season];
   return (
     <View testID="holiday-card" accessibilityLabel="Seasonal greeting" style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: look.bg, borderRadius: 20, borderWidth: 1, borderColor: look.border, paddingVertical: 12, paddingLeft: 14, paddingRight: 4, overflow: "hidden" }}>
+      <CardEffects effects={EFFECTS[season].effects} colors={EFFECTS[season].colors} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: look.title, fontSize: 16, fontWeight: "700" }}>{title}{firstName ? `, ${firstName}` : ""}</Text>
         <Text style={{ color: look.text, fontSize: 13 }}>{message}</Text>

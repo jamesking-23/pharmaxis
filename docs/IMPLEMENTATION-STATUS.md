@@ -294,4 +294,4 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - Migration `20261212000028_auto_cash_session_and_terminals.sql`: `cash_sessions.auto_opened`, `ensure_cash_session`, `set_cash_session_float`, `ensure_pos_device`. DB tests: `packages/db-tests/test/auto-session-terminal.test.ts`.
 - Web POS and Android Sell: the cashier's session opens by itself (toast/banner says so) and the close dialog shows the starting cash with a "Change starting cash" option. Terminals register themselves on first sync (web name like "Chrome on Windows", Android `Android <model>`); a revoked terminal stays off until a manager re-registers it.
 - E2E `pos-offline.spec.ts` now expects the terminal to be registered without a manual step.
-
+- Android greeting card now has the web banner's moving effects (`components/festive-effects.tsx`): confetti + snow (Christmas), confetti + streamers (pre-New Year), twinkling stars + sparkles (New Year). Native-driver animations; frozen when Android "Remove animations" is on.
