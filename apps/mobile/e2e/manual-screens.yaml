@@ -41,7 +41,12 @@ appId: com.pharmaxis.app
 - tapOn: { text: "Alerts|Notifications", optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: m05-alerts
-- back
+# Only go back if the notifications screen actually opened (Back on Home would close the app).
+- runFlow:
+    when:
+      notVisible: "Inventory"
+    commands:
+      - back
 
 # Inventory
 - tapOn: "Inventory"

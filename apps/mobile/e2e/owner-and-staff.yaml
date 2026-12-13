@@ -149,8 +149,10 @@ appId: com.pharmaxis.app
 
 # Sign out; staff signs in with their PIN (created by the workflow before this flow)
 - tapOn: "Others"
+# Centre the button so it is not under the floating tab bar.
 - scrollUntilVisible:
     element: "Sign out"
+    centerElement: true
 - tapOn: "Sign out"
 - extendedWaitUntil:
     visible: "Login as staff"

@@ -53,7 +53,7 @@ export default function Others() {
   }, [session?.user.id, session?.user.email]);
   const visible = tiles.filter((t) => t.visible);
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 120, gap: 14 }}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 150, gap: 14 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }} testID="others-grid">
         {visible.map((t) => (
           <Pressable key={t.title} accessibilityRole="button" accessibilityLabel={t.badge ? `${t.title}, ${t.badge} waiting` : t.title} onPress={() => router.push(t.path as never)}
