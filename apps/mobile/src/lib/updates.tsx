@@ -17,6 +17,12 @@ import { latestUpdate, type AvailableUpdate, type GithubRelease } from "./update
  *   installer, which upgrades in place and keeps all app data.
  * Android verifies the APK signature during installation; an APK signed with a
  * different key is refused by the system, so a tampered file cannot replace the app.
+ *
+ * Automatic updates (on by default, switchable in More → App updates): when the app may install
+ * itself without a prompt (Android 12+, after its first in-app install), a new version downloads
+ * quietly and is installed only once the app has been in the background for a while and no work
+ * is in progress (see setUpdateHold). The person is never interrupted; the next time they open
+ * the app it is the new version. Otherwise the update is offered as before.
  */
 type Extra = { buildNumber?: number; signing?: string; updateFeedUrl?: string; releasesPageUrl?: string };
 const extra = (Constants.expoConfig?.extra ?? {}) as Extra;
@@ -28,6 +34,18 @@ const AUTO_CHECK_MS = 6 * 60 * 60 * 1000;
 type SavedDownload = { id: string; update: AvailableUpdate };
 const SAVED_KEY = "updates:system-download";
 const apkPath = (build: number) => `${FileSystem.cacheDirectory}pharmaxis-${build}.apk`;
+const AUTO_KEY = "pref:auto-updates";
+const SILENT_BLOCKED_KEY = "updates:silent-blocked-build";
+const APPLIED_KEY = "updates:applied";
+/** How long the app must stay in the background before an update is installed. */
+const BACKGROUND_DELAY_MS = 2 * 60 * 1000;
+
+/** Screens with unsaved work (e.g. a POS cart) hold automatic installs while they are set. */
+const holds = new Set<string>();
+export function setUpdateHold(key: string, on: boolean) {
+  if (on) holds.add(key); else holds.delete(key);
+}
+const silentCapable = () => Platform.OS === "android" && !!ApkDownload?.installSession && !!ApkDownload?.canInstallSilently?.();
 
 export type UpdateState =
   | { kind: "idle" }
@@ -47,6 +65,13 @@ interface Ctx {
   install: () => Promise<void>;
   dismiss: () => void;
   openReleasesPage: () => void;
+  /** Install updates automatically in the background. */
+  auto: boolean;
+  setAuto: (on: boolean) => void;
+  /** Whether this phone can install updates without asking (false until the first in-app install). */
+  silent: boolean;
+  /** Set once after the app updated itself automatically. */
+  applied: { from: number; to: number; at: string } | null;
 }
 
 const UpdateContext = createContext<Ctx | null>(null);
@@ -61,8 +86,26 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<UpdateState>({ kind: "idle" });
   const [prompt, setPrompt] = useState<AvailableUpdate | null>(null);
   const task = useRef<FileSystem.DownloadResumable | null>(null);
+  const startDownload = useRef<((update: AvailableUpdate, quiet: boolean) => Promise<void>) | null>(null);
   const polling = useRef<ReturnType<typeof setInterval> | null>(null);
   const supported = Platform.OS === "android" && !!extra.updateFeedUrl;
+  const [auto, setAutoState] = useState(true);
+  const [silent, setSilent] = useState(false);
+  const [applied, setApplied] = useState<{ from: number; to: number; at: string } | null>(null);
+  const autoRef = useRef(true);
+  const quietDownload = useRef(false);
+  useEffect(() => {
+    if (!supported) return;
+    setSilent(silentCapable());
+    void cacheGet<boolean>(AUTO_KEY).then((v) => { const on = v?.value !== false; autoRef.current = on; setAutoState(on); });
+    // An automatic install happened while the app was closed: note it once.
+    void cacheGet<{ from: number; to: number; at: string; seen?: boolean }>(APPLIED_KEY).then(async (v) => {
+      const a = v?.value;
+      if (a && a.to <= currentBuild) setApplied({ from: a.from, to: currentBuild, at: a.at });
+      if (a && a.to > currentBuild) await cacheDelete(APPLIED_KEY); // the install did not happen
+    });
+  }, [supported]);
+  const setAuto = useCallback((on: boolean) => { autoRef.current = on; setAutoState(on); void cachePut(AUTO_KEY, on); }, []);
 
   const check = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!supported) return;
@@ -82,6 +125,12 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       const fileUri = apkPath(update.build);
       const info = await FileSystem.getInfoAsync(fileUri);
       setState(info.exists && info.size === update.apkSize ? { kind: "ready", update, fileUri } : { kind: "available", update });
+      const auto = silent && autoRef.current && silentCapable() && (await cacheGet<number>(SILENT_BLOCKED_KEY))?.value !== update.build;
+      if (auto) {
+        // Quiet path: no prompt. Download now (if needed); it is installed later in the background.
+        if (!(info.exists && info.size === update.apkSize)) { quietDownload.current = true; startDownload.current?.(update, true); }
+        return;
+      }
       const dismissed = await cacheGet<number>("updates:dismissed-build");
       if (silent && dismissed?.value !== update.build) setPrompt(update);
     } catch (e) {
@@ -127,10 +176,8 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     polling.current = setInterval(() => void follow(saved), 1000);
   }, [follow]);
 
-  const download = useCallback(async () => {
-    const update = state.kind === "available" || state.kind === "error" ? state.update : undefined;
-    if (!update) return;
-    setPrompt(null);
+  const run = useCallback(async (update: AvailableUpdate, quiet: boolean) => {
+    if (!quiet) { setPrompt(null); quietDownload.current = false; }
     const fileUri = apkPath(update.build);
     setState({ kind: "downloading", update, progress: 0 });
     try {
@@ -140,7 +187,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       if (ApkDownload) {
         const previous = await cacheGet<SavedDownload>(SAVED_KEY);
         if (previous?.value) ApkDownload.cancel(previous.value.id);
-        const id = ApkDownload.start(update.apkUrl, `pharmaxis-${update.build}.apk`, `PharmAxis update ${update.version}`, "Downloading the new version of PharmAxis");
+        const id = ApkDownload.start(update.apkUrl, `pharmaxis-${update.build}.apk`, `PharmAxis update ${update.version}`, "Downloading the new version of PharmAxis", quiet);
         const saved = { id, update };
         await cachePut(SAVED_KEY, saved);
         startPolling(saved);
@@ -162,7 +209,12 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       await FileSystem.deleteAsync(fileUri, { idempotent: true });
       setState({ kind: "error", update, message: e instanceof Error ? e.message : "Download failed." });
     }
-  }, [state, startPolling]);
+  }, [startPolling]);
+  startDownload.current = run;
+  const download = useCallback(async () => {
+    const update = state.kind === "available" || state.kind === "error" ? state.update : undefined;
+    if (update) await run(update, false);
+  }, [state, run]);
 
   // A download started earlier (even before the app was closed): follow it again.
   useEffect(() => {
@@ -181,6 +233,12 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
 
   const install = useCallback(async () => {
     if (state.kind !== "ready") return;
+    if (ApkDownload?.installSession) {
+      try {
+        await ApkDownload.installSession(state.fileUri, false);
+        return;
+      } catch { /* fall back to the system installer screen below */ }
+    }
     try {
       const contentUri = await FileSystem.getContentUriAsync(state.fileUri);
       await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
@@ -196,6 +254,38 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       });
     }
   }, [state]);
+
+  // Automatic install: only while the app is in the background, after a delay, with no work held.
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  useEffect(() => {
+    if (!supported || !ApkDownload?.installSession) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const tryInstall = async () => {
+      timer = null;
+      const st = stateRef.current;
+      if (AppState.currentState === "active" || st.kind !== "ready" || !autoRef.current || holds.size > 0) return;
+      if (!silentCapable()) { setSilent(false); return; }
+      await cachePut(APPLIED_KEY, { from: currentBuild, to: st.update.build, at: new Date().toISOString() });
+      try {
+        const r = await ApkDownload!.installSession!(st.fileUri, true);
+        if (r === "needs-user") {
+          // Android wants a confirmation: never interrupt; offer it the usual way next time.
+          await cacheDelete(APPLIED_KEY);
+          await cachePut(SILENT_BLOCKED_KEY, st.update.build);
+          setSilent(false);
+          setPrompt(st.update);
+        }
+      } catch {
+        await cacheDelete(APPLIED_KEY);
+      }
+    };
+    const sub = AppState.addEventListener("change", (s) => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (s === "background") timer = setTimeout(() => void tryInstall(), BACKGROUND_DELAY_MS);
+    });
+    return () => { sub.remove(); if (timer) clearTimeout(timer); };
+  }, [supported]);
 
   const dismiss = useCallback(() => {
     if (prompt) void cachePut("updates:dismissed-build", prompt.build);
@@ -215,8 +305,8 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   }, [supported, check]);
 
   const value = useMemo<Ctx>(
-    () => ({ state, prompt, check, download, install, dismiss, openReleasesPage: () => void Linking.openURL(extra.releasesPageUrl ?? "https://github.com") }),
-    [state, prompt, check, download, install, dismiss],
+    () => ({ state, prompt, check, download, install, dismiss, openReleasesPage: () => void Linking.openURL(extra.releasesPageUrl ?? "https://github.com"), auto, setAuto, silent, applied }),
+    [state, prompt, check, download, install, dismiss, auto, setAuto, silent, applied],
   );
   return <UpdateContext.Provider value={value}>{children}</UpdateContext.Provider>;
 }

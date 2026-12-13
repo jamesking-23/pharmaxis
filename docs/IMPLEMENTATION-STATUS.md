@@ -295,3 +295,9 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - Web POS and Android Sell: the cashier's session opens by itself (toast/banner says so) and the close dialog shows the starting cash with a "Change starting cash" option. Terminals register themselves on first sync (web name like "Chrome on Windows", Android `Android <model>`); a revoked terminal stays off until a manager re-registers it.
 - E2E `pos-offline.spec.ts` now expects the terminal to be registered without a manual step.
 - Android greeting card now has the web banner's moving effects (`components/festive-effects.tsx`): confetti + snow (Christmas), confetti + streamers (pre-New Year), twinkling stars + sparkles (New Year). Native-driver animations; frozen when Android "Remove animations" is on.
+
+## Automatic Android updates (13 Dec 2026)
+- `modules/apk-download`: quiet downloads (`start(..., quiet)`, no notification) and `installSession` (PackageInstaller session; `USER_ACTION_NOT_REQUIRED` on Android 12+). `canInstallSilently` is true once the app is its own installer of record, which every in-app install now makes it.
+- `lib/updates.tsx`: with "Update automatically" on (default, More → App updates), a found update downloads quietly and installs only after the app has been in the background for 2 minutes with no hold set. The POS holds installs while a cart, the charge sheet or an uncertain charge is open (`setUpdateHold`). If Android would still ask, nothing is shown in the background; the usual prompt appears next time. Manual "Check for updates" is unchanged.
+- First automatic install needs one ordinary in-app install of a build with this code (Android records the installer then). Android installs replace the app process; the app is not reopened by itself, so the next launch is the new version.
+

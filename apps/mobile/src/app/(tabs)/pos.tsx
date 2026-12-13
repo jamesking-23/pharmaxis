@@ -13,6 +13,7 @@ import { Icon } from "@/components/icons";
 import { colors, spacing, fmtDate, fmtDateTime } from "@/lib/theme";
 import { getSellableFefoBatches, resolveScannedProduct } from "@/lib/pos-workflow";
 import { tap } from "@/lib/feedback";
+import { setUpdateHold } from "@/lib/updates";
 import { Input, LabelText } from "@/components/info";
 
 type Product = { id: string; sku: string; name: string; generic_name: string | null; strength: string | null; base_unit: string; selling_price: number; min_price?: number | null; prescription_class: string; tax_rate_pct: number | null; tax_inclusive: boolean | null; status: string };
@@ -172,6 +173,9 @@ export default function Pos() {
       previousBranch.current = branch?.id ?? null;
     }
   }, [branch?.id, retryRequest]);
+  // An automatic app update must never restart the app while a sale is being built or charged.
+  useEffect(() => { setUpdateHold("pos-sale", cart.length > 0 || chargeOpen || !!retryRequest); }, [cart.length, chargeOpen, retryRequest]);
+  useEffect(() => () => setUpdateHold("pos-sale", false), []);
   const today = businessDate(new Date(), org?.timezone);
   const pendingSold = useMemo(() => {
     const sold: Record<string, number> = {};

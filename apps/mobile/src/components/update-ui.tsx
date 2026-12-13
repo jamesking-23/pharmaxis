@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { Modal } from "@/components/keyboard-modal";
 import { colors, fmtDate } from "@/lib/theme";
 import { Button, Card, s } from "@/components/ui";
@@ -29,7 +29,7 @@ function ProgressBar({ value }: { value: number }) {
 
 /** The action area shared by the prompt and the settings card. */
 function UpdateActions() {
-  const { state, download, install, check } = useUpdates();
+  const { state, download, install, check, auto, silent } = useUpdates();
   switch (state.kind) {
     case "available":
       return <Button title={`Download update · ${formatBytes(state.update.apkSize)}`} onPress={() => void download()} />;
@@ -45,7 +45,7 @@ function UpdateActions() {
       return (
         <View style={{ gap: 6 }}>
           <Button title="Install update" onPress={() => void install()} />
-          <Text style={s.small}>Android will ask you to confirm. Your data and sign-in are kept.</Text>
+          <Text style={s.small}>{auto && silent ? "It will also install by itself the next time PharmAxis is left in the background for a couple of minutes with no sale in progress." : "Android will ask you to confirm. Your data and sign-in are kept."}</Text>
         </View>
       );
     case "error":
@@ -90,12 +90,24 @@ export function UpdatePrompt() {
 
 /** Settings → App updates. */
 export function UpdatesCard() {
-  const { state, check, openReleasesPage } = useUpdates();
+  const { state, check, openReleasesPage, auto, setAuto, silent, applied } = useUpdates();
   const update = "update" in state ? state.update : undefined;
   return (
     <Card>
       <Text style={s.title}>App updates</Text>
       <Text style={s.small}>Installed: version {currentVersion} (build {currentBuild})</Text>
+      {applied ? <Text style={[s.small, { color: colors.success }]}>Updated automatically from build {applied.from} on {when(applied.at)}</Text> : null}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: "700", color: colors.navy }}>Update automatically</Text>
+          <Text style={s.small}>{!auto
+            ? "Off. New versions are offered for you to install."
+            : silent
+              ? "New versions download quietly and install while PharmAxis is in the background, never during a sale. You keep working; the next time you open the app it is up to date."
+              : "On. After you install one update here, this phone can install the next ones by itself in the background (Android 12 or newer)."}</Text>
+        </View>
+        <Switch testID="auto-update-toggle" accessibilityLabel="Update automatically" value={auto} onValueChange={setAuto} trackColor={{ true: colors.teal, false: colors.line }} thumbColor={colors.white} />
+      </View>
       {state.kind === "up-to-date" ? <Text style={{ color: colors.success, fontWeight: "600" }}>You have the latest version · checked {new Date(state.checkedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</Text> : null}
       {update ? (
         <View style={{ gap: 6, paddingVertical: 4 }}>
