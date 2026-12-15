@@ -81,6 +81,7 @@ export interface ReceiptPrintData {
   branchName: string;
   branchAddress?: string | null;
   header?: string | null;
+  slogan?: string | null;
   footer?: string | null;
   number: string;
   at: string;

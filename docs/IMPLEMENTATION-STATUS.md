@@ -301,3 +301,7 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - `lib/updates.tsx`: with "Update automatically" on (default, More → App updates), a found update downloads quietly and installs only after the app has been in the background for 2 minutes with no hold set. The POS holds installs while a cart, the charge sheet or an uncertain charge is open (`setUpdateHold`). If Android would still ask, nothing is shown in the background; the usual prompt appears next time. Manual "Check for updates" is unchanged.
 - First automatic install needs one ordinary in-app install of a build with this code (Android records the installer then). Android installs replace the app process; the app is not reopened by itself, so the next launch is the new version.
 
+## POS Enter key and receipt slogan (15 Dec 2026)
+- Web POS Take payment: Enter completes the sale when the payment is valid (it used to press the focused close button). Payment-method and quick-amount buttons and Back keep their own Enter; the dialog opens in the cash-received field.
+- Migration `20261215000029_receipt_slogan.sql`: `organisation_settings.receipt_slogan` (≤120 chars). Set in Settings (web and Android); printed in italics under the pharmacy name on web and Android receipts. Android receipts now also print the receipt header and footer. DB test: `receipt-slogan.test.ts`.
+

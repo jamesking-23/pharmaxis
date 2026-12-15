@@ -34,7 +34,7 @@ export function BusinessForm({ org }: { org: { name: string; legal_name: string 
   );
 }
 
-type S = { expiry_alert_days: number; expiry_critical_days: number; min_days_to_expiry_for_sale: number; max_discount_pct: number; enforce_prescription_link: boolean; require_adjustment_approval: boolean; allow_self_approval: boolean; allow_credit_sales: boolean; low_stock_alerts: boolean; receipt_header: string | null; receipt_footer: string };
+type S = { expiry_alert_days: number; expiry_critical_days: number; min_days_to_expiry_for_sale: number; max_discount_pct: number; enforce_prescription_link: boolean; require_adjustment_approval: boolean; allow_self_approval: boolean; allow_credit_sales: boolean; low_stock_alerts: boolean; receipt_header: string | null; receipt_footer: string; receipt_slogan?: string | null };
 export function OperationsForm({ s }: { s: S }) {
   return (
     <Card>
@@ -55,6 +55,9 @@ export function OperationsForm({ s }: { s: S }) {
               <Checkbox name="allow_credit_sales" defaultChecked={s.allow_credit_sales} label="Allow credit sales to approved customers" />
               <Checkbox name="low_stock_alerts" defaultChecked={s.low_stock_alerts} label="Show low-stock alerts" />
             </div>
+            <Field label="Slogan / motto" hint="Printed under your pharmacy name on every receipt, e.g. “Your health, our priority”. Up to 120 characters.">
+              <Input name="receipt_slogan" maxLength={120} defaultValue={s.receipt_slogan ?? ""} placeholder="Your health, our priority" />
+            </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Receipt header" hint="e.g. licence number, TIN, phone"><Textarea name="receipt_header" rows={2} defaultValue={s.receipt_header ?? ""} /></Field>
               <Field label="Receipt footer"><Textarea name="receipt_footer" rows={2} defaultValue={s.receipt_footer} /></Field>

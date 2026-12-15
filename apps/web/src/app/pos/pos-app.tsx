@@ -69,6 +69,7 @@ interface Settings {
   max_discount_pct?: number;
   receipt_header?: string | null;
   receipt_footer?: string | null;
+  receipt_slogan?: string | null;
   allow_credit_sales?: boolean;
 }
 
@@ -416,7 +417,7 @@ export function PosApp({ context }: { context: PosContext }) {
       const payments = draft.payments.map((p) => ({ payment_method_id: p.method.id, amount: p.amount, tendered: p.method.kind === "cash" ? p.tendered : undefined, reference: p.reference || undefined }));
       const base = { client_txn_id: txn, branch_id: branch.id, device_id: engine.device?.id ?? null, cash_session_id: session?.id ?? null, customer_id: cart.customer?.id ?? null, notes: cart.note || undefined, items, payments };
       const print = (number: string, offline: boolean): ReceiptPrintData => ({
-        orgName: org.name, branchName: branch.name, branchAddress: branch.address, header: settings.receipt_header, footer: settings.receipt_footer,
+        orgName: org.name, branchName: branch.name, branchAddress: branch.address, header: settings.receipt_header, slogan: settings.receipt_slogan, footer: settings.receipt_footer,
         number, at: new Date().toISOString(), cashier: user.name, customer: cart.customer?.name, currency: cur,
         lines: cart.lines.map((l, i) => ({ name: l.name, qty: l.quantity, unit: l.unit_name, price: l.unit_price, discount: l.discount_amount, total: totals.lines[i]!.lineTotal })),
         subtotal: totals.subtotal, discount: totals.discountTotal, tax: totals.taxTotal, total: totals.total,

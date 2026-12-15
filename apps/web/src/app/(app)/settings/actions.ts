@@ -23,6 +23,7 @@ export async function saveOperations(_: ActionState, fd: FormData): Promise<Acti
     max_discount_pct: n("max_discount_pct"), enforce_prescription_link: b("enforce_prescription_link"), require_adjustment_approval: b("require_adjustment_approval"),
     allow_self_approval: b("allow_self_approval"), allow_credit_sales: b("allow_credit_sales"), low_stock_alerts: b("low_stock_alerts"),
     receipt_header: String(fd.get("receipt_header") ?? "") || null, receipt_footer: String(fd.get("receipt_footer") ?? "Thank you for your purchase."),
+    receipt_slogan: String(fd.get("receipt_slogan") ?? "").trim().slice(0, 120) || null,
   };
   if (Object.values(row).some((v) => typeof v === "number" && !Number.isFinite(v))) return fail("Enter valid numbers");
   if (row.expiry_critical_days > row.expiry_alert_days) return fail("The critical window must be shorter than the alert window");

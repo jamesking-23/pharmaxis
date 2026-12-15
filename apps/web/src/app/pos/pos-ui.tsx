@@ -52,15 +52,36 @@ export function PaymentModal({ total, currency, methods, cashAllowed, sessionMis
     return [...set].filter((x) => x >= total).sort((a, b) => a - b).slice(0, 5);
   }, [total]);
   const cashIdx = lines.findIndex((l) => l.method.kind === "cash");
+  // Enter completes the sale (it used to press whichever button had focus, often the close button).
+  // Buttons inside the payment area (methods, quick amounts) and Back keep their own Enter.
+  const contentRef = useRef<HTMLDivElement>(null);
+  const latest = useRef({ ok: false, completing: false, complete: () => {} });
+  useEffect(() => { latest.current = { ok: v.ok, completing, complete: () => onComplete({ payments: lines, change: v.change }) }; });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el?.closest("[data-enter-native]") || (el?.tagName === "BUTTON" && contentRef.current?.contains(el))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.repeat) return;
+      const cur = latest.current;
+      if (cur.ok && !cur.completing) cur.complete();
+    };
+    window.addEventListener("keydown", onKey, true);
+    // Start in the first field (cash received / reference) instead of the close button.
+    const t = setTimeout(() => contentRef.current?.querySelector<HTMLInputElement>("input[autofocus], input")?.focus(), 50);
+    return () => { window.removeEventListener("keydown", onKey, true); clearTimeout(t); };
+  }, []);
   return (
     <Modal open onClose={onClose} title="Take payment" description={online ? undefined : "Offline: payment is recorded on this terminal and synced later."} size="lg"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={completing}>Back</Button>
-          <Button size="lg" onClick={() => onComplete({ payments: lines, change: v.change })} disabled={!v.ok} loading={completing}>Complete sale</Button>
+          <span data-enter-native className="contents"><Button variant="secondary" onClick={onClose} disabled={completing}>Back</Button></span>
+          <Button size="lg" onClick={() => onComplete({ payments: lines, change: v.change })} disabled={!v.ok} loading={completing}>Complete sale (Enter)</Button>
         </>
       }>
-      <div className="grid gap-5 md:grid-cols-[1fr_1.2fr]">
+      <div ref={contentRef} className="grid gap-5 md:grid-cols-[1fr_1.2fr]">
         <div>
           <p className="eyebrow">Amount due</p>
           <p className="mt-1 text-[2.25rem] font-extrabold leading-10 tracking-tight tabular">{money(total)}</p>
@@ -152,6 +173,7 @@ function ReceiptPaper({ r, money, className }: { r: LocalReceipt["print"]; money
   return (
     <div className={cn("bg-white font-mono text-[11px] leading-[1.45] text-black", className)}>
       <p className="text-center text-[13px] font-bold">{r.orgName}</p>
+      {r.slogan && <p className="text-center italic">{r.slogan}</p>}
       <p className="text-center">{r.branchName}</p>
       {r.branchAddress && <p className="text-center">{r.branchAddress}</p>}
       {r.header && <p className="mt-1 whitespace-pre-line text-center">{r.header}</p>}
