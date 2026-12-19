@@ -53,7 +53,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title="End-of-day email report" description="Sales, refunds, payments, gross profit, top products, cash-session variances and items that need attention." />
+        <CardHeader title="End-of-day email report" description="Everything from the day: every sale and every product sold, sales by payment method, branch and staff, gross profit, refunds, expenses, goods received, low-stock and expiring items, and anything that needs attention." />
         <CardBody className="space-y-3">
           {(() => {
             // The email key lives on the server, so the last delivery attempt is the only honest signal here.

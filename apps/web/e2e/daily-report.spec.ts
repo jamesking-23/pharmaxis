@@ -64,5 +64,7 @@ test("owner sees a Send report now button under the end-of-day report", async ({
   await expect(button).toBeVisible();
   await expect(button).toHaveText(/Send report now/);
   await expect(page.getByText("Want to see it now?")).toBeVisible();
+  // The preview lists everything, not only the best sellers.
+  for (const t of ["Products sold", "All sales", "Sales by staff", "Refunds", "Expenses", "Goods received"]) await expect(page.getByRole("heading", { name: new RegExp(`^${t}`) })).toBeVisible();
   expect(errors).toEqual([]);
 });

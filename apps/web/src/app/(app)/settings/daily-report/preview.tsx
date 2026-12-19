@@ -17,20 +17,39 @@ export interface DailyReport {
   pending_approvals: number;
   open_sync_conflicts: number;
   expenses: number;
+  // Full detail (migration 0034); missing on reports stored before it.
+  products_sold?: { name: string; unit: string | null; qty: number; net_qty: number; revenue: number; discount: number; sales: number }[];
+  sales_list?: { number: string; time: string; branch: string; cashier: string | null; customer: string | null; status: string; origin: string; total: number; discount: number; refunded: number; items: string | null; paid_by: string | null }[];
+  staff?: { name: string; count: number; total: number }[];
+  refunds_list?: { number: string; time: string; sale_number: string | null; reason: string | null; total: number; by_name: string | null; items: string | null }[];
+  expenses_list?: { number: string; category: string | null; payee: string | null; description: string | null; amount: number }[];
+  goods_received?: { number: string; supplier: string | null; branch: string; invoice: string | null; lines: number }[];
+  low_stock_list?: { name: string; unit: string | null; reorder_level: number; on_hand: number }[];
+  expiring_list?: { name: string; batch_number: string; expiry_date: string; qty: number; branch: string }[];
+  expired_list?: { name: string; batch_number: string; expiry_date: string; qty: number; branch: string }[];
 }
 
-function List({ title, rows }: { title: string; rows: [string, string][] }) {
+type Cell = React.ReactNode;
+/** A titled table; the first column (and any listed in `left`) is left-aligned, the rest right-aligned. */
+function Table({ title, head, rows, left = [0] }: { title: string; head: string[]; rows: Cell[][]; left?: number[] }) {
   return (
     <div>
-      <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{title}</h4>
+      <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{title}{rows.length > 0 && <span className="font-normal normal-case"> ({rows.length})</span>}</h4>
       {rows.length === 0 ? <p className="text-sm text-muted">None</p> : (
-        <dl className="divide-y divide-line text-sm">
-          {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-3 py-1.5"><dt className="truncate">{k}</dt><dd className="tabular whitespace-nowrap">{v}</dd></div>)}
-        </dl>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-line text-xs text-muted">{head.map((h, i) => <th key={h} className={`py-1.5 pr-3 font-medium ${left.includes(i) ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={`py-1.5 pr-3 align-top ${left.includes(j) ? "text-left" : "tabular whitespace-nowrap text-right"}`}>{c}</td>)}</tr>)}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
 }
+const Sub = ({ children }: { children: React.ReactNode }) => <span className="block text-xs text-muted">{children}</span>;
+
 
 export function ReportPreview({ report: r }: { report: DailyReport }) {
   const cur = r.organisation.currency;
@@ -66,12 +85,33 @@ export function ReportPreview({ report: r }: { report: DailyReport }) {
           <ul className="mt-1 list-disc pl-5">{attention.map(([n, t]) => <li key={t}>{n} {t}</li>)}</ul>
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-2">
-        <List title="Payments" rows={r.payments.map((p) => [p.name, m(p.amount)])} />
-        <List title="Branches" rows={r.branches.map((b) => [b.name, `${m(b.total)} · ${b.count}`])} />
-        <List title="Top products" rows={r.top_products.map((p) => [p.name, `${m(p.revenue)} · ${p.qty}`])} />
-        {(r.cash_sessions ?? []).length > 0 && <List title="Cash sessions closed" rows={r.cash_sessions.map((c) => [`${c.session_number} · ${c.cashier ?? ""}`, `variance ${m(c.variance)}`])} />}
+      <p className="text-sm text-muted">Average sale {m(r.sales.average)} · Discounts given {m(r.sales.discounts)} · Tax {m(r.sales.tax)} · Offline sales {r.sales.offline}</p>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Table title="Payments" head={["Method", "Payments", "Amount"]} rows={r.payments.map((p) => [p.name, p.count, m(p.amount)])} />
+        <Table title="Branches" head={["Branch", "Sales", "Amount"]} rows={r.branches.map((b) => [b.name, b.count, m(b.total)])} />
+        {r.staff && <Table title="Sales by staff" head={["Staff", "Sales", "Amount"]} rows={r.staff.map((x) => [x.name, x.count, m(x.total)])} />}
       </div>
+      <Table title="Products sold" head={["Product", "Qty", "Sales", "Revenue"]}
+        rows={(r.products_sold ?? r.top_products.map((p) => ({ ...p, unit: null, sales: null }))).map((p) => [p.name, `${p.qty}${p.unit ? ` ${p.unit}` : ""}`, p.sales ?? "", m(p.revenue)])} />
+      {r.sales_list && <Table title="All sales" head={["Time", "Items", "Paid by", "Total"]} left={[0, 1, 2]}
+        rows={r.sales_list.map((x) => [
+          <>{x.time}<Sub>{x.number}{x.origin === "offline" ? " · offline" : ""}</Sub></>,
+          <>{x.items}<Sub>{[x.cashier, x.customer, x.branch].filter(Boolean).join(" · ")}</Sub></>,
+          x.paid_by ?? "",
+          <>{m(x.total)}{Number(x.refunded) > 0 && <Sub>refunded {m(x.refunded)}</Sub>}</>,
+        ])} />}
+      <div className="grid gap-4 md:grid-cols-2">
+        {r.refunds_list && <Table title="Refunds" head={["Time", "Details", "Amount"]} left={[0, 1]}
+          rows={r.refunds_list.map((x) => [<>{x.time}<Sub>{x.number}</Sub></>, <>{x.items}<Sub>{[x.sale_number && `sale ${x.sale_number}`, x.reason, x.by_name].filter(Boolean).join(" · ")}</Sub></>, m(x.total)])} />}
+        {r.expenses_list && <Table title="Expenses" head={["Expense", "Amount"]}
+          rows={r.expenses_list.map((x) => [<>{x.category}<Sub>{[x.number, x.payee, x.description].filter(Boolean).join(" · ")}</Sub></>, m(x.amount)])} />}
+        {r.goods_received && <Table title="Goods received" head={["Receipt", "Supplier", "Invoice", "Items"]} left={[0, 1, 2]}
+          rows={r.goods_received.map((x) => [x.number, x.supplier ?? "", x.invoice ?? "", x.lines])} />}
+        {(r.cash_sessions ?? []).length > 0 && <Table title="Cash sessions closed" head={["Session", "Variance"]} rows={r.cash_sessions.map((c) => [`${c.session_number} · ${c.cashier ?? ""}`, m(c.variance)])} />}
+        {(r.low_stock_list ?? []).length > 0 && <Table title="Low stock" head={["Product", "On hand", "Reorder level"]} rows={r.low_stock_list!.map((x) => [x.name, `${x.on_hand} ${x.unit ?? ""}`, x.reorder_level])} />}
+      </div>
+      {(r.expiring_list ?? []).length > 0 && <Table title="Expiring within 30 days" head={["Product", "Batch", "Branch", "Expiry", "Qty"]} left={[0, 1, 2]} rows={r.expiring_list!.map((x) => [x.name, x.batch_number, x.branch, x.expiry_date, x.qty])} />}
+      {(r.expired_list ?? []).length > 0 && <Table title="Expired, still in stock" head={["Product", "Batch", "Branch", "Expiry", "Qty"]} left={[0, 1, 2]} rows={r.expired_list!.map((x) => [x.name, x.batch_number, x.branch, x.expiry_date, x.qty])} />}
     </div>
   );
 }

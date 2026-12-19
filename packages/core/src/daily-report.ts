@@ -13,17 +13,22 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 
 export function renderDailyReport(r: Report, appUrl: string): { subject: string; html: string; text: string } {
   const cur = r.organisation.currency as string;
+  const m = (v: unknown) => money(v, cur);
+  const n = (v: unknown) => Number(v ?? 0).toLocaleString("en-UG");
   const gp = Number(r.gross_profit.revenue) - Number(r.gross_profit.cogs);
   const day = new Date(`${r.date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const asked = r.on_demand ? new Date(r.generated_at).toLocaleTimeString("en-GB", { timeZone: r.organisation.timezone, hour: "2-digit", minute: "2-digit" }) : null;
   const subject = asked
-    ? `${r.organisation.name} — report so far today (${asked}): ${money(r.sales.total, cur)} sales`
-    : `${r.organisation.name} — daily report for ${day}: ${money(r.sales.total, cur)} sales`;
+    ? `${r.organisation.name} — report so far today (${asked}): ${m(r.sales.total)} sales`
+    : `${r.organisation.name} — daily report for ${day}: ${m(r.sales.total)} sales`;
   const stat = (label: string, value: string, sub = "") =>
     `<td style="padding:12px 14px;border:1px solid #E3E8EE;border-radius:8px;background:#fff;vertical-align:top"><div style="font-size:12px;color:#64748B">${label}</div><div style="font-size:20px;font-weight:700;color:#0B2E24;margin-top:4px">${value}</div>${sub ? `<div style="font-size:12px;color:#64748B;margin-top:2px">${sub}</div>` : ""}</td>`;
-  const rows = (items: any[], cols: [string, (x: any) => string][]) =>
-    items.length === 0 ? `<p style="color:#64748B;font-size:13px">None</p>` :
-    `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px">${items.map((x) => `<tr>${cols.map(([, f], i) => `<td style="padding:6px 0;border-bottom:1px solid #EEF1F4;${i ? "text-align:right" : ""}">${f(x)}</td>`).join("")}</tr>`).join("")}</table>`;
+  // A titled table: header row, one row per item; columns after the first are right-aligned unless listed in `left`.
+  const table = (title: string, items: any[] | undefined, cols: [string, (x: any) => string][], left: number[] = [0]) =>
+    `<h3 style="font-size:14px;margin:20px 0 6px">${title}${items && items.length ? ` <span style="font-weight:400;color:#64748B">(${items.length})</span>` : ""}</h3>` +
+    (!items || items.length === 0 ? `<p style="color:#64748B;font-size:13px;margin:0">None</p>` :
+    `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px"><tr>${cols.map(([h], i) => `<th style="padding:6px 4px;border-bottom:2px solid #E3E8EE;font-size:11px;color:#64748B;font-weight:600;text-align:${left.includes(i) ? "left" : "right"}">${h}</th>`).join("")}</tr>${items.map((x) => `<tr>${cols.map(([, f], i) => `<td style="padding:6px 4px;border-bottom:1px solid #EEF1F4;vertical-align:top;${left.includes(i) ? "text-align:left" : "text-align:right;white-space:nowrap"}">${f(x)}</td>`).join("")}</tr>`).join("")}</table>`);
+  const products = (r.products_sold ?? r.top_products ?? []) as any[];
   const attention = [
     Number(r.expired_in_stock) > 0 && `${r.expired_in_stock} expired batch(es) still in stock`,
     Number(r.expiring_30_days) > 0 && `${r.expiring_30_days} batch(es) expire within 30 days`,
@@ -32,29 +37,45 @@ export function renderDailyReport(r: Report, appUrl: string): { subject: string;
     Number(r.open_sync_conflicts) > 0 && `${r.open_sync_conflicts} offline sync conflict(s) to review`,
     Number(r.open_cash_sessions) > 0 && `${r.open_cash_sessions} cash session(s) still open`,
   ].filter(Boolean) as string[];
+  const batchCols: [string, (x: any) => string][] = [["Product", (x) => esc(x.name)], ["Batch", (x) => esc(x.batch_number)], ["Branch", (x) => esc(x.branch)], ["Expiry", (x) => esc(x.expiry_date)], ["Qty", (x) => n(x.qty)]];
   const html = `<!doctype html><html><body style="margin:0;background:#F6F8FA;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;color:#0B2E24">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-<table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%">
+<table width="680" cellpadding="0" cellspacing="0" style="max-width:680px;width:100%">
 <tr><td style="background:#0B2E24;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0">
 <div style="font-size:13px;opacity:.75">PharmAxis · Daily report</div>
 <div style="font-size:20px;font-weight:700;margin-top:2px">${esc(r.organisation.name)}</div>
 <div style="font-size:13px;opacity:.75;margin-top:2px">${esc(day)}${asked ? ` · so far, as of ${esc(asked)} (sent on request)` : ""}</div></td></tr>
 <tr><td style="background:#fff;padding:20px 22px;border:1px solid #E3E8EE;border-top:0">
 <table width="100%" cellpadding="0" cellspacing="8" style="border-collapse:separate"><tr>
-${stat("Sales", money(r.sales.total, cur), `${r.sales.count} transaction(s)`)}
-${stat("Gross profit", money(gp, cur), Number(r.gross_profit.revenue) > 0 ? `${((gp / Number(r.gross_profit.revenue)) * 100).toFixed(1)}% margin` : "")}
-${stat("Refunds", money(r.refunds.total, cur), `${r.refunds.count} refund(s)`)}
+${stat("Sales", m(r.sales.total), `${r.sales.count} transaction(s)`)}
+${stat("Gross profit", m(gp), Number(r.gross_profit.revenue) > 0 ? `${((gp / Number(r.gross_profit.revenue)) * 100).toFixed(1)}% margin` : "")}
+${stat("Refunds", m(r.refunds.total), `${r.refunds.count} refund(s)`)}
+${stat("Expenses", m(r.expenses), `${(r.expenses_list ?? []).length || ""}${(r.expenses_list ?? []).length ? " expense(s)" : ""}`)}
 </tr></table>
+<p style="font-size:13px;margin:10px 0 0;color:#334155">Average sale: ${m(r.sales.average)} · Discounts given: ${m(r.sales.discounts)} · Tax: ${m(r.sales.tax)} · Offline sales: ${n(r.sales.offline)}</p>
 ${attention.length ? `<div style="margin:16px 0;padding:12px 14px;background:#FFF7E8;border:1px solid #F1D9A6;border-radius:8px;font-size:13px"><strong>Needs attention</strong><ul style="margin:6px 0 0;padding-left:18px">${attention.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></div>` : ""}
-<h3 style="font-size:14px;margin:18px 0 6px">Payments</h3>${rows(r.payments, [["Method", (x) => esc(x.name)], ["Amount", (x) => money(x.amount, cur)]])}
-<h3 style="font-size:14px;margin:18px 0 6px">Branches</h3>${rows(r.branches, [["Branch", (x) => esc(x.name)], ["Sales", (x) => `${money(x.total, cur)} · ${x.count}`]])}
-<h3 style="font-size:14px;margin:18px 0 6px">Top products</h3>${rows(r.top_products, [["Product", (x) => esc(x.name)], ["Revenue", (x) => `${money(x.revenue, cur)} · ${x.qty}`]])}
-${(r.cash_sessions ?? []).length ? `<h3 style="font-size:14px;margin:18px 0 6px">Cash sessions closed</h3>${rows(r.cash_sessions, [["Session", (x) => `${esc(x.session_number)} · ${esc(x.cashier)}`], ["Variance", (x) => `<span style="color:${Number(x.variance) === 0 ? "#16845B" : "#C44545"}">${money(x.variance, cur)}</span>`]])}` : ""}
-<p style="font-size:13px;margin-top:18px">Expenses recorded: ${money(r.expenses, cur)} · Offline sales: ${r.sales.offline}</p>
+${table("Payments", r.payments, [["Method", (x) => esc(x.name)], ["Payments", (x) => n(x.count)], ["Amount", (x) => m(x.amount)]])}
+${table("Branches", r.branches, [["Branch", (x) => esc(x.name)], ["Sales", (x) => n(x.count)], ["Amount", (x) => m(x.total)]])}
+${r.staff ? table("Sales by staff", r.staff, [["Staff", (x) => esc(x.name)], ["Sales", (x) => n(x.count)], ["Amount", (x) => m(x.total)]]) : ""}
+${table("Products sold", products, [["Product", (x) => esc(x.name)], ["Qty", (x) => `${n(x.qty)}${x.unit ? ` ${esc(x.unit)}` : ""}`], ["Sales", (x) => (x.sales == null ? "" : n(x.sales))], ["Revenue", (x) => m(x.revenue)]])}
+${r.sales_list ? table("All sales", r.sales_list, [["Time", (x) => `${esc(x.time)}<div style="font-size:11px;color:#64748B">${esc(x.number)}${x.origin === "offline" ? " · offline" : ""}</div>`], ["Items", (x) => `${esc(x.items)}<div style="font-size:11px;color:#64748B">${esc([x.cashier, x.customer, x.branch].filter(Boolean).join(" · "))}</div>`], ["Paid by", (x) => esc(x.paid_by ?? "")], ["Total", (x) => `${m(x.total)}${Number(x.refunded) > 0 ? `<div style="font-size:11px;color:#C44545">refunded ${m(x.refunded)}</div>` : ""}`]], [0, 1, 2]) : ""}
+${r.refunds_list ? table("Refunds", r.refunds_list, [["Time", (x) => `${esc(x.time)}<div style="font-size:11px;color:#64748B">${esc(x.number)}</div>`], ["Details", (x) => `${esc(x.items ?? "")}<div style="font-size:11px;color:#64748B">${esc([x.sale_number && `sale ${x.sale_number}`, x.reason, x.by_name].filter(Boolean).join(" · "))}</div>`], ["Amount", (x) => m(x.total)]], [0, 1]) : ""}
+${r.expenses_list ? table("Expenses", r.expenses_list, [["Expense", (x) => `${esc(x.category ?? "")}<div style="font-size:11px;color:#64748B">${esc([x.number, x.payee, x.description].filter(Boolean).join(" · "))}</div>`], ["Amount", (x) => m(x.amount)]]) : ""}
+${r.goods_received ? table("Goods received", r.goods_received, [["Receipt", (x) => esc(x.number)], ["Supplier", (x) => esc(x.supplier ?? "")], ["Invoice", (x) => esc(x.invoice ?? "")], ["Items", (x) => n(x.lines)]], [0, 1, 2]) : ""}
+${(r.cash_sessions ?? []).length ? table("Cash sessions closed", r.cash_sessions, [["Session", (x) => `${esc(x.session_number)} · ${esc(x.cashier)}`], ["Variance", (x) => `<span style="color:${Number(x.variance) === 0 ? "#16845B" : "#C44545"}">${m(x.variance)}</span>`]]) : ""}
+${(r.low_stock_list ?? []).length ? table("Low stock", r.low_stock_list, [["Product", (x) => esc(x.name)], ["On hand", (x) => `${n(x.on_hand)} ${esc(x.unit ?? "")}`], ["Reorder level", (x) => n(x.reorder_level)]]) : ""}
+${(r.expiring_list ?? []).length ? table("Expiring within 30 days", r.expiring_list, batchCols, [0, 1, 2]) : ""}
+${(r.expired_list ?? []).length ? table("Expired, still in stock", r.expired_list, batchCols, [0, 1, 2]) : ""}
 ${appUrl ? `<p style="margin-top:18px"><a href="${esc(appUrl)}/dashboard" style="display:inline-block;background:#1B6B4F;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px">Open PharmAxis</a></p>` : ""}
 </td></tr>
 <tr><td style="padding:14px 22px;font-size:11px;color:#64748B">Times use ${esc(r.organisation.timezone)}. Figures come from recorded transactions at ${esc(new Date(r.generated_at).toISOString().slice(0, 16).replace("T", " "))} UTC. Change recipients or business hours in Settings → Daily report.</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [`${r.organisation.name} — daily report for ${day}${asked ? ` (so far, as of ${asked})` : ""}`, `Sales: ${money(r.sales.total, cur)} (${r.sales.count})`, `Gross profit: ${money(gp, cur)}`, `Refunds: ${money(r.refunds.total, cur)} (${r.refunds.count})`, ...attention.map((a) => `! ${a}`)].join("\n");
+  const text = [
+    `${r.organisation.name} — daily report for ${day}${asked ? ` (so far, as of ${asked})` : ""}`,
+    `Sales: ${m(r.sales.total)} (${r.sales.count})`, `Gross profit: ${m(gp)}`, `Refunds: ${m(r.refunds.total)} (${r.refunds.count})`, `Expenses: ${m(r.expenses)}`,
+    ...attention.map((a) => `! ${a}`),
+    "", "Products sold:", ...products.map((p) => `- ${p.name}: ${n(p.qty)}${p.unit ? ` ${p.unit}` : ""} · ${m(p.revenue)}`),
+    ...(r.sales_list ? ["", "All sales:", ...r.sales_list.map((s: any) => `- ${s.time} ${s.number}: ${s.items ?? ""} · ${s.paid_by ?? ""} · ${m(s.total)}`)] : []),
+  ].join("\n");
   return { subject, html, text };
 }
