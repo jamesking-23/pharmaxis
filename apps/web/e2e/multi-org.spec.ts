@@ -63,6 +63,20 @@ test("an owner creates a second pharmacy with the same account and switches betw
   await expect(page.locator("#pharmacies").getByText(name)).toBeVisible();
   await expect(page.locator("#pharmacies").getByText("Current")).toBeVisible();
 
+  // An owner renames and edits a pharmacy from My account.
+  const renamed = `${name} Renamed`;
+  await page.locator("#pharmacies li", { hasText: name }).getByRole("button", { name: "Edit" }).click();
+  const dialog = page.locator("dialog[open]");
+  await dialog.getByRole("textbox", { name: "Pharmacy name" }).fill(renamed);
+  await dialog.locator("input[name=address]").fill("Plot 7, Entebbe Road");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(page.locator("#pharmacies").getByText(renamed)).toBeVisible();
+  const edited = await db<{ address: string }>("select address from public.organisations where name = $1", [renamed]);
+  expect(edited).toEqual([{ address: "Plot 7, Entebbe Road" }]);
+  // Owners can change their sign-in email (a confirmation link finishes the change).
+  await expect(page.locator("#email").getByRole("button", { name: "Change email" })).toBeVisible();
+
   // Only one authentication account exists for this email.
   const users = await db<{ n: string }>("select count(*)::text as n from auth.users where email = $1", [OWNER]);
   expect(users[0]!.n).toBe("1");

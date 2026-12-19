@@ -324,3 +324,8 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 
 ## Android: three-button navigation bar (19 Dec 2026)
 Android 15+ draws apps edge-to-edge, under the navigation bar. On phones with the three-button bar (~48 dp) the lowest content, the floating Add/New sale buttons and bottom sheets were hidden behind it. Fix: `useBottomInset()` (`apps/mobile/src/lib/insets.ts`) pads every stack screen (`contentStyle`), every tab scene (`sceneStyle`) and every modal (`components/keyboard-modal.tsx`, which also paints a sheet-coloured strip behind the bar). The inset drops to 0 while the keyboard is open. The barcode scanner's manual-entry sheet now uses the shared modal too.
+
+## Web POS packs, sign-in email, pharmacy details (19 Dec 2026)
+- POS product list no longer shows pack buttons or pack breakdowns (they squeezed the name off the row on phones). Adding a product sold in packs puts a line in the cart marked "Choose how this is sold" with buttons for the base unit, strip, box… (price per option) and the stock in packs. Pay, F9 and completing are blocked until every such line has a choice. A barcode registered to a pack still adds that pack directly. Android already asks for the pack in a sheet before adding.
+- My account → Sign-in email: owners change their sign-in email (Supabase Auth sends a confirmation link; staff logins are excluded). Migration 0031 keeps `profiles.email` in step with the confirmed address (invitations match on it).
+- My account → Your pharmacies: owners (and administrators, for the current pharmacy) rename and edit a pharmacy's details (legal name, registration, TIN, phone, email, address, time zone) in a dialog, with a link to the full Settings page.

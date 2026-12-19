@@ -49,6 +49,12 @@ export interface CartLine {
   prescription_item_id: string | null;
   prescription_label: string | null;
   preferred_batch_id: string | null;
+  /** Product sold in packs (e.g. tablet / strip / box): the cashier must pick one before payment. */
+  unit_pending?: boolean;
+  /** The ways this product can be sold, captured when it was added (base unit first). */
+  unit_options?: { id: string | null; name: string; factor: number; price: number }[];
+  /** Lowest price per base unit, to recompute min_price when the pack changes. */
+  base_min_price?: number | null;
 }
 
 export interface Cart {

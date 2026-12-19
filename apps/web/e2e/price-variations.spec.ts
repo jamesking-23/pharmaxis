@@ -83,6 +83,25 @@ test("add product matches the Android app: how it is sold, packs, batch and expi
   expect(units.map((u) => [u.name, u.factor, Number(u.selling_price)])).toEqual([["Strip", 10, 3000], ["Box", 100, 27000]]);
   const stock = await db<{ qty: number; batch_number: string; e: string }>("select qty_on_hand qty, batch_number, expiry_date::text e from public.batches where product_id = $1", [p!.id]);
   expect(stock).toEqual([{ qty: 200, batch_number: "AMX-77", e: "2029-03-31" }]);
+
+  // POS: the list shows no pack buttons; the cart asks capsule / strip / box and blocks payment until chosen.
+  await page.goto("/pos");
+  const search = page.locator("input[aria-label='Search products or scan a barcode']");
+  await expect(search).toBeEnabled();
+  await search.fill(name);
+  await expect(page.locator("section li").filter({ hasText: name }).getByRole("button", { name: /\+Strip|\+Box/ })).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  const cart = page.locator("aside");
+  await expect(cart.getByText(name)).toBeVisible();
+  const pay = cart.getByRole("button", { name: /^Pay/ });
+  await expect(pay).toBeDisabled();
+  await expect(page.getByTestId("unit-choice-needed")).toBeVisible();
+  await page.keyboard.press("F9");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await cart.getByRole("radio", { name: /Strip/ }).click();
+  await expect(page.getByTestId("unit-choice-needed")).toHaveCount(0);
+  await expect(pay).toBeEnabled();
+  await expect(pay).toContainText("3,000");
   expect(errors).toEqual([]);
 });
 

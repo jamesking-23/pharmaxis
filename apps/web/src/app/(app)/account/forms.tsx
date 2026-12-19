@@ -5,11 +5,31 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Field, Input } from "@/components/ui/field";
-import { saveProfile, signOutOtherSessions } from "./actions";
+import { isStaffEmail } from "@pharmaxis/core";
+import { changeEmail, saveProfile, signOutOtherSessions } from "./actions";
 
-export function AccountForms({ fullName, phone }: { fullName: string; phone: string }) {
+export function AccountForms({ fullName, phone, email, pendingEmail, canChangeEmail }: { fullName: string; phone: string; email: string; pendingEmail: string | null; canChangeEmail: boolean }) {
+  const staffLogin = isStaffEmail(email);
   return (
     <div className="space-y-4">
+      <Card id="email">
+        <CardHeader title="Sign-in email" description={staffLogin ? "This is a staff login: you sign in with your login name and PIN." : "The address you sign in with. Password resets and daily reports you subscribe to go here."} />
+        <CardBody className="space-y-3">
+          <p className="text-sm"><span className="text-muted">Current: </span><span className="font-medium">{staffLogin ? email.split("@")[0] : email}</span></p>
+          {pendingEmail && <p className="rounded-md bg-warning-50 px-3 py-2 text-xs text-warning-700">Waiting for confirmation of <strong>{pendingEmail}</strong>. Open the link we emailed to finish the change.</p>}
+          {!staffLogin && canChangeEmail && (
+            <ActionForm action={changeEmail} resetOnSuccess className="flex flex-wrap items-end gap-2">
+              {(_, pending) => (
+                <>
+                  <Field label="New email" className="min-w-56 flex-1"><Input name="email" type="email" autoComplete="email" required placeholder="you@example.com" /></Field>
+                  <Button type="submit" variant="secondary" loading={pending}>Change email</Button>
+                </>
+              )}
+            </ActionForm>
+          )}
+          {!staffLogin && !canChangeEmail && <p className="text-xs text-muted">Only pharmacy owners can change their sign-in email here. Ask an owner if yours needs to change.</p>}
+        </CardBody>
+      </Card>
       <Card>
         <CardHeader title="Profile" />
         <ActionForm action={saveProfile}>

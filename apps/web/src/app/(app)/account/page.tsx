@@ -11,17 +11,24 @@ export const metadata = { title: "My account" };
 export default async function AccountPage() {
   const ctx = await requireContext();
   const supabase = await getServerSupabase();
-  const [{ data: profile }, { data: roleRows }, { data: ownerRows }] = await Promise.all([
+  const [{ data: profile }, { data: roleRows }, { data: ownerRows }, { data: orgRows }, { data: authData }] = await Promise.all([
     supabase.from("profiles").select("full_name, phone, email").eq("id", ctx.user.id).single(),
     supabase.from("user_roles").select("org_id, roles(name)").eq("user_id", ctx.user.id),
     supabase.from("memberships").select("org_id").eq("is_owner", true).eq("status", "active").in("org_id", ctx.orgs.map((o) => o.id)),
+    supabase.from("organisations").select("id, name, legal_name, registration_number, tax_identification_number, phone, email, address, timezone, currency_code").in("id", ctx.orgs.map((o) => o.id)),
+    supabase.auth.getUser(),
   ]);
+  const authUser = authData?.user;
+  const isOwnerSomewhere = ctx.orgs.some((o) => o.is_owner);
   const pharmacies: PharmacyRow[] = ctx.orgs.map((o) => ({
     id: o.id,
     name: o.name,
     isOwner: o.is_owner,
     owners: (ownerRows ?? []).filter((r) => r.org_id === o.id).length || 1,
     roles: [...new Set((roleRows ?? []).filter((r) => r.org_id === o.id).map((r) => (r.roles as unknown as { name: string } | null)?.name).filter(Boolean) as string[])],
+    // Owners can edit every pharmacy they own; administrators the current one (the database checks settings.manage).
+    canEdit: o.is_owner || (o.id === ctx.org.id && ctx.canAnywhere("settings.manage")),
+    details: (orgRows ?? []).find((r) => r.id === o.id) ?? null,
   }));
   return (
     <div className="max-w-2xl">
@@ -34,7 +41,7 @@ export default async function AccountPage() {
           </CardBody>
         </Card>
         <Pharmacies rows={pharmacies} activeId={ctx.org.id} />
-        <AccountForms fullName={profile?.full_name ?? ""} phone={profile?.phone ?? ""} />
+        <AccountForms fullName={profile?.full_name ?? ""} phone={profile?.phone ?? ""} email={authUser?.email ?? profile?.email ?? ""} pendingEmail={authUser?.new_email ?? null} canChangeEmail={isOwnerSomewhere} />
       </div>
     </div>
   );

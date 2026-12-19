@@ -206,6 +206,8 @@ export function PosApp({ context }: { context: PosContext }) {
     return m;
   }, [cart.lines, available, stockLoaded]);
   const shortList = [...shortages.values()];
+  // Lines of pack-sold products where the cashier has not yet chosen tablet / strip / box.
+  const unchosen = cart.lines.filter((l) => l.unit_pending);
   const runSearch = useCallback(
     async (raw: string): Promise<LocalProduct[]> => {
       const term = raw.trim().toLowerCase();
@@ -259,7 +261,11 @@ export function PosApp({ context }: { context: PosContext }) {
         setRxFor(p);
         return;
       }
-      const unit = unitId ? (units.get(p.id) ?? []).find((u) => u.id === unitId) : null;
+      const packs = units.get(p.id) ?? [];
+      const unit = unitId ? packs.find((u) => u.id === unitId) : null;
+      // A product sold in packs needs an explicit choice (tablet, strip, box…) in the cart before payment,
+      // unless the scanned barcode already says which pack it is.
+      const pending = !unit && packs.length > 0;
       const factor = unit?.factor ?? 1;
       // Sellable quantity left after pending offline sales and what is already in this cart.
       const free = offlineAvailable(batches.get(p.id) ?? [], inCartByBatch, today, allocationPct, minDays).total;
@@ -273,7 +279,7 @@ export function PosApp({ context }: { context: PosContext }) {
         }
       }
       setCart((c) => {
-        const existing = c.lines.find((l) => l.product_id === p.id && l.unit_id === (unit?.id ?? null) && !rx && !l.prescription_item_id);
+        const existing = c.lines.find((l) => l.product_id === p.id && l.unit_id === (unit?.id ?? null) && !!l.unit_pending === pending && !rx && !l.prescription_item_id);
         if (existing) return { ...c, lines: c.lines.map((l) => (l.key === existing.key ? { ...l, quantity: l.quantity + 1 } : l)) };
         const price = unit?.selling_price ?? p.selling_price;
         const line: CartLine = {
@@ -294,6 +300,11 @@ export function PosApp({ context }: { context: PosContext }) {
           prescription_item_id: rx?.id ?? null,
           prescription_label: rx?.label ?? null,
           preferred_batch_id: null,
+          unit_pending: pending,
+          unit_options: packs.length
+            ? [{ id: null, name: p.base_unit, factor: 1, price: p.selling_price }, ...[...packs].sort((a, b) => a.factor - b.factor).map((u) => ({ id: u.id, name: u.name, factor: u.factor, price: u.selling_price }))]
+            : undefined,
+          base_min_price: p.min_price != null ? Number(p.min_price) : null,
         };
         return { ...c, lines: [...c.lines, line] };
       });
@@ -326,6 +337,7 @@ export function PosApp({ context }: { context: PosContext }) {
       return null;
     }
   }, [cart.lines]);
+  const canPay = cart.lines.length > 0 && !!totals && unchosen.length === 0;
 
   // ------------------------------------------------------------ hold / resume
   const holdCart = async () => {
@@ -349,7 +361,7 @@ export function PosApp({ context }: { context: PosContext }) {
       if (e.key === "F2") { e.preventDefault(); searchRef.current?.focus(); }
       if (e.key === "F4") { e.preventDefault(); setModal("customer"); }
       if (e.key === "F8") { e.preventDefault(); void holdCart(); }
-      if (e.key === "F9" || e.key === "F12") { e.preventDefault(); if (cart.lines.length) setModal("pay"); }
+      if (e.key === "F9" || e.key === "F12") { e.preventDefault(); if (canPay) setModal("pay"); else if (unchosen.length) toast.error("Choose how each item is sold", unchosen.map((l) => l.name).join(", ")); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -358,6 +370,7 @@ export function PosApp({ context }: { context: PosContext }) {
   // ------------------------------------------------------------ complete sale
   const complete = async (draft: PaymentDraft) => {
     if (!totals) return;
+    if (cart.lines.some((l) => l.unit_pending)) { toast.error("Choose how each item is sold", "Pick tablet, strip, box… on each highlighted line."); return; }
     setCompleting(true);
     try {
       const txn = crypto.randomUUID();
@@ -571,7 +584,6 @@ export function PosApp({ context }: { context: PosContext }) {
                     const qty = available(p.id);
                     const restricted = restrictedQty(p.id);
                     const rx = p.prescription_class === "prescription_only" || p.prescription_class === "controlled";
-                    const pu = units.get(p.id) ?? [];
                     return (
                       <li key={p.id} className={cn("flex items-center gap-3 border-l-[3px] px-4 py-2.5 transition-colors", i === activeIdx && query ? "border-gold-500 bg-brand-50" : "border-transparent hover:bg-paper")}>
                         <button className="min-w-0 flex-1 text-left" onClick={() => addProduct(p)}>
@@ -583,19 +595,9 @@ export function PosApp({ context }: { context: PosContext }) {
                         </button>
                         <span className="w-20 text-right sm:w-28">
                           <span className={cn("block text-sm font-semibold tabular", qty === 0 ? "text-danger-700" : "text-ink")}>{qty} <span className="text-xs font-normal text-muted">{p.base_unit}</span></span>
-                          {pu.length > 0 && qty > 0 && <span className="block truncate text-2xs text-muted" title="In packs">{packBreakdown(qty, pu, p.base_unit)}</span>}
                           {restricted > 0 && <span className="block text-2xs text-warning-700">{restricted} blocked</span>}
                         </span>
                         <span className="w-24 text-right text-sm font-semibold tabular sm:w-28">{money(p.selling_price)}</span>
-                        {pu.length > 0 && (
-                          <span className="flex gap-1">
-                            {pu.map((u) => (
-                              <button key={u.id} onClick={() => addProduct(p, u.id)} className="rounded-md border border-line-strong px-2 py-1 text-2xs font-semibold text-ink-2 transition-colors hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700" title={`${u.name} of ${u.factor} — ${money(u.selling_price)}`}>
-                                +{u.name} <span className="font-normal text-muted">{money(u.selling_price)}</span>
-                              </button>
-                            ))}
-                          </span>
-                        )}
                       </li>
                     );
                   })}
@@ -645,12 +647,18 @@ export function PosApp({ context }: { context: PosContext }) {
             ) : (
               <ul className="divide-y divide-line">
                 {cart.lines.map((l, i) => (
-                  <CartRow key={l.key} line={l} shortage={shortages.get(l.product_id)} totals={totals?.lines[i]} currency={cur} perms={perms} maxDiscountPct={settings.max_discount_pct ?? 10} onChange={(p) => updateLine(l.key, p)} onRemove={() => removeLine(l.key)} />
+                  <CartRow key={l.key} line={l} stockNote={l.unit_options ? (() => { const q = Math.max(0, available(l.product_id)); const pu = units.get(l.product_id) ?? []; const base = l.unit_options[0]?.name ?? ""; return `In stock: ${q} ${base}${pu.length && q > 0 ? ` (${packBreakdown(q, pu, base)})` : ""}`; })() : undefined} shortage={shortages.get(l.product_id)} totals={totals?.lines[i]} currency={cur} perms={perms} maxDiscountPct={settings.max_discount_pct ?? 10} onChange={(p) => updateLine(l.key, p)} onRemove={() => removeLine(l.key)} />
                 ))}
               </ul>
             )}
           </div>
           <div className="border-t border-line bg-paper p-4">
+            {unchosen.length > 0 && (
+              <div role="alert" data-testid="unit-choice-needed" className="mb-3 rounded-md border border-warning-600/30 bg-warning-50 px-3 py-2 text-xs text-warning-700">
+                <p className="font-semibold">Choose how {unchosen.length === 1 ? "this item is" : "these items are"} sold before payment</p>
+                <p className="mt-0.5">{unchosen.map((l) => l.name).join(" · ")}: pick {[...new Set(unchosen.flatMap((l) => (l.unit_options ?? []).map((o) => o.name)))].join(", ")} on the line above.</p>
+              </div>
+            )}
             {shortList.length > 0 && (
               <div role="alert" data-testid="stock-shortages" className="mb-3 rounded-md border border-danger-600/25 bg-danger-50 px-3 py-2 text-xs text-danger-700">
                 <p className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="size-3.5" aria-hidden /> {shortList.length === 1 ? "1 item is" : `${shortList.length} items are`} short of stock</p>
@@ -671,7 +679,7 @@ export function PosApp({ context }: { context: PosContext }) {
             <div className="mt-3 grid grid-cols-[auto_auto_1fr] gap-2">
               <Button variant="secondary" size="lg" icon={<PauseCircle className="size-4" />} onClick={holdCart} disabled={!cart.lines.length} title="Hold (F8)" data-tour="pos-hold"><span className="md:sr-only lg:not-sr-only">Hold</span></Button>
               <Button variant="ghost" size="lg" icon={<Trash2 className="size-4" />} onClick={() => cart.lines.length && confirm("Clear this sale?") && setCart(() => emptyCart())} disabled={!cart.lines.length} title="Clear sale"><span className="md:sr-only lg:not-sr-only">Clear</span></Button>
-              <Button size="lg" data-tour="pos-pay" onClick={() => setModal("pay")} disabled={!cart.lines.length || !totals} className="h-12 bg-gold-500 text-base font-extrabold text-forest-950 shadow-[0_8px_20px_-10px_rgb(168_132_63/0.9)] hover:bg-gold-600 hover:text-forest-950 active:bg-gold-700">Pay {totals ? money(totals.total) : ""}</Button>
+              <Button size="lg" data-tour="pos-pay" onClick={() => setModal("pay")} disabled={!canPay} className="h-12 bg-gold-500 text-base font-extrabold text-forest-950 shadow-[0_8px_20px_-10px_rgb(168_132_63/0.9)] hover:bg-gold-600 hover:text-forest-950 active:bg-gold-700">Pay {totals ? money(totals.total) : ""}</Button>
             </div>
           </div>
         </aside>
@@ -712,8 +720,8 @@ export function PosApp({ context }: { context: PosContext }) {
   );
 }
 
-function CartRow({ line, shortage, totals, currency, perms, maxDiscountPct, onChange, onRemove }: {
-  line: CartLine; shortage?: { need: number; have: number; short: number }; totals?: { lineTotal: number; gross: number }; currency: string; perms: PosContext["perms"]; maxDiscountPct: number;
+function CartRow({ line, stockNote, shortage, totals, currency, perms, maxDiscountPct, onChange, onRemove }: {
+  line: CartLine; stockNote?: string; shortage?: { need: number; have: number; short: number }; totals?: { lineTotal: number; gross: number }; currency: string; perms: PosContext["perms"]; maxDiscountPct: number;
   onChange: (p: Partial<CartLine>) => void; onRemove: () => void;
 }) {
   const [edit, setEdit] = useState(false);
@@ -736,6 +744,25 @@ function CartRow({ line, shortage, totals, currency, perms, maxDiscountPct, onCh
         </button>
         <span className="text-sm font-semibold tabular">{totals ? money(totals.lineTotal) : "—"}</span>
       </div>
+      {line.unit_options && line.unit_options.length > 1 && (
+        <div className={cn("mt-2 rounded-md p-2", line.unit_pending ? "border border-warning-600/40 bg-warning-50" : "bg-cloud")}>
+          <p className={cn("text-2xs font-semibold", line.unit_pending ? "text-warning-700" : "text-muted")}>{line.unit_pending ? "Choose how this is sold" : "Sold as"}{stockNote ? <span className="ml-1 font-normal text-muted">· {stockNote}</span> : null}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label={`How ${line.name} is sold`}>
+            {line.unit_options.map((o) => {
+              const on = !line.unit_pending && line.unit_id === o.id;
+              return (
+                <button key={o.id ?? "base"} type="button" role="radio" aria-checked={on}
+                  onClick={() => onChange({ unit_id: o.id, unit_name: o.name, factor: o.factor, list_price: o.price, unit_price: o.price, discount_amount: 0, unit_pending: false,
+                    min_price: line.base_min_price != null ? Math.round(line.base_min_price * o.factor * 100) / 100 : line.factor === 1 ? line.min_price ?? null : null })}
+                  className={cn("rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors", on ? "border-brand-600 bg-brand-50 text-brand-700" : "border-line-strong bg-white text-ink-2 hover:border-brand-600")}>
+                  <span className="block font-semibold capitalize">{o.name}{o.factor > 1 ? <span className="font-normal text-muted"> · {o.factor}</span> : null}</span>
+                  <span className="block tabular text-muted">{money(o.price)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div className="mt-2 flex items-center gap-2">
         <div className="flex items-center rounded-md border border-line-strong">
           <button className="px-2 py-1.5 text-ink-2 hover:bg-cloud disabled:opacity-40" onClick={() => onChange({ quantity: Math.max(1, line.quantity - 1) })} disabled={line.quantity <= 1} aria-label="Decrease quantity"><Minus className="size-3.5" /></button>
