@@ -26,7 +26,6 @@ export const HELP_TOURS: HelpTour[] = [
     id: "web-make-a-sale", title: "Make a sale at the till", module: "pos", platform: "web", route: "/pos", article: "9.3", needs: ["sales.create"],
     steps: [
       { title: "The point of sale", body: "This tour shows where things are on the till. It does not add items or take payment." },
-      { target: "pos-session", title: "Cash session", body: "Each cashier sells inside their own cash session. Open it at the start of your shift and count the opening float." },
       { target: "pos-search", title: "Find the product", body: "Scan the barcode or type part of the name, generic name or code. Press Enter to add the first match. The batch that expires first is used automatically." },
       { target: "pos-customer", title: "Customer", body: "Optional for most sales. Needed for credit sales and for dispensing against a prescription (F4)." },
       { target: "pos-cart", title: "The cart", body: "Change quantities here. Sellers with permission can agree a lower price or give a discount, within the limits set by the owner." },
@@ -94,7 +93,7 @@ export const HELP_TOURS: HelpTour[] = [
   {
     id: "android-make-a-sale", title: "Sell on Android", module: "pos", platform: "android", route: "/pos", article: "13.4", needs: ["sales.create"],
     steps: [
-      { screen: "/pos", title: "The Sell tab", body: "The cash session number appears at the top right. If no session is open, open one with the opening float." },
+      { screen: "/pos", title: "The Sell tab", body: "Start selling straight away: there is no till to open or close. Every sale, cash or otherwise, is recorded as you go." },
       { screen: "/pos", title: "Add products", body: "Search by name or barcode, or tap the scan icon. Tap + to add a product; products marked Rx ask for the verified prescription." },
       { screen: "/pos", title: "Charge", body: "Review the cart and tap Charge. Choose the payment method(s), split amounts if needed, and enter the cash received or the transaction reference." },
       { screen: "/pos", title: "Confirm", body: "The sale is completed only when you tap Confirm payment. The Sale complete screen then offers Print receipt and Share receipt." },

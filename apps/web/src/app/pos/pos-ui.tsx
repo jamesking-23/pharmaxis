@@ -26,18 +26,17 @@ export interface PaymentDraft {
 
 const ICON: Record<string, typeof Banknote> = { cash: Banknote, mobile_money: Smartphone, bank_transfer: Landmark, card: CreditCard, credit: Clock, other: CreditCard };
 
-export function PaymentModal({ total, currency, methods, cashAllowed, sessionMissing, online, completing, onClose, onComplete }: {
-  total: number; currency: string; methods: LocalPaymentMethod[]; cashAllowed: boolean; sessionMissing: boolean; online: boolean; completing: boolean;
+export function PaymentModal({ total, currency, methods, online, completing, onClose, onComplete }: {
+  total: number; currency: string; methods: LocalPaymentMethod[]; online: boolean; completing: boolean;
   onClose: () => void; onComplete: (d: PaymentDraft) => void;
 }) {
   const money = (n: number) => formatMoney(n, currency);
   const cash = methods.find((m) => m.kind === "cash");
-  const [lines, setLines] = useState<PaymentDraft["payments"]>(() => (cash && cashAllowed ? [{ method: cash, amount: total, tendered: total, reference: "" }] : []));
+  const [lines, setLines] = useState<PaymentDraft["payments"]>(() => (cash ? [{ method: cash, amount: total, tendered: total, reference: "" }] : []));
   const paid = lines.reduce((s, l) => s + l.amount, 0);
   const remaining = Math.round((total - paid) * 100) / 100;
   const v = validatePayments(total, lines.map((l) => ({ kind: l.method.kind, amount: l.amount, tendered: l.method.kind === "cash" ? l.tendered : undefined, reference: l.reference, requiresReference: l.method.requires_reference })));
   const add = (m: LocalPaymentMethod) => {
-    if (m.kind === "cash" && !cashAllowed) return;
     setLines((ls) => {
       const amt = Math.max(0, Math.round((total - ls.reduce((s, l) => s + l.amount, 0)) * 100) / 100);
       if (ls.length === 1 && ls[0]!.amount === total && !ls[0]!.reference) return [{ method: m, amount: total, tendered: total, reference: "" }];
@@ -88,15 +87,13 @@ export function PaymentModal({ total, currency, methods, cashAllowed, sessionMis
           <div className="mt-4 grid grid-cols-2 gap-2">
             {methods.map((m) => {
               const Icon = ICON[m.kind] ?? CreditCard;
-              const disabled = m.kind === "cash" && !cashAllowed;
               return (
-                <button key={m.id} onClick={() => add(m)} disabled={disabled} className={cn("flex items-center gap-2 rounded-md border px-3 py-2.5 text-left text-sm font-medium transition-colors", disabled ? "cursor-not-allowed border-line opacity-40" : "border-line-strong hover:border-brand-600 hover:bg-brand-50")}>
+                <button key={m.id} onClick={() => add(m)} className="flex items-center gap-2 rounded-md border border-line-strong px-3 py-2.5 text-left text-sm font-medium transition-colors hover:border-brand-600 hover:bg-brand-50">
                   <Icon className="size-4 text-brand-700" /> {m.name}
                 </button>
               );
             })}
           </div>
-          {sessionMissing && !cashAllowed && <p className="mt-3 text-xs text-warning-700">Cash is unavailable until you open a cash session.</p>}
           <p className="mt-3 text-2xs text-muted">Mobile money and card payments are recorded manually with their transaction reference. They are not verified with the provider.</p>
         </div>
         <div className="space-y-3">
@@ -413,66 +410,6 @@ function Stat({ label, value, tone, sub }: { label: string; value: string; tone?
       <p className={cn("mt-0.5 font-semibold", tone === "warn" && "text-warning-700", tone === "bad" && "text-danger-700", tone === "ok" && "text-success-700")}>{value}</p>
       {sub && <p className="text-2xs text-muted">{sub}</p>}
     </div>
-  );
-}
-
-// ============================================================ cash session
-export interface PosSession { id: string; session_number: string; opening_float: number; auto_opened: boolean }
-
-export function SessionControls({ online, session, canManage, branchId, deviceId, currency, onChange }: {
-  online: boolean; session: PosSession | null; canManage: boolean; branchId: string; deviceId: string | null; currency: string; onChange: (closed?: boolean) => void;
-}) {
-  const [mode, setMode] = useState<null | "open" | "close" | "float">(null);
-  const [amount, setAmount] = useState("");
-  const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ expected_cash: number; counted_cash: number; variance: number } | null>(null);
-  const toast = useToast();
-  if (!canManage) return null;
-  const submit = async () => {
-    setBusy(true);
-    const sb = getBrowserSupabase();
-    const { data, error } = mode === "open"
-      ? await sb.rpc("open_cash_session", { p_branch: branchId, p_opening_float: Number(amount || 0), p_device: deviceId as string })
-      : mode === "float"
-        ? await sb.rpc("set_cash_session_float", { p_session: session!.id, p_opening_float: Number(amount || 0) })
-        : await sb.rpc("close_cash_session", { p_session: session!.id, p_counted_cash: Number(amount || 0), p_notes: notes || undefined });
-    setBusy(false);
-    if (error) return toast.error("Cash session", parseDbError(error).message);
-    if (mode === "close") setResult(data as never);
-    else { toast.success(mode === "float" ? "Starting cash updated" : "Cash session opened"); setMode(null); }
-    setAmount("");
-    onChange(mode === "close");
-  };
-  return (
-    <>
-      <button disabled={!online} onClick={() => { setResult(null); setMode(session ? "close" : "open"); }} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium disabled:opacity-50", session ? "hover:bg-white/10" : "bg-brand-600 hover:bg-brand-700")} title={online ? undefined : "Cash sessions are opened and closed online"}>
-        <Banknote className="size-3.5" /> <span className="hidden sm:inline">{session ? session.session_number : "Open cash session"}</span>
-      </button>
-      <Modal open={!!mode} onClose={() => setMode(null)} title={mode === "open" ? "Open cash session" : mode === "float" ? `Starting cash for ${session?.session_number ?? "session"}` : `Close ${session?.session_number ?? "session"}`} size="sm"
-        footer={result ? <Button onClick={() => setMode(null)}>Done</Button> : <><Button variant="secondary" onClick={() => setMode(null)}>Cancel</Button><Button loading={busy} onClick={submit}>{mode === "open" ? "Open session" : mode === "float" ? "Save" : "Close session"}</Button></>}>
-        {result ? (
-          <dl className="space-y-1.5 text-sm">
-            <div className="flex justify-between"><dt>Expected cash</dt><dd className="tabular">{formatMoney(result.expected_cash, currency)}</dd></div>
-            <div className="flex justify-between"><dt>Counted cash</dt><dd className="tabular">{formatMoney(result.counted_cash, currency)}</dd></div>
-            <div className={cn("flex justify-between font-semibold", result.variance === 0 ? "text-success-700" : "text-danger-700")}><dt>Variance</dt><dd className="tabular">{formatMoney(result.variance, currency)}</dd></div>
-          </dl>
-        ) : (
-          <div className="space-y-3">
-            {mode === "close" && session && (
-              <p className="rounded-md bg-cloud px-3 py-2 text-xs text-muted">
-                {session.auto_opened ? "Opened automatically" : "Opened"} with {formatMoney(session.opening_float, currency)} starting cash.{" "}
-                <button type="button" className="font-semibold text-brand-700 underline" onClick={() => { setAmount(String(session.opening_float || "")); setMode("float"); }}>Change starting cash</button>
-              </p>
-            )}
-            <Field label={mode === "open" ? "Opening float (cash in drawer)" : mode === "float" ? "Cash that was in the drawer when the session started" : "Counted cash in drawer"} required><Input type="number" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
-            {mode === "float" && <p className="text-xs text-muted">Sessions open automatically with 0. Enter the float you started with so the closing count balances. The change is recorded in the audit log.</p>}
-            {mode === "close" && <Field label="Notes"><Input value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>}
-            {mode === "close" && <p className="text-xs text-muted">Count the cash before seeing the expected figure. Any variance is recorded and posted.</p>}
-          </div>
-        )}
-      </Modal>
-    </>
   );
 }
 

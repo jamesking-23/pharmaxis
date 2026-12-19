@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, admin, assertJournalBalanced, expectError, pool, rpc, rpcRows, setupPharmacy, type Pharmacy } from "./helpers";
 
-type Session = { id: string; session_number: string; opening_float: number; auto_opened: boolean; opened_now: boolean };
 type Device = { id: string; code: string; name: string; status: string; branch_id: string };
 
 let ph: Pharmacy;
@@ -17,36 +16,11 @@ afterAll(async () => {
   await pool.end();
 });
 
-describe("Automatic cash sessions", () => {
-  it("opens one session for the cashier and returns the same one afterwards", async () => {
-    const first = await rpc<Session>(cashier, "ensure_cash_session", ph.branchId, null);
-    expect(first.opened_now).toBe(true);
-    expect(first.auto_opened).toBe(true);
-    expect(Number(first.opening_float)).toBe(0);
-    const again = await rpc<Session>(cashier, "ensure_cash_session", ph.branchId, null);
-    expect(again.id).toBe(first.id);
-    expect(again.opened_now).toBe(false);
-    const audit = await admin<{ n: string }>("select count(*)::text as n from public.audit_events where entity_id = $1 and action = 'cash_session.auto_opened'", [first.id]);
-    expect(audit[0]!.n).toBe("1");
-  });
-
-  it("lets the cashier correct the float of their own open session, and nobody else", async () => {
-    const s = await rpc<Session>(cashier, "ensure_cash_session", ph.branchId, null);
-    await rpc(cashier, "set_cash_session_float", s.id, 50000);
-    const row = await admin<{ opening_float: string }>("select opening_float from public.cash_sessions where id = $1", [s.id]);
-    expect(Number(row[0]!.opening_float)).toBe(50000);
-    await expectError(rpc(ph.owner, "set_cash_session_float", s.id, 1), /only the cashier/);
-    await expectError(rpc(cashier, "set_cash_session_float", s.id, -5), /invalid_amount/);
-    await rpc(cashier, "close_cash_session", s.id, 50000, null);
-    await expectError(rpc(cashier, "set_cash_session_float", s.id, 10), /cash_session_closed/);
-    const next = await rpc<Session>(cashier, "ensure_cash_session", ph.branchId, null);
-    expect(next.id).not.toBe(s.id);
-    expect(next.opened_now).toBe(true);
-  });
-
-  it("returns nothing for someone who may not run a cash session", async () => {
-    const accountant = await addMember(ph, "accountant", ph.branchId);
-    expect(await rpc(accountant, "ensure_cash_session", ph.branchId, null)).toBeNull();
+describe("Retired cash sessions", () => {
+  it("ensure_cash_session no longer opens a session (older apps still call it)", async () => {
+    expect(await rpc(cashier, "ensure_cash_session", ph.branchId, null)).toBeNull();
+    const rows = await admin<{ n: string }>("select count(*)::text as n from public.cash_sessions where opened_by = $1", [cashier]);
+    expect(rows[0]!.n).toBe("0");
   });
 });
 

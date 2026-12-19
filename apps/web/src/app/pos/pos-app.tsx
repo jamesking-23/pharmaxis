@@ -13,7 +13,6 @@ import {
   Receipt,
   RefreshCw,
   Search,
-  ShieldAlert,
   AlertTriangle,
   Trash2,
   User,
@@ -39,7 +38,7 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import { getMeta, setMeta, type Cart, type CartLine, type HeldCart, type LocalBatch, type LocalPaymentMethod, type LocalProduct, type LocalReceipt, type LocalUnit, type ReceiptPrintData } from "@/pos/db";
 import { applyLocalAllocations, isNetworkError, nextReceiptSeq, pendingSoldByBatch } from "@/pos/engine";
 import { usePosEngine } from "./use-pos-engine";
-import { CustomerPicker, HeldDrawer, PaymentModal, ReceiptModal, RxPicker, SessionControls, SyncDrawer, CameraScanner, type PaymentDraft, type PosSession } from "./pos-ui";
+import { CustomerPicker, HeldDrawer, PaymentModal, ReceiptModal, RxPicker, SyncDrawer, CameraScanner, type PaymentDraft } from "./pos-ui";
 import { AutoInfo } from "@/components/ui/info-tip";
 import { HelpButton } from "@/components/help/help-button";
 
@@ -104,7 +103,6 @@ export function PosApp({ context }: { context: PosContext }) {
   const [pendingSold, setPendingSold] = useState<Record<string, number>>({});
   const [methods, setMethods] = useState<LocalPaymentMethod[]>([]);
   const [settings, setSettings] = useState<Settings>({});
-  const [session, setSession] = useState<PosSession | null>(null);
   const [modal, setModal] = useState<null | "pay" | "customer" | "held" | "sync" | "receipt" | "scan">(null);
   // Phones show one pane at a time (products or cart); tablets and desktops show both side by side.
   const [pane, setPane] = useState<"products" | "cart">("products");
@@ -148,7 +146,6 @@ export function PosApp({ context }: { context: PosContext }) {
         toast.info("Recovered the sale that was in progress");
       }
     });
-    getMeta<PosSession | null>(db, `cash_session_${user.id}`).then((s) => s && setSession(s));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine.ready, db, user.id]);
 
@@ -163,40 +160,6 @@ export function PosApp({ context }: { context: PosContext }) {
     [db],
   );
 
-  // The cashier's open cash session, opened automatically (0 float) when there is none.
-  // After a cashier closes their session, the next one opens on their next visit to the POS, not straight away.
-  const closedThisVisit = useRef(false);
-  const fetchSession = useCallback(async (): Promise<PosSession | null> => {
-    const sb = getBrowserSupabase();
-    let s: PosSession | null = null;
-    if (perms.manageSession && !closedThisVisit.current) {
-      const { data, error } = await sb.rpc("ensure_cash_session", { p_branch: branch.id, p_device: engine.device?.id });
-      if (!error && data) {
-        const d = data as unknown as PosSession & { opened_now: boolean };
-        s = { id: d.id, session_number: d.session_number, opening_float: Number(d.opening_float), auto_opened: d.auto_opened };
-        if (d.opened_now) toast.info(`Cash session ${d.session_number} opened automatically`, "Cash is ready. If the drawer already has cash in it, set the starting cash from the session button.");
-      }
-    }
-    if (!s) {
-      const { data } = await sb.from("cash_sessions").select("id, session_number, opening_float, auto_opened").eq("branch_id", branch.id).eq("opened_by", user.id).eq("status", "open").maybeSingle();
-      s = data ? { id: data.id, session_number: data.session_number, opening_float: Number(data.opening_float), auto_opened: data.auto_opened } : null;
-    }
-    await setMeta(db, `cash_session_${user.id}`, s);
-    return s;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [branch.id, user.id, db, perms.manageSession, engine.device?.id]);
-  const loadSession = useCallback((closed?: boolean) => {
-    if (closed) closedThisVisit.current = true;
-    if (engine.online) void fetchSession().then(setSession);
-  }, [engine.online, fetchSession]);
-  useEffect(() => {
-    if (!engine.ready || !engine.online) return;
-    let alive = true;
-    fetchSession().then((s) => alive && setSession(s));
-    return () => {
-      alive = false;
-    };
-  }, [engine.ready, engine.online, fetchSession]);
 
   // ------------------------------------------------------------ stock
   const allocationPct = engine.online ? 100 : (engine.device?.offline_allocation_pct ?? 100);
@@ -415,7 +378,7 @@ export function PosApp({ context }: { context: PosContext }) {
         };
       });
       const payments = draft.payments.map((p) => ({ payment_method_id: p.method.id, amount: p.amount, tendered: p.method.kind === "cash" ? p.tendered : undefined, reference: p.reference || undefined }));
-      const base = { client_txn_id: txn, branch_id: branch.id, device_id: engine.device?.id ?? null, cash_session_id: session?.id ?? null, customer_id: cart.customer?.id ?? null, notes: cart.note || undefined, items, payments };
+      const base = { client_txn_id: txn, branch_id: branch.id, device_id: engine.device?.id ?? null, cash_session_id: null, customer_id: cart.customer?.id ?? null, notes: cart.note || undefined, items, payments };
       const print = (number: string, offline: boolean): ReceiptPrintData => ({
         orgName: org.name, branchName: branch.name, branchAddress: branch.address, header: settings.receipt_header, slogan: settings.receipt_slogan, footer: settings.receipt_footer,
         number, at: new Date().toISOString(), cashier: user.name, customer: cart.customer?.name, currency: cur,
@@ -494,7 +457,6 @@ export function PosApp({ context }: { context: PosContext }) {
 
   // ------------------------------------------------------------ render
   const snapshotAge = engine.snapshotAt ? Math.round((clock - Date.parse(engine.snapshotAt)) / 60000) : null;
-  const cashRequired = engine.online && perms.manageSession && !session;
 
   return (
     <div className="flex h-dvh flex-col bg-cloud">
@@ -509,7 +471,6 @@ export function PosApp({ context }: { context: PosContext }) {
           <p className="truncate text-2xs text-ivory/60">{user.name}{engine.device ? ` · ${engine.device.name} (${engine.device.code})` : " · terminal not registered"}</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <span data-tour="pos-session" className="inline-flex"><SessionControls online={engine.online} session={session} canManage={perms.manageSession} branchId={branch.id} deviceId={engine.device?.id ?? null} currency={cur} onChange={loadSession} /></span>
           <button data-tour="pos-sync" onClick={() => setModal("sync")} className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium", engine.online ? "bg-white/10 hover:bg-white/15" : "bg-warning-600 text-forest-950")} title="Synchronisation status">
             {engine.syncing ? <RefreshCw className="size-3.5 animate-spin" /> : engine.online ? <Wifi className="size-3.5" /> : <CloudOff className="size-3.5" />}
             {engine.online ? "Online" : "Offline"}
@@ -707,7 +668,6 @@ export function PosApp({ context }: { context: PosContext }) {
                 <div className="flex items-baseline justify-between border-t border-line pt-2"><dt className="eyebrow">Total</dt><dd className="text-[1.75rem] font-extrabold leading-8 tracking-tight tabular">{money(totals.total)}</dd></div>
               </dl>
             )}
-            {cashRequired && <p className="mt-2 flex items-center gap-1.5 text-xs text-warning-700"><ShieldAlert className="size-3.5" /> No cash session open. Use the cash session button to open one.</p>}
             <div className="mt-3 grid grid-cols-[auto_auto_1fr] gap-2">
               <Button variant="secondary" size="lg" icon={<PauseCircle className="size-4" />} onClick={holdCart} disabled={!cart.lines.length} title="Hold (F8)" data-tour="pos-hold"><span className="md:sr-only lg:not-sr-only">Hold</span></Button>
               <Button variant="ghost" size="lg" icon={<Trash2 className="size-4" />} onClick={() => cart.lines.length && confirm("Clear this sale?") && setCart(() => emptyCart())} disabled={!cart.lines.length} title="Clear sale"><span className="md:sr-only lg:not-sr-only">Clear</span></Button>
@@ -722,8 +682,6 @@ export function PosApp({ context }: { context: PosContext }) {
           total={totals.total}
           currency={cur}
           methods={methods.filter((m) => m.kind !== "credit" || (perms.credit && settings.allow_credit_sales && cart.customer))}
-          cashAllowed={!engine.online || !!session || !perms.manageSession}
-          sessionMissing={engine.online && !session}
           online={engine.online}
           completing={completing}
           onClose={() => setModal(null)}

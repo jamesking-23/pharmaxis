@@ -305,3 +305,9 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - Web POS Take payment: Enter completes the sale when the payment is valid (it used to press the focused close button). Payment-method and quick-amount buttons and Back keep their own Enter; the dialog opens in the cash-received field.
 - Migration `20261215000029_receipt_slogan.sql`: `organisation_settings.receipt_slogan` (≤120 chars). Set in Settings (web and Android); printed in italics under the pharmacy name on web and Android receipts. Android receipts now also print the receipt header and footer. DB test: `receipt-slogan.test.ts`.
 
+
+## Cash sessions retired (19 Dec 2026)
+- Migration `20261219000030_retire_cash_sessions.sql`: `complete_sale` / `refund_sale` no longer require an open session for cash (a closed or foreign session sent by an older app is ignored, not an error); `ensure_cash_session` is a no-op returning null; open sessions are closed with counted = expected and no variance journal.
+- Web POS: session button, "no cash session" warnings and the cash-lock in Take payment removed; menu entry "Cash sessions" removed (page kept for history); refund hint removed; daily report hides the empty sessions section.
+- Android: session chip, session modal, cash-lock and refund drawer lookup removed; "Cash & Till" removed from More (screen kept).
+- Help tours/text updated. The User Manual and its generated help chapters still describe sessions: to be rewritten.

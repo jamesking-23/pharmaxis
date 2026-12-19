@@ -27,7 +27,6 @@ export default function Others() {
     { title: "Sales Reports", icon: "chart", path: "/reports", visible: canAnywhere("reports.view") || canAnywhere("finance.view") },
     { title: "Approvals", icon: "checkCircle", path: "/approvals", badge: att.approvals, visible: canAnywhere("inventory.approve_adjustment") || canAnywhere("purchasing.approve_po") },
     { title: "Customers & Rx", icon: "users", path: canAnywhere("customers.view") ? "/customers" : "/prescriptions", visible: canAnywhere("customers.view") || canAnywhere("patients.view") },
-    { title: "Cash & Till", icon: "wallet", path: "/cash", visible: canAnywhere("cash.manage_session") || canAnywhere("cash.view_all_sessions") || canAnywhere("sales.view") },
     { title: "Settings", icon: "settings", path: canAnywhere("settings.manage") ? "/settings" : "/devices", visible: canAnywhere("settings.manage") || canAnywhere("devices.manage") },
     { title: "Help & Support", icon: "help", path: "/help", visible: true },
   ];

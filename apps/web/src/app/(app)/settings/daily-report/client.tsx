@@ -100,7 +100,7 @@ export function ReportSettingsForm({ enabled, recipients, delay }: { enabled: bo
       <Field label="Recipients" hint="Up to 10 email addresses, separated by commas." className="sm:col-span-2">
         <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="owner@pharmacy.ug, manager@pharmacy.ug" inputMode="email" />
       </Field>
-      <Field label="Send after closing" hint="Gives staff time to close cash sessions first.">
+      <Field label="Send after closing" hint="Gives staff time to finish the last sales of the day.">
         <Select value={String(mins)} onChange={(e) => setMins(Number(e.target.value))}>
           {[0, 15, 30, 60, 90, 120].map((m) => <option key={m} value={m}>{m === 0 ? "At closing time" : `${m} minutes`}</option>)}
         </Select>

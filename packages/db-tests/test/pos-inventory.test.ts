@@ -337,18 +337,19 @@ describe("Cash sessions", () => {
     const result = await rpc<{ expected_cash: number; variance: number }>(cashier, "close_cash_session", s, 10900, "Short by 100");
     expect(result.expected_cash).toBe(11000);
     expect(result.variance).toBe(-100);
-    await expectError(
-      rpc(cashier, "complete_sale", saleInput(ph, [{ product_id: ph.paracetamol, quantity: 1 }], [{ payment_method_id: ph.cash, amount: 200 }], { cash_session_id: s })),
-      /cash_session_closed/,
-    );
+    // Cash sessions are retired: a sale naming a closed session still goes through, unlinked.
+    const late = await rpc<SaleResult>(cashier, "complete_sale", saleInput(ph, [{ product_id: ph.paracetamol, quantity: 1 }], [{ payment_method_id: ph.cash, amount: 200 }], { cash_session_id: s }));
+    const [ls] = await admin<{ cash_session_id: string | null }>("select cash_session_id from public.sales where id = $1", [late.sale_id]);
+    expect(ls!.cash_session_id).toBeNull();
   });
 
-  it("requires an open cash session for cash sales", async () => {
+  it("takes cash sales and cash refunds without any cash session", async () => {
     const cashier = await addMember(ph, "cashier", ph.branchId);
-    await expectError(
-      rpc(cashier, "complete_sale", saleInput(ph, [{ product_id: ph.paracetamol, quantity: 1 }], [{ payment_method_id: ph.cash, amount: 200 }], { cash_session_id: null })),
-      /cash_session_required/,
-    );
+    const sale = await rpc<SaleResult>(cashier, "complete_sale", saleInput(ph, [{ product_id: ph.paracetamol, quantity: 1 }], [{ payment_method_id: ph.cash, amount: 200 }], { cash_session_id: null }));
+    expect(sale.total).toBe(200);
+    await rpc(ph.owner, "refund_sale", { sale_id: sale.sale_id, client_refund_id: crypto.randomUUID(), kind: "refund", reason: "Returned", payment_method_id: ph.cash });
+    const [r] = await admin<{ n: string }>("select count(*)::text as n from public.refunds where sale_id = $1 and cash_session_id is null", [sale.sale_id]);
+    expect(r!.n).toBe("1");
   });
 });
 

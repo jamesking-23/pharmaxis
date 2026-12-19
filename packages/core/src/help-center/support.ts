@@ -11,7 +11,7 @@ export interface SupportCategoryInfo {
 export const SUPPORT_CATEGORIES: SupportCategoryInfo[] = [
   { id: "error_message", label: "An error message appeared", description: "PharmAxis refused an action and showed a message.",
     selfHelp: [
-      "Read the message: most say exactly what is missing — a permission, an open cash session, a verified prescription, a category.",
+      "Read the message: most say exactly what is missing — a permission, a verified prescription, a category.",
       "Search the message text in Help: every PharmAxis error message is listed with what to do.",
       "If it mentions permission, ask your pharmacy's owner or administrator to check your role and branch.",
     ] },

@@ -19,7 +19,6 @@ export const NAV: NavItem[] = [
     children: [
       { href: "/pos", label: "Sell", any: ["sales.create"] },
       { href: "/sales", label: "Sales history", any: ["sales.view"] },
-      { href: "/cash-sessions", label: "Cash sessions", any: ["cash.manage_session", "cash.view_all_sessions"] },
     ],
   },
   {

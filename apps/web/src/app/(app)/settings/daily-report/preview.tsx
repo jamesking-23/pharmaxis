@@ -70,7 +70,7 @@ export function ReportPreview({ report: r }: { report: DailyReport }) {
         <List title="Payments" rows={r.payments.map((p) => [p.name, m(p.amount)])} />
         <List title="Branches" rows={r.branches.map((b) => [b.name, `${m(b.total)} · ${b.count}`])} />
         <List title="Top products" rows={r.top_products.map((p) => [p.name, `${m(p.revenue)} · ${p.qty}`])} />
-        <List title="Cash sessions closed" rows={r.cash_sessions.map((c) => [`${c.session_number} · ${c.cashier ?? ""}`, `variance ${m(c.variance)}`])} />
+        {(r.cash_sessions ?? []).length > 0 && <List title="Cash sessions closed" rows={r.cash_sessions.map((c) => [`${c.session_number} · ${c.cashier ?? ""}`, `variance ${m(c.variance)}`])} />}
       </div>
     </div>
   );

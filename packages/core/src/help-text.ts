@@ -40,7 +40,7 @@ export const HELP_TEXT: [string, string][] = [
   ["Register this terminal|Offline terminal settings", "Lets this device keep selling during internet outages. Each registered device gets its own share of stock to sell offline."],
   // ---------------------------------------------------------------- role permissions, uploads
   ["Permissions: Dashboard", "Whether people with this role can see the dashboard figures and alerts."],
-  ["Permissions: Sales", "What this role can do at the till: sell, give discounts, change prices, refund, sell on credit and handle cash sessions."],
+  ["Permissions: Sales", "What this role can do at the till: sell, give discounts, change prices, refund, and sell on credit."],
   ["Permissions: Inventory", "What this role can do with stock: see it, see costs, receive goods, adjust, transfer, count and approve changes."],
   ["Permissions: Catalogue", "Whether this role can add products and change their details and prices."],
   ["Permissions: Purchasing", "What this role can do with suppliers, purchase orders and supplier payments."],
@@ -118,7 +118,7 @@ export const HELP_TEXT: [string, string][] = [
   ["Devices", "Tills and phones registered to sell for a branch, including offline. Revoke a lost device here."],
   ["Business hours|Branch business hours", "When each branch opens and closes. Used to send the end-of-day report at the right time."],
   ["Business hours & daily report|End-of-day email report|Daily report email", "An email summary of the day's sales, prepared after the last branch closes. Emails are only sent once an email provider is connected."],
-  ["Cash sessions|Cash tills|Cash & Till", "Open a till with a starting float, take cash sales, then count and close it. Differences are recorded."],
+  ["Cash sessions|Cash tills|Cash & Till", "Past till sessions, kept for the record. Tills are no longer opened or closed: sell straight away."],
   ["My account|Profile|Security", "Your own name, photo, password and sign-in details."],
   ["Profile photo", "A picture shown next to your name so colleagues recognise you."],
   ["Traceability", "Which batches went where, so you can find every sale of a batch if it is recalled."],

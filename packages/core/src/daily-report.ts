@@ -46,7 +46,7 @@ ${attention.length ? `<div style="margin:16px 0;padding:12px 14px;background:#FF
 <h3 style="font-size:14px;margin:18px 0 6px">Payments</h3>${rows(r.payments, [["Method", (x) => esc(x.name)], ["Amount", (x) => money(x.amount, cur)]])}
 <h3 style="font-size:14px;margin:18px 0 6px">Branches</h3>${rows(r.branches, [["Branch", (x) => esc(x.name)], ["Sales", (x) => `${money(x.total, cur)} · ${x.count}`]])}
 <h3 style="font-size:14px;margin:18px 0 6px">Top products</h3>${rows(r.top_products, [["Product", (x) => esc(x.name)], ["Revenue", (x) => `${money(x.revenue, cur)} · ${x.qty}`]])}
-<h3 style="font-size:14px;margin:18px 0 6px">Cash sessions closed</h3>${rows(r.cash_sessions, [["Session", (x) => `${esc(x.session_number)} · ${esc(x.cashier)}`], ["Variance", (x) => `<span style="color:${Number(x.variance) === 0 ? "#16845B" : "#C44545"}">${money(x.variance, cur)}</span>`]])}
+${(r.cash_sessions ?? []).length ? `<h3 style="font-size:14px;margin:18px 0 6px">Cash sessions closed</h3>${rows(r.cash_sessions, [["Session", (x) => `${esc(x.session_number)} · ${esc(x.cashier)}`], ["Variance", (x) => `<span style="color:${Number(x.variance) === 0 ? "#16845B" : "#C44545"}">${money(x.variance, cur)}</span>`]])}` : ""}
 <p style="font-size:13px;margin-top:18px">Expenses recorded: ${money(r.expenses, cur)} · Offline sales: ${r.sales.offline}</p>
 ${appUrl ? `<p style="margin-top:18px"><a href="${esc(appUrl)}/dashboard" style="display:inline-block;background:#1B6B4F;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px">Open PharmAxis</a></p>` : ""}
 </td></tr>

@@ -96,7 +96,6 @@ test.describe("Help & Support", () => {
         if ((await next.textContent())?.includes("Done")) { await next.click(); break; }
         await next.click();
       }
-      // The POS session control is only shown to staff who manage cash sessions; the owner can.
       expect(missing, `${id} targets not found`).toEqual([]);
       await expect(page.locator("[data-tour-runner]")).toHaveCount(0);
     }

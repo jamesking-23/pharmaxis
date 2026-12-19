@@ -47,7 +47,6 @@ export function RefundButton({ saleId, currency, canRefund, canReverse, methods,
             <Field label="Refund paid by" required><Select value={method} onChange={(e) => setMethod(e.target.value)}>{methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
           </div>
           <Field label="Reason" required><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Recorded in the audit trail" /></Field>
-          <p className="text-xs text-muted">Cash refunds require your open cash session.</p>
         </div>
       </Modal>
     </>

@@ -20,7 +20,6 @@ export default function SaleDetails() {
   const [sale, setSale] = useState<Sale | null>(null);
   const [methods, setMethods] = useState<Method[]>([]);
   const [methodId, setMethodId] = useState("");
-  const [sessionId, setSessionId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [kind, setKind] = useState<"refund" | "reversal">("refund");
@@ -37,8 +36,6 @@ export default function SaleDetails() {
     ]);
     if (e) { setError(parseDbError(e).message); setSale(null); } else if (!can("sales.view", data.branch_id)) { setError("Your role cannot view sales in this branch."); setSale(null); } else setSale(data as unknown as Sale);
     const m = (paymentMethods ?? []) as Method[]; setMethods(m); setMethodId((current) => m.some((x) => x.id === current) ? current : m.find((x) => x.kind !== "credit")?.id ?? "");
-    const { data: saleCashSession } = data && session ? await supabase.from("cash_sessions").select("id").eq("branch_id", data.branch_id).eq("opened_by", session.user.id).eq("status", "open").maybeSingle() : { data: null };
-    setSessionId(saleCashSession?.id ?? null);
     const saved = await cacheList<PendingRefund>(`refund-outbox:${org.id}:${id}:`);
     setPending(saved[0]?.value ?? null);
     setLoading(false);
@@ -57,7 +54,7 @@ export default function SaleDetails() {
       const items = sale.sale_items.map((item) => ({ sale_item_id: item.id, base_qty: Math.max(0, Math.min(item.base_qty - item.qty_refunded, Math.floor(Number(quantities[item.id] ?? 0)))) })).filter((item) => item.base_qty > 0);
       if (!items.length) { setBusy(false); Alert.alert("Select quantity", "Enter a return quantity for at least one line."); return; }
       const key = uuid();
-      request = { client_refund_id: key, sale_id: sale.id, kind, reason: reason.trim(), payment_method_id: methodId, cash_session_id: sessionId, items };
+      request = { client_refund_id: key, sale_id: sale.id, kind, reason: reason.trim(), payment_method_id: methodId, cash_session_id: null, items };
       const entry: PendingRefund = { key: `refund-outbox:${org.id}:${sale.id}:${key}`, orgId: org.id, branchId: sale.branch_id, saleId: sale.id, request };
       await cachePut(entry.key, entry); setPending(entry);
     }
@@ -83,7 +80,7 @@ export default function SaleDetails() {
         <View style={{ flexDirection: "row", gap: 8, marginVertical: 10 }}>{mayRefund ? <View style={{ flex: 1 }}><Button title={kind === "refund" ? "Refund selected" : "Use refund"} variant={kind === "refund" ? "primary" : "secondary"} onPress={() => setKind("refund")}/></View> : null}{mayReverse ? <View style={{ flex: 1 }}><Button title={kind === "reversal" ? "Reverse selected" : "Use reversal"} variant={kind === "reversal" ? "primary" : "secondary"} onPress={() => setKind("reversal")}/></View> : null}</View>
         {sale.sale_items.filter((x) => x.base_qty > x.qty_refunded).map((line) => <View key={line.id} style={{ gap: 6, marginBottom: 10 }}><Text style={{ color: colors.fg }}>{line.product_name} · remaining {line.base_qty - line.qty_refunded} base units</Text><Input style={s.input} keyboardType="number-pad" placeholder="Quantity to return (base units)" placeholderTextColor={colors.muted} value={quantities[line.id] ?? ""} onChangeText={(value) => setQuantities((current) => ({ ...current, [line.id]: value }))}/></View>)}
         <Input style={s.input} placeholder="Reason" placeholderTextColor={colors.muted} value={reason} onChangeText={setReason}/>
-        <Text style={[s.small, { marginVertical: 8 }]}>Refund payment method: {method?.name ?? "Select in POS payment settings"}. Cash requires an open drawer for this branch{sessionId ? " (open)" : " (none open)"}.</Text>
+        <Text style={[s.small, { marginVertical: 8 }]}>Refund payment method: {method?.name ?? "Select in POS payment settings"}.</Text>
         {methods.filter((m) => m.kind !== "credit" || !!sale.customer_id).map((m) => <Text key={m.id} onPress={() => setMethodId(m.id)} style={{ color: m.id === methodId ? colors.accent : colors.fg, paddingVertical: 8 }}>{m.id === methodId ? "● " : "○ "}{m.name}</Text>)}
         </>}
         <Button title={pending ? "Retry refund" : busy ? "Submitting…" : kind === "refund" ? "Submit refund" : "Submit reversal"} onPress={() => void submit()} loading={busy} disabled={!pending && (!methodId || (kind === "refund" ? !mayRefund : !mayReverse))}/>

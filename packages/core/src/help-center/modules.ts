@@ -12,7 +12,7 @@ export const HELP_MODULES: HelpModule[] = [
     description: "Today's sales, stock warnings and notifications at a glance.",
     webRoutes: ["/dashboard"], androidRoutes: ["/"] },
   { id: "pos", title: "Point of Sale & sales", group: "operations", icon: "pos", chapters: ["9"],
-    description: "Selling, taking payment, cash sessions, held sales, receipts, refunds and reversals.",
+    description: "Selling, taking payment, held sales, receipts, refunds and reversals.",
     webRoutes: ["/pos", "/sales", "/cash-sessions"], androidRoutes: ["/pos", "/sale", "/sales", "/cash"] },
   { id: "products", title: "Products & catalogue", group: "operations", icon: "products", chapters: ["5"],
     description: "Adding products, pack sizes and prices, categories, importing a stock list and changing prices in bulk.",
