@@ -53,6 +53,18 @@ test("owner downloads the daily report for any day without waiting for the email
   expect(res.headers()["content-disposition"]).toMatch(/^inline;.*2026-12-01\.html"$/);
   expect(await res.text()).toContain("<title>");
   expect((await page.request.get("/settings/daily-report/download?date=nonsense")).status()).toBe(400);
+
+  // Weeks, months and years: the preview follows the period picker, and the file covers the whole range.
+  await page.getByTestId("report-period").selectOption("month");
+  await expect(page).toHaveURL(/period=month/);
+  await expect(page.getByRole("heading", { name: /Report preview · .+ – / })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Stock check" })).toBeVisible();
+  for (const [period, re] of [["week", /2026-12-14-to-2026-12-20/], ["month", /2026-12-01-to-2026-12-31/], ["year", /2026-01-01-to-2026-12-31/]] as const) {
+    const r = await page.request.get(`/settings/daily-report/download?period=${period}&date=2026-12-19`);
+    expect(r.status()).toBe(200);
+    expect(r.headers()["content-disposition"]).toMatch(re);
+    expect(await r.text()).toContain("PharmAxis · Report");
+  }
   expect(errors).toEqual([]);
 });
 
@@ -65,10 +77,11 @@ test("owner can send today's report so far or yesterday's full report", async ({
   await expect(button).toHaveText(/Send today so far/);
   await expect(page.getByTestId("send-report-yesterday")).toHaveText(/Send yesterday.s report/);
   await expect(page.getByText("Want to see it now?")).toBeVisible();
-  // The preview counts products sold and lists every receipt; there is no top-products list.
-  for (const t of ["Products sold", "Products sold by staff", "Refunds", "Expenses", "Goods received"]) await expect(page.getByRole("heading", { name: new RegExp(`^${t}( \\(|$)`) })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^Top products/ })).toHaveCount(0);
-  // Counts are products, not sales.
-  await expect(page.getByText(/transaction\(s\)|All sales/)).toHaveCount(0);
+  // The preview lists each product sold with its total and payment; no counts, no cash sessions, and
+  // sections that are empty today are left out.
+  await expect(page.getByRole("heading", { name: "Products sold", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Payments", exact: true })).toBeVisible();
+  for (const t of [/^Top products/, /Cash sessions/, /^Products sold \(/]) await expect(page.getByRole("heading", { name: t })).toHaveCount(0);
+  await expect(page.getByText(/products sold, |product\(s\) ·|transaction\(s\)/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });

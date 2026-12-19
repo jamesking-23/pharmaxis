@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/table";
 import { Notice } from "@/components/ui/states";
 import { fmtDate } from "@/lib/format";
+import { isReportPeriod, reportRange } from "@pharmaxis/core";
 import { HoursEditor, ReportDownload, ReportSettingsForm, SendReportNow } from "./client";
 import { ReportPreview, type DailyReport } from "./preview";
 
@@ -26,13 +27,16 @@ export const metadata = { title: "Hours & daily report" };
 const statusTone = { sent: "success", pending: "info", sending: "info", failed: "danger", skipped_no_provider: "warning", skipped_no_recipients: "warning" } as const;
 const statusLabel: Record<string, string> = { sent: "Sent", pending: "Sending", sending: "Sending", failed: "Failed", skipped_no_provider: "Not emailed — no email provider", skipped_no_recipients: "No recipients" };
 
-export default async function DailyReportPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+export default async function DailyReportPage({ searchParams }: { searchParams: Promise<{ date?: string; period?: string }> }) {
   const ctx = await requirePermission("settings.manage");
   const supabase = await getServerSupabase();
-  const { date: asked } = await searchParams;
+  const { date: asked, period: askedPeriod } = await searchParams;
+  const period = isReportPeriod(askedPeriod) ? askedPeriod : "day";
   const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: ctx.org.timezone });
   const date = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : todayIso;
-  const { data: todayRow } = await supabase.rpc("daily_report", { p_org: ctx.org.id, p_date: date });
+  const range = reportRange(period, date);
+  const { data: todayRow } = await supabase.rpc("period_report", { p_org: ctx.org.id, p_from: range.from, p_to: range.to });
+  const label = range.from === range.to ? fmtDate(range.from, ctx.org.timezone) : `${fmtDate(range.from, ctx.org.timezone)} – ${fmtDate(range.to, ctx.org.timezone)}`;
   const [{ data: settings }, { data: hours }, { data: runs }] = await Promise.all([
     supabase.from("organisation_settings").select("daily_report_enabled, daily_report_recipients, daily_report_delay_minutes").eq("org_id", ctx.org.id).single(),
     supabase.from("branch_hours").select("branch_id, weekday, is_closed, opens_at, closes_at").eq("org_id", ctx.org.id),
@@ -53,7 +57,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title="End-of-day email report" description="Everything from the day: every sale with its items, sales by payment method, branch and staff, gross profit, refunds, expenses, goods received, low-stock and expiring items, and anything that needs attention." />
+        <CardHeader title="End-of-day email report" description="Every product sold that day with its total and how it was paid, gross profit, payments, sales by staff, and anything that needs attention. Refunds, expenses and goods received appear only on days that have them. Low stock and items expiring within 30 days are listed on the last open day of each week." />
         <CardBody className="space-y-3">
           {(() => {
             // The email key lives on the server, so the last delivery attempt is the only honest signal here.
@@ -68,7 +72,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title={`Report preview · ${report ? fmtDate(report.date, ctx.org.timezone) : ""}`} description="Exactly the figures the email contains. Pick any day to see it, download it or print it — no email needed." actions={<ReportDownload date={date} max={todayIso} />} />
+        <CardHeader title={`Report preview · ${label}`} description="The same layout as the email. Choose a day, week, month or year to see it, download it or print it — no email needed." actions={<ReportDownload date={date} max={todayIso} period={period} />} />
         <CardBody>{report ? <ReportPreview report={report} /> : <p className="text-sm text-muted">No report available.</p>}</CardBody>
       </Card>
       <Card>

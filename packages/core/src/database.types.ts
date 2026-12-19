@@ -3364,6 +3364,9 @@ isOneToOne: false
 "daily_report":
 { Args: { "p_date": string,"p_org": string }; Returns: Json
                            },
+"period_report":
+{ Args: { "p_from": string,"p_org": string,"p_to": string }; Returns: Json
+                           },
 "dashboard_summary":
 { Args: { "p_branch": string,"p_from": string,"p_org": string,"p_to": string }; Returns: Json
                            },

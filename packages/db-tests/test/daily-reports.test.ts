@@ -15,6 +15,7 @@ afterAll(async () => {
   await pool.end();
 });
 
+const isoShift = (iso: string, days: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
 const dow = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 
 describe("daily report content", () => {
@@ -28,21 +29,52 @@ describe("daily report content", () => {
     expect(r.top_products).toBeUndefined();
   });
 
-  it("lists everything: every sale, staff totals, refunds, expenses and stock lists", async () => {
+  it("lists every product line with its total and payment, staff totals, refunds, expenses and stock lists", async () => {
     const r = await rpc<Record<string, any>>(ph.owner, "daily_report", ph.orgId, today);
-    expect(r.sales_list).toHaveLength(1);
-    expect(r.sales_list[0].items).toContain("Paracetamol 500mg × 5");
-    expect(r.sales_list[0].paid_by).toBe("Cash");
-    expect(r.sales_list[0].time).toMatch(/^\d{2}:\d{2}$/);
-    expect(Number(r.staff[0].count)).toBe(1);
-    // Products sold, not sales: one sale of 5 units counts as 5.
-    expect(Number(r.sales.items)).toBe(5);
-    expect(Number(r.sales_list[0].item_count)).toBe(5);
-    expect(Number(r.staff[0].items)).toBe(5);
-    expect(Number(r.branches.find((b: { items: number }) => Number(b.items) > 0).items)).toBe(5);
-    for (const k of ["refunds_list", "expenses_list", "goods_received", "low_stock_list", "expiring_list", "expired_list"]) expect(Array.isArray(r[k])).toBe(true);
+    // Migration 0038: one row per product line (not per receipt).
+    expect(r.sold_list).toHaveLength(1);
+    expect(r.sold_list[0].product).toBe("Paracetamol 500mg");
+    expect(Number(r.sold_list[0].qty)).toBe(5);
+    expect(Number(r.sold_list[0].total)).toBe(1000);
+    expect(r.sold_list[0].paid_by).toBe("Cash");
+    expect(r.sold_list[0].time).toMatch(/^\d{2}:\d{2}$/);
+    expect(r.sold_list_truncated).toBe(false);
+    expect(r.sales_list).toBeUndefined();
+    expect(r.cash_sessions).toBeUndefined();
+    expect(Number(r.staff[0].total)).toBe(1000);
+    for (const k of ["refunds_list", "expenses_list", "goods_received", "expired_list"]) expect(Array.isArray(r[k])).toBe(true);
     // No purchase costs in the detail lists.
-    expect(JSON.stringify([r.sales_list, r.goods_received])).not.toMatch(/unit_cost|cost_total|total_cost/);
+    expect(JSON.stringify([r.sold_list, r.goods_received])).not.toMatch(/unit_cost|cost_total|total_cost/);
+  });
+
+  it("lists low stock and expiring items only on the last open day of the week, and in period reports", async () => {
+    // No business hours set: every day is open, so Sunday ends the week.
+    const [w] = await admin<{ wed: any; sun: any }>(
+      "select app.build_report($1, '2026-12-16', '2026-12-16') wed, app.build_report($1, '2026-12-20', '2026-12-20') sun", [ph.orgId]);
+    expect(w!.wed.stock_review).toBe(false);
+    expect(w!.wed.low_stock_list).toBeNull();
+    expect(w!.wed.expiring_list).toBeNull();
+    expect(w!.sun.stock_review).toBe(true);
+    expect(Array.isArray(w!.sun.low_stock_list)).toBe(true);
+    expect(Array.isArray(w!.sun.expiring_list)).toBe(true);
+    // Closed on Sundays: Saturday ends the week.
+    await admin("insert into public.branch_hours (branch_id, org_id, weekday, is_closed, opens_at, closes_at) select $2, $1, d, d = 0, '08:00', '20:00' from generate_series(0, 6) d", [ph.orgId, ph.branchId]);
+    const [h] = await admin<{ sat: boolean; sun: boolean }>("select app.is_report_week_end($1, '2026-12-19') sat, app.is_report_week_end($1, '2026-12-20') sun", [ph.orgId]);
+    expect(h).toEqual({ sat: true, sun: false });
+    await admin("delete from public.branch_hours where org_id = $1", [ph.orgId]);
+  });
+
+  it("builds a report for any period up to a year", async () => {
+    const week = await rpc<Record<string, any>>(ph.owner, "period_report", ph.orgId, isoShift(today, -6), today);
+    expect(Number(week.sales.total)).toBe(1000);
+    expect(week.to).toBe(today);
+    expect(week.stock_review).toBe(true);
+    expect(week.days).toHaveLength(7);
+    expect(week.sold_list).toHaveLength(1);
+    await expectError(rpc(ph.owner, "period_report", ph.orgId, today, isoShift(today, -1)), /invalid_period/);
+    await expectError(rpc(ph.owner, "period_report", ph.orgId, isoShift(today, -400), today), /invalid_period/);
+    const cashier = await addMember(ph, "cashier", ph.branchId);
+    await expectError(rpc(cashier, "period_report", ph.orgId, today, today), /permission/);
   });
 
   it("is restricted to authorised users", async () => {

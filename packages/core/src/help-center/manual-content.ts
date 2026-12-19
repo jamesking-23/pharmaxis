@@ -2612,7 +2612,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
     "blocks": [
      {
       "t": "p",
-      "text": "PharmAxis can email a summary of the day after the last branch closes: every sale with its items, sales by payment method, branch and staff, gross profit, refunds, expenses, goods received, low-stock and expiring items, and anything that needs attention. Set business hours and recipients under **Settings → Hours & daily report** (Section 17.4)."
+      "text": "PharmAxis can email a summary of the day after the last branch closes: every product sold with its total and payment, totals by payment method, branch and staff, gross profit, any refunds, expenses or goods received, and anything that needs attention. Low-stock and expiring items are included at the end of the week. Set business hours and recipients under **Settings → Hours & daily report** (Section 17.4)."
      },
      {
       "t": "callout",
@@ -4863,12 +4863,12 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
       "items": [
        "Open **Settings → Hours & daily report** and choose the **Branch**.",
        "Set opening and closing times for each day, or tick **Closed**. **Copy Monday to weekdays** fills Tuesday to Friday. Select **Save hours**.",
-       "Under **End-of-day email report**, tick **Send the end-of-day report automatically**, enter up to 10 **Recipients** separated by commas, and choose **Send after closing** (at closing time, or 15–120 minutes later, to give staff time to close cash sessions)."
+       "Under **End-of-day email report**, tick **Send the end-of-day report automatically**, enter up to 10 **Recipients** separated by commas, and choose **Send after closing** (at closing time, or 15–120 minutes later, to give staff time to finish the day)."
       ]
      },
      {
       "t": "p",
-      "text": "The report is prepared once per day after the last branch closes; days marked closed get no report, and branches without hours are treated as closing at 20:00. It covers every sale with its items, sales by payment method, branch and staff, gross profit, refunds, expenses, goods received, low-stock and expiring items, and anything that needs attention. A preview and the **Recent reports** list with each report's status are on the same page."
+      "text": "The report is prepared once per day after the last branch closes; days marked closed get no report, and branches without hours are treated as closing at 20:00. It lists every product sold on its own line with its total and how it was paid, then totals by payment method, branch and staff, and gross profit. Refunds, expenses and goods received appear only when there are any. Low-stock and expiring items are listed once a week, in the report for the last open day of the week. Under **Report preview**, choose **Day**, **Week**, **Month** or **Year** and a date to view, download or print the report for that period. The **Recent reports** list with each report's status is on the same page."
      },
      {
       "t": "fig",

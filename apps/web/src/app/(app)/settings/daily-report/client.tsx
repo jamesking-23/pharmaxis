@@ -6,6 +6,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
+import { REPORT_PERIODS, type ReportPeriod } from "@pharmaxis/core";
 import { saveBranchHours, saveReportSettings, sendReportNow, type DayHours } from "./actions";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -142,12 +143,17 @@ export function SendReportNow({ to }: { to: string }) {
 }
 
 /** Pick a day for the preview and download that day's report at any time. */
-export function ReportDownload({ date, max }: { date: string; max: string }) {
+/** Pick a day, week, month or year to preview, download or print. Week = Monday to Sunday around the chosen date. */
+export function ReportDownload({ date, max, period }: { date: string; max: string; period: ReportPeriod }) {
   const router = useRouter();
-  const q = `date=${encodeURIComponent(date)}`;
+  const q = `period=${period}&date=${encodeURIComponent(date)}`;
+  const go = (p: ReportPeriod, d: string) => router.push(`/settings/daily-report?period=${p}&date=${d}`);
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <DateInput aria-label="Report day" value={date} max={max} className="w-40" onChange={(e) => { if (e.target.value) router.push(`/settings/daily-report?date=${e.target.value}`); }} />
+      <Select aria-label="Report period" data-testid="report-period" value={period} className="w-auto" onChange={(e) => go(e.target.value as ReportPeriod, date)}>
+        {REPORT_PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+      </Select>
+      <DateInput aria-label="Report day" value={date} max={max} className="w-40" onChange={(e) => { if (e.target.value) go(period, e.target.value); }} />
       <a href={`/settings/daily-report/download?${q}`} download className={buttonClass("secondary", "sm")}><Download className="size-4" aria-hidden />Download</a>
       <a href={`/settings/daily-report/download?${q}&view=1`} target="_blank" rel="noopener" className={buttonClass("ghost", "sm")}><Printer className="size-4" aria-hidden />Print / save as PDF</a>
     </div>

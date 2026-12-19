@@ -358,3 +358,10 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
   - Existing fields (`sales_count`, `transactions`, `count`, `sales`) are kept, and the screens fall back to them, so older app builds keep working.
   - Android report tables no longer show counts as money (fixed `cell()` in `report-tables.tsx`).
 - Still counted per receipt on purpose: Sales history lists, the customer purchase count, and payment-method counts.
+
+## Daily report lists products; weekly stock check; reports by period — 2026-12-19
+- Migration 0038: `app.build_report(org, from, to)` builds the report for any period; `app.build_daily_report` now calls it for one day. New `sold_list` has one row per product line (time, receipt number, product, quantity, unit, total, refunded, branch, cashier, **paid by**), capped at 5,000 rows (`sold_list_truncated`). `sales_list`, cash sessions and product counts are no longer shown.
+- Refunds, expenses and goods received are shown only when there are any.
+- Low stock and expiring within 30 days are included only when `stock_review` is true: on the last open day of the ISO week (`app.is_report_week_end`, from business hours; Sunday when no hours are set) and on every multi-day report. Expired stock still in stock is always shown when present.
+- `public.period_report(org, from, to)` (reports.view, finance.view or settings.manage; up to 366 days). Web Settings → Hours & daily report → Report preview has a Day/Week/Month/Year picker; preview, download and print use the chosen period (`reportRange` in `packages/core/src/daily-report.ts`; weeks run Monday–Sunday). Multi-day reports add "Sales by day".
+- Email and download renderer kept identical in `packages/core/src/daily-report.ts` and the Edge Function.
