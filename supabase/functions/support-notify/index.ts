@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return Response.json({ sent: false, reason: "no_provider" });
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  const appUrl = (Deno.env.get("APP_URL") ?? "https://pharmaxis-one.vercel.app").replace(/\/$/, "");
+  const appUrl = (Deno.env.get("APP_URL") ?? "https://app.pharmaxis.shop").replace(/\/$/, "");
 
   let to: string[] = [];
   let link: string;

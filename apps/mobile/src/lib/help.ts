@@ -14,7 +14,7 @@ import type { IconName } from "@/components/icons";
 const extra = (Constants.expoConfig?.extra ?? {}) as { helpSiteUrl?: string };
 
 /** The PharmAxis web app, which serves the help screenshots and the manual PDF. */
-export const HELP_SITE_URL = (process.env.EXPO_PUBLIC_HELP_SITE_URL ?? extra.helpSiteUrl ?? "https://pharmaxis-one.vercel.app").replace(/\/+$/, "");
+export const HELP_SITE_URL = (process.env.EXPO_PUBLIC_HELP_SITE_URL ?? extra.helpSiteUrl ?? "https://app.pharmaxis.shop").replace(/\/+$/, "");
 export const figureUrl = (name: string) => `${HELP_SITE_URL}/help/img/${name}.webp`;
 export const MANUAL_PDF_URL = `${HELP_SITE_URL}/help/PharmAxis-User-Manual.pdf`;
 

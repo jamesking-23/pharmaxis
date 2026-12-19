@@ -314,3 +314,7 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 
 ## Purchase price from box price (19 Dec 2026)
 - Purchase price inputs (web product form, Android new/edit product) accept a plain number or a calculation such as `22000/12` (box price / units per box); the per-unit price is shown as you type and saved. Shared parser `parseAmountExpression` in `packages/core/src/pricing.ts` (also accepts `*`/`x`, commas; 2 decimals; rejects division by zero).
+
+## Custom domain (19 Dec 2026)
+- `pharmaxis.shop` (+ `www` → 308) serves the website (Vercel project `pharmaxis-site`); `app.pharmaxis.shop` serves the web app (project `pharmaxis`). DNS at Hostinger: A `@` 76.76.21.21, CNAME `www`/`app` cname.vercel-dns.com. Old `*.vercel.app` addresses keep working.
+- Website sign-in links, canonical URLs, email links (Edge Function `APP_URL` default) and Android help links now use the new addresses.

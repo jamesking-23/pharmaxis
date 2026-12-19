@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
   const key = Deno.env.get("RESEND_API_KEY");
   // Resend's test sender works until a domain is verified (it only delivers to the Resend account owner).
   const from = Deno.env.get("REPORT_FROM_EMAIL") ?? "PharmAxis Reports <onboarding@resend.dev>";
-  const appUrl = Deno.env.get("APP_URL") ?? "https://pharmaxis-one.vercel.app";
+  const appUrl = Deno.env.get("APP_URL") ?? "https://app.pharmaxis.shop";
   const results: { id: string; status: string }[] = [];
   for (const run of runs ?? []) {
     if (!key || !from) {
