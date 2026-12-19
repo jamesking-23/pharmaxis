@@ -35,6 +35,11 @@ describe("daily report content", () => {
     expect(r.sales_list[0].paid_by).toBe("Cash");
     expect(r.sales_list[0].time).toMatch(/^\d{2}:\d{2}$/);
     expect(Number(r.staff[0].count)).toBe(1);
+    // Products sold, not sales: one sale of 5 units counts as 5.
+    expect(Number(r.sales.items)).toBe(5);
+    expect(Number(r.sales_list[0].item_count)).toBe(5);
+    expect(Number(r.staff[0].items)).toBe(5);
+    expect(Number(r.branches.find((b: { items: number }) => Number(b.items) > 0).items)).toBe(5);
     for (const k of ["refunds_list", "expenses_list", "goods_received", "low_stock_list", "expiring_list", "expired_list"]) expect(Array.isArray(r[k])).toBe(true);
     // No purchase costs in the detail lists.
     expect(JSON.stringify([r.sales_list, r.goods_received])).not.toMatch(/unit_cost|cost_total|total_cost/);

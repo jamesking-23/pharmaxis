@@ -65,8 +65,10 @@ test("owner can send today's report so far or yesterday's full report", async ({
   await expect(button).toHaveText(/Send today so far/);
   await expect(page.getByTestId("send-report-yesterday")).toHaveText(/Send yesterday.s report/);
   await expect(page.getByText("Want to see it now?")).toBeVisible();
-  // The preview lists every sale; there is no top-products list.
-  for (const t of ["All sales", "Sales by staff", "Refunds", "Expenses", "Goods received"]) await expect(page.getByRole("heading", { name: new RegExp(`^${t}`) })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^(Top products|Products sold)/ })).toHaveCount(0);
+  // The preview counts products sold and lists every receipt; there is no top-products list.
+  for (const t of ["Products sold", "Products sold by staff", "Refunds", "Expenses", "Goods received"]) await expect(page.getByRole("heading", { name: new RegExp(`^${t}( \\(|$)`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Top products/ })).toHaveCount(0);
+  // Counts are products, not sales.
+  await expect(page.getByText(/transaction\(s\)|All sales/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -347,3 +347,8 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
 ## Send yesterday's report — 2026-12-19
 - After midnight a new day starts, so "today so far" is nearly empty. The send buttons are now **Send today so far** and **Send yesterday's report** (web Settings → Hours & daily report; Android Settings → Daily report email).
 - Migration 0035: `request_daily_report_now(p_org, p_date default null)` accepts today (default) or yesterday in the pharmacy's timezone (`report_day_not_allowed` otherwise). Yesterday's report is a full day, so it is not marked "so far". The 5-minute limit applies to both. The Edge Function passes `date` from the request body.
+
+## Daily report counts products sold — 2026-12-19
+- The daily report (email, download, preview) counts **products sold** (sum of quantities in the unit sold), not sales: a receipt with 10 products is 10 products sold. The first card is "Products sold · worth <amount>"; branch and staff tables, the subject line and the receipt list use product counts; each receipt shows its product count.
+- Migration 0036 adds `sales.items`, `sales.offline_items`, `branches[].items`, `staff[].items` and `sales_list[].item_count` to `app.build_daily_report`. Reports stored before it fall back to the sale count.
+- The dashboard, Business report and Android Sales Reports still count sales (transactions).

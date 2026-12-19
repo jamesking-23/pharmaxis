@@ -16,6 +16,7 @@ describe("daily report renderer", () => {
   it("renders an escaped, standalone HTML document", () => {
     const { subject, html } = renderDailyReport(sample, "");
     expect(subject).toContain("UGX 18,000");
+    expect(subject).toContain("2 products sold"); // reports stored before item counts fall back to the sale count
     expect(html).toMatch(/^<!doctype html>/);
     expect(html).toContain("Test &lt;Pharmacy&gt;");
     expect(html).toContain("1 expired batch(es) still in stock");

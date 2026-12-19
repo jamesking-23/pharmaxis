@@ -24,16 +24,17 @@ export function renderReport(r: Report, appUrl: string): { subject: string; html
   const m = (v: unknown) => money(v, cur);
   const n = (v: unknown) => Number(v ?? 0).toLocaleString("en-UG");
   const gp = Number(r.gross_profit.revenue) - Number(r.gross_profit.cogs);
+  const sold = Number(r.sales.items ?? r.sales.count);
   const day = new Date(`${r.date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const asked = r.on_demand ? new Date(r.generated_at).toLocaleTimeString("en-GB", { timeZone: r.organisation.timezone, hour: "2-digit", minute: "2-digit" }) : null;
   const subject = asked
-    ? `${r.organisation.name} — report so far today (${asked}): ${m(r.sales.total)} sales`
-    : `${r.organisation.name} — daily report for ${day}: ${m(r.sales.total)} sales`;
+    ? `${r.organisation.name} — report so far today (${asked}): ${n(sold)} products sold, ${m(r.sales.total)}`
+    : `${r.organisation.name} — daily report for ${day}: ${n(sold)} products sold, ${m(r.sales.total)}`;
   const stat = (label: string, value: string, sub = "") =>
     `<td style="padding:12px 14px;border:1px solid #E3E8EE;border-radius:8px;background:#fff;vertical-align:top"><div style="font-size:12px;color:#64748B">${label}</div><div style="font-size:20px;font-weight:700;color:#0B2E24;margin-top:4px">${value}</div>${sub ? `<div style="font-size:12px;color:#64748B;margin-top:2px">${sub}</div>` : ""}</td>`;
   // A titled table: header row, one row per item; columns after the first are right-aligned unless listed in `left`.
-  const table = (title: string, items: any[] | undefined, cols: [string, (x: any) => string][], left: number[] = [0]) =>
-    `<h3 style="font-size:14px;margin:20px 0 6px">${title}${items && items.length ? ` <span style="font-weight:400;color:#64748B">(${items.length})</span>` : ""}</h3>` +
+  const table = (title: string, items: any[] | undefined, cols: [string, (x: any) => string][], left: number[] = [0], count?: number) =>
+    `<h3 style="font-size:14px;margin:20px 0 6px">${title}${items && items.length ? ` <span style="font-weight:400;color:#64748B">(${n(count ?? items.length)})</span>` : ""}</h3>` +
     (!items || items.length === 0 ? `<p style="color:#64748B;font-size:13px;margin:0">None</p>` :
     `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px"><tr>${cols.map(([h], i) => `<th style="padding:6px 4px;border-bottom:2px solid #E3E8EE;font-size:11px;color:#64748B;font-weight:600;text-align:${left.includes(i) ? "left" : "right"}">${h}</th>`).join("")}</tr>${items.map((x) => `<tr>${cols.map(([, f], i) => `<td style="padding:6px 4px;border-bottom:1px solid #EEF1F4;vertical-align:top;${left.includes(i) ? "text-align:left" : "text-align:right;white-space:nowrap"}">${f(x)}</td>`).join("")}</tr>`).join("")}</table>`);
   const attention = [
@@ -54,17 +55,17 @@ export function renderReport(r: Report, appUrl: string): { subject: string; html
 <div style="font-size:13px;opacity:.75;margin-top:2px">${esc(day)}${asked ? ` · so far, as of ${esc(asked)} (sent on request)` : ""}</div></td></tr>
 <tr><td style="background:#fff;padding:20px 22px;border:1px solid #E3E8EE;border-top:0">
 <table width="100%" cellpadding="0" cellspacing="8" style="border-collapse:separate"><tr>
-${stat("Sales", m(r.sales.total), `${r.sales.count} transaction(s)`)}
+${stat("Products sold", n(sold), `worth ${m(r.sales.total)}`)}
 ${stat("Gross profit", m(gp), Number(r.gross_profit.revenue) > 0 ? `${((gp / Number(r.gross_profit.revenue)) * 100).toFixed(1)}% margin` : "")}
 ${stat("Refunds", m(r.refunds.total), `${r.refunds.count} refund(s)`)}
 ${stat("Expenses", m(r.expenses), `${(r.expenses_list ?? []).length || ""}${(r.expenses_list ?? []).length ? " expense(s)" : ""}`)}
 </tr></table>
-<p style="font-size:13px;margin:10px 0 0;color:#334155">Average sale: ${m(r.sales.average)} · Discounts given: ${m(r.sales.discounts)} · Tax: ${m(r.sales.tax)} · Offline sales: ${n(r.sales.offline)}</p>
+<p style="font-size:13px;margin:10px 0 0;color:#334155">Discounts given: ${m(r.sales.discounts)} · Tax: ${m(r.sales.tax)} · Products sold offline: ${n(r.sales.offline_items ?? r.sales.offline)}</p>
 ${attention.length ? `<div style="margin:16px 0;padding:12px 14px;background:#FFF7E8;border:1px solid #F1D9A6;border-radius:8px;font-size:13px"><strong>Needs attention</strong><ul style="margin:6px 0 0;padding-left:18px">${attention.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></div>` : ""}
 ${table("Payments", r.payments, [["Method", (x) => esc(x.name)], ["Payments", (x) => n(x.count)], ["Amount", (x) => m(x.amount)]])}
-${table("Branches", r.branches, [["Branch", (x) => esc(x.name)], ["Sales", (x) => n(x.count)], ["Amount", (x) => m(x.total)]])}
-${r.staff ? table("Sales by staff", r.staff, [["Staff", (x) => esc(x.name)], ["Sales", (x) => n(x.count)], ["Amount", (x) => m(x.total)]]) : ""}
-${r.sales_list ? table("All sales", r.sales_list, [["Time", (x) => `${esc(x.time)}<div style="font-size:11px;color:#64748B">${esc(x.number)}${x.origin === "offline" ? " · offline" : ""}</div>`], ["Items", (x) => `${esc(x.items)}<div style="font-size:11px;color:#64748B">${esc([x.cashier, x.customer, x.branch].filter(Boolean).join(" · "))}</div>`], ["Paid by", (x) => esc(x.paid_by ?? "")], ["Total", (x) => `${m(x.total)}${Number(x.refunded) > 0 ? `<div style="font-size:11px;color:#C44545">refunded ${m(x.refunded)}</div>` : ""}`]], [0, 1, 2]) : ""}
+${table("Branches", r.branches, [["Branch", (x) => esc(x.name)], ["Products sold", (x) => n(x.items ?? x.count)], ["Amount", (x) => m(x.total)]])}
+${r.staff ? table("Products sold by staff", r.staff, [["Staff", (x) => esc(x.name)], ["Products sold", (x) => n(x.items ?? x.count)], ["Amount", (x) => m(x.total)]]) : ""}
+${r.sales_list ? table("Products sold", r.sales_list, [["Time", (x) => `${esc(x.time)}<div style="font-size:11px;color:#64748B">${esc(x.number)}${x.origin === "offline" ? " · offline" : ""}</div>`], ["Products", (x) => `${esc(x.items)}<div style="font-size:11px;color:#64748B">${esc([x.item_count != null && `${n(x.item_count)} product(s)`, x.cashier, x.customer, x.branch].filter(Boolean).join(" · "))}</div>`], ["Paid by", (x) => esc(x.paid_by ?? "")], ["Total", (x) => `${m(x.total)}${Number(x.refunded) > 0 ? `<div style="font-size:11px;color:#C44545">refunded ${m(x.refunded)}</div>` : ""}`]], [0, 1, 2], sold) : ""}
 ${r.refunds_list ? table("Refunds", r.refunds_list, [["Time", (x) => `${esc(x.time)}<div style="font-size:11px;color:#64748B">${esc(x.number)}</div>`], ["Details", (x) => `${esc(x.items ?? "")}<div style="font-size:11px;color:#64748B">${esc([x.sale_number && `sale ${x.sale_number}`, x.reason, x.by_name].filter(Boolean).join(" · "))}</div>`], ["Amount", (x) => m(x.total)]], [0, 1]) : ""}
 ${r.expenses_list ? table("Expenses", r.expenses_list, [["Expense", (x) => `${esc(x.category ?? "")}<div style="font-size:11px;color:#64748B">${esc([x.number, x.payee, x.description].filter(Boolean).join(" · "))}</div>`], ["Amount", (x) => m(x.amount)]]) : ""}
 ${r.goods_received ? table("Goods received", r.goods_received, [["Receipt", (x) => esc(x.number)], ["Supplier", (x) => esc(x.supplier ?? "")], ["Invoice", (x) => esc(x.invoice ?? "")], ["Items", (x) => n(x.lines)]], [0, 1, 2]) : ""}
@@ -78,9 +79,9 @@ ${appUrl ? `<p style="margin-top:18px"><a href="${esc(appUrl)}/dashboard" style=
 </table></td></tr></table></body></html>`;
   const text = [
     `${r.organisation.name} — daily report for ${day}${asked ? ` (so far, as of ${asked})` : ""}`,
-    `Sales: ${m(r.sales.total)} (${r.sales.count})`, `Gross profit: ${m(gp)}`, `Refunds: ${m(r.refunds.total)} (${r.refunds.count})`, `Expenses: ${m(r.expenses)}`,
+    `Products sold: ${n(sold)} (worth ${m(r.sales.total)})`, `Gross profit: ${m(gp)}`, `Refunds: ${m(r.refunds.total)} (${r.refunds.count})`, `Expenses: ${m(r.expenses)}`,
     ...attention.map((a) => `! ${a}`),
-    ...(r.sales_list ? ["", "All sales:", ...r.sales_list.map((s: any) => `- ${s.time} ${s.number}: ${s.items ?? ""} · ${s.paid_by ?? ""} · ${m(s.total)}`)] : []),
+    ...(r.sales_list ? ["", "Products sold:", ...r.sales_list.map((s: any) => `- ${s.time} ${s.number}: ${s.items ?? ""} · ${s.paid_by ?? ""} · ${m(s.total)}`)] : []),
   ].join("\n");
   return { subject, html, text };
 }

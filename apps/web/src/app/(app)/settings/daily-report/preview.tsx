@@ -3,11 +3,11 @@ import { formatMoney } from "@pharmaxis/core";
 export interface DailyReport {
   organisation: { name: string; currency: string; timezone: string };
   date: string;
-  sales: { count: number; total: number; discounts: number; tax: number; average: number; offline: number };
+  sales: { count: number; total: number; discounts: number; tax: number; average: number; offline: number; items?: number; offline_items?: number };
   refunds: { count: number; total: number };
   gross_profit: { revenue: number; cogs: number };
   payments: { name: string; amount: number; count: number }[];
-  branches: { name: string; code: string; count: number; total: number }[];
+  branches: { name: string; code: string; count: number; total: number; items?: number }[];
   cash_sessions: { session_number: string; cashier: string | null; expected_cash: number; counted_cash: number; variance: number }[];
   open_cash_sessions: number;
   low_stock: number;
@@ -17,8 +17,8 @@ export interface DailyReport {
   open_sync_conflicts: number;
   expenses: number;
   // Full detail (migration 0034); missing on reports stored before it.
-  sales_list?: { number: string; time: string; branch: string; cashier: string | null; customer: string | null; status: string; origin: string; total: number; discount: number; refunded: number; items: string | null; paid_by: string | null }[];
-  staff?: { name: string; count: number; total: number }[];
+  sales_list?: { number: string; time: string; branch: string; cashier: string | null; customer: string | null; status: string; origin: string; item_count?: number; total: number; discount: number; refunded: number; items: string | null; paid_by: string | null }[];
+  staff?: { name: string; count: number; total: number; items?: number }[];
   refunds_list?: { number: string; time: string; sale_number: string | null; reason: string | null; total: number; by_name: string | null; items: string | null }[];
   expenses_list?: { number: string; category: string | null; payee: string | null; description: string | null; amount: number }[];
   goods_received?: { number: string; supplier: string | null; branch: string; invoice: string | null; lines: number }[];
@@ -29,10 +29,10 @@ export interface DailyReport {
 
 type Cell = React.ReactNode;
 /** A titled table; the first column (and any listed in `left`) is left-aligned, the rest right-aligned. */
-function Table({ title, head, rows, left = [0] }: { title: string; head: string[]; rows: Cell[][]; left?: number[] }) {
+function Table({ title, head, rows, left = [0], count }: { title: string; head: string[]; rows: Cell[][]; left?: number[]; count?: number }) {
   return (
     <div>
-      <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{title}{rows.length > 0 && <span className="font-normal normal-case"> ({rows.length})</span>}</h4>
+      <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{title}{rows.length > 0 && <span className="font-normal normal-case"> ({count ?? rows.length})</span>}</h4>
       {rows.length === 0 ? <p className="text-sm text-muted">None</p> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -53,6 +53,7 @@ export function ReportPreview({ report: r }: { report: DailyReport }) {
   const cur = r.organisation.currency;
   const m = (v: number) => formatMoney(Number(v), cur);
   const gp = Number(r.gross_profit.revenue) - Number(r.gross_profit.cogs);
+  const sold = Number(r.sales.items ?? r.sales.count);
   const attention = [
     [r.expired_in_stock, "expired batch(es) still in stock"],
     [r.expiring_30_days, "batch(es) expire within 30 days"],
@@ -65,10 +66,10 @@ export function ReportPreview({ report: r }: { report: DailyReport }) {
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-4">
         {[
-          ["Sales", m(r.sales.total), `${r.sales.count} transaction(s)`],
+          ["Products sold", String(sold), `worth ${m(r.sales.total)}`],
           ["Gross profit", m(gp), Number(r.gross_profit.revenue) > 0 ? `${((gp / Number(r.gross_profit.revenue)) * 100).toFixed(1)}% margin` : "—"],
           ["Refunds", m(r.refunds.total), `${r.refunds.count} refund(s)`],
-          ["Expenses", m(r.expenses), `${r.sales.offline} offline sale(s)`],
+          ["Expenses", m(r.expenses), `${(r.expenses_list ?? []).length} expense(s)`],
         ].map(([l, v, s]) => (
           <div key={l} className="rounded-lg border border-line p-3">
             <p className="text-xs text-muted">{l}</p>
@@ -83,16 +84,16 @@ export function ReportPreview({ report: r }: { report: DailyReport }) {
           <ul className="mt-1 list-disc pl-5">{attention.map(([n, t]) => <li key={t}>{n} {t}</li>)}</ul>
         </div>
       )}
-      <p className="text-sm text-muted">Average sale {m(r.sales.average)} · Discounts given {m(r.sales.discounts)} · Tax {m(r.sales.tax)} · Offline sales {r.sales.offline}</p>
+      <p className="text-sm text-muted">Discounts given {m(r.sales.discounts)} · Tax {m(r.sales.tax)} · Products sold offline {r.sales.offline_items ?? r.sales.offline}</p>
       <div className="grid gap-4 md:grid-cols-3">
         <Table title="Payments" head={["Method", "Payments", "Amount"]} rows={r.payments.map((p) => [p.name, p.count, m(p.amount)])} />
-        <Table title="Branches" head={["Branch", "Sales", "Amount"]} rows={r.branches.map((b) => [b.name, b.count, m(b.total)])} />
-        {r.staff && <Table title="Sales by staff" head={["Staff", "Sales", "Amount"]} rows={r.staff.map((x) => [x.name, x.count, m(x.total)])} />}
+        <Table title="Branches" head={["Branch", "Products sold", "Amount"]} rows={r.branches.map((b) => [b.name, b.items ?? b.count, m(b.total)])} />
+        {r.staff && <Table title="Products sold by staff" head={["Staff", "Products sold", "Amount"]} rows={r.staff.map((x) => [x.name, x.items ?? x.count, m(x.total)])} />}
       </div>
-      {r.sales_list && <Table title="All sales" head={["Time", "Items", "Paid by", "Total"]} left={[0, 1, 2]}
+      {r.sales_list && <Table title="Products sold" count={sold} head={["Time", "Products", "Paid by", "Total"]} left={[0, 1, 2]}
         rows={r.sales_list.map((x) => [
           <>{x.time}<Sub>{x.number}{x.origin === "offline" ? " · offline" : ""}</Sub></>,
-          <>{x.items}<Sub>{[x.cashier, x.customer, x.branch].filter(Boolean).join(" · ")}</Sub></>,
+          <>{x.items}<Sub>{[x.item_count != null && `${x.item_count} product(s)`, x.cashier, x.customer, x.branch].filter(Boolean).join(" · ")}</Sub></>,
           x.paid_by ?? "",
           <>{m(x.total)}{Number(x.refunded) > 0 && <Sub>refunded {m(x.refunded)}</Sub>}</>,
         ])} />}
