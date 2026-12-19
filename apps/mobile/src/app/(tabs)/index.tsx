@@ -16,7 +16,7 @@ import { FESTIVE_SET } from "@pharmaxis/core";
 import { useHolidayTheme } from "@/lib/holiday";
 import { LabelText } from "@/components/info";
 
-interface Day { day: string; sales: number; transactions: number }
+interface Day { day: string; sales: number; transactions: number; items?: number }
 interface Summary {
   sales_count: number;
   gross_sales: number;
@@ -86,7 +86,7 @@ export default function Home() {
     { title: att.alerts ? `Alerts ${att.alerts}` : "Alerts", icon: "bell" as IconName, onPress: () => router.push("/alerts"), allowed: can("inventory.view", branch?.id ?? null) },
   ].filter((c) => c.allowed);
   const kpis = [
-    { label: "Transactions", value: today ? String(today.transactions) : "—", icon: "receipt" as IconName },
+    { label: "Products sold", value: today ? Number(today.items ?? today.transactions).toLocaleString("en-UG") : "—", icon: "receipt" as IconName },
     { label: "Expiring soon", value: String(summary?.expiring_critical ?? "—"), icon: "clock" as IconName, tone: (summary?.expiring_critical ?? 0) > 0 ? colors.warning : undefined },
     { label: "Expired in stock", value: String(summary?.expired_batches ?? "—"), icon: "alert" as IconName, tone: (summary?.expired_batches ?? 0) > 0 ? colors.danger : undefined },
     { label: "Low stock", value: String(summary?.low_stock_products ?? "—"), icon: "box" as IconName, tone: (summary?.low_stock_products ?? 0) > 0 ? colors.warning : undefined },
@@ -121,7 +121,7 @@ export default function Home() {
 
         <View style={[{ backgroundColor: colors.accentSoft, borderRadius: 24, padding: 18, overflow: "hidden" }, festiveEdge]}>
           {season === "christmas" ? <ArtView name="snowCap" width={150} height={16} style={{ position: "absolute", top: 0, right: 0 }} /> : null}
-          <Text style={{ color: colors.onAccentSoft, fontSize: 13, fontWeight: "600" }}>Sales today · {branch?.name ?? "All branches"}</Text>
+          <Text style={{ color: colors.onAccentSoft, fontSize: 13, fontWeight: "600" }}>Sold today · {branch?.name ?? "All branches"}</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onAccentSoft, fontSize: 34, fontWeight: "600", letterSpacing: -0.5, marginTop: 4, fontVariant: ["tabular-nums"] }}>{today ? money(Number(today.sales)) : loading ? "…" : "—"}</Text>
           <View style={{ height: 56, flexDirection: "row", alignItems: "flex-end", gap: 6, marginTop: 12 }}>
             {days.map((item, i) => {

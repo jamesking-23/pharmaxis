@@ -2471,7 +2471,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
        ],
        [
         "Sales by cashier",
-        "Transactions and revenue per cashier.",
+        "Products sold and revenue per cashier.",
         "reports.view, sales.view"
        ],
        [
@@ -2806,7 +2806,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
      },
      {
       "t": "p",
-      "text": "Home shows a greeting, **Search medicines**, quick chips (**Scan**, **Receive**, **Low stock**, **Reports**), **Sales today** for the branch with a 7-day chart, tiles for **Transactions**, **Expiring soon**, **Expired in stock** and **Low stock**, an **Expiry and stock** list and a **New sale** button."
+      "text": "Home shows a greeting, **Search medicines**, quick chips (**Scan**, **Receive**, **Low stock**, **Reports**), **Sold today** for the branch with a 7-day chart, tiles for **Products sold**, **Expiring soon**, **Expired in stock** and **Low stock**, an **Expiry and stock** list and a **New sale** button."
      }
     ]
    },

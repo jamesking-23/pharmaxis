@@ -3547,12 +3547,12 @@ isOneToOne: false
                            },
 "report_sales":
 { Args: { "p_branch": string,"p_from": string,"p_group": string,"p_org": string,"p_to": string }; Returns: {
-              "cost": number,"discounts": number,"gross_profit": number,"gross_sales": number,"group_key": string,"group_label": string,"net_sales": number,"quantity": number,"refunds": number,"tax": number,"transactions": number
+              "cost": number,"discounts": number,"gross_profit": number,"gross_sales": number,"group_key": string,"group_label": string,"items": number,"net_sales": number,"quantity": number,"refunds": number,"tax": number,"transactions": number
             }[]
                            },
 "report_staff_activity":
 { Args: { "p_branch": string,"p_from": string,"p_org": string,"p_to": string }; Returns: {
-              "adjustments_requested": number,"approvals": number,"cash_variance": number,"full_name": string,"refunds_count": number,"refunds_total": number,"sales_count": number,"sales_total": number,"user_id": string
+              "adjustments_requested": number,"approvals": number,"cash_variance": number,"full_name": string,"items_sold": number,"refunds_count": number,"refunds_total": number,"sales_count": number,"sales_total": number,"user_id": string
             }[]
                            },
 "report_trial_balance":

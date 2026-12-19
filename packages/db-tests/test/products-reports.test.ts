@@ -43,6 +43,13 @@ describe("business_report", () => {
     const r = await rpc<Record<string, any>>(ph.owner, "business_report", ph.orgId, null, isoDate(-1), isoDate(1));
     expect(Number(r.sales.count)).toBe(1);
     expect(Number(r.sales.total)).toBe(2000);
+    // Products sold, not sales (migration 0037): one sale of 10 is 10 products sold.
+    expect(Number(r.sales.items)).toBe(10);
+    expect(Number(r.staff[0].items)).toBe(10);
+    expect(r.daily.reduce((a: number, d: any) => a + Number(d.items), 0)).toBe(10);
+    expect(r.hourly.reduce((a: number, d: any) => a + Number(d.items), 0)).toBe(10);
+    const staff = await select<{ items_sold: number }>(ph.owner, "select items_sold from public.report_staff_activity($1, null, $2, $3) where user_id = auth.uid()", [ph.orgId, isoDate(-1), isoDate(1)]);
+    expect(Number(staff[0]!.items_sold)).toBe(10);
     expect(r.top_products[0].qty).toBe(10);
     expect(Number(r.profit.cost_of_sales)).toBe(900);
     expect(Number(r.profit.gross_profit)).toBe(1100);

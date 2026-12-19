@@ -351,4 +351,10 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
 ## Daily report counts products sold — 2026-12-19
 - The daily report (email, download, preview) counts **products sold** (sum of quantities in the unit sold), not sales: a receipt with 10 products is 10 products sold. The first card is "Products sold · worth <amount>"; branch and staff tables, the subject line and the receipt list use product counts; each receipt shows its product count.
 - Migration 0036 adds `sales.items`, `sales.offline_items`, `branches[].items`, `staff[].items` and `sales_list[].item_count` to `app.build_daily_report`. Reports stored before it fall back to the sale count.
-- The dashboard, Business report and Android Sales Reports still count sales (transactions).
+- Migration 0037 (same day) does the same for the rest of the app:
+  - `dashboard_summary`: `items_sold`, `daily[].items`, `branches[].items`. Web dashboard first card is "Products sold · worth …"; branch performance and the Branches pages (web and Android) show products sold; Android Home shows a "Products sold" tile and "Sold today".
+  - `business_report`: `sales.items`, `sales.offline_items`, `daily/hourly/branches[].items`, `staff[].items`. The web page, CSV, PDF/print (`packages/core/src/business-report.ts`, `productsSold()`) and the Android Business report show products sold.
+  - `report_sales` gains an `items` column and `report_staff_activity` an `items_sold` column (both dropped and recreated with the same grants). Web reports show "Products sold" instead of "Transactions" (payment methods keep "Receipts"; "Smallest units" stays only on Sales by product); Android Sales Reports likewise.
+  - Existing fields (`sales_count`, `transactions`, `count`, `sales`) are kept, and the screens fall back to them, so older app builds keep working.
+  - Android report tables no longer show counts as money (fixed `cell()` in `report-tables.tsx`).
+- Still counted per receipt on purpose: Sales history lists, the customer purchase count, and payment-method counts.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import * as Print from "expo-print";
-import { businessDate, businessReportHtml, formatMoney, parseDbError, reportHighlights, type BusinessReport } from "@pharmaxis/core";
+import { businessDate, businessReportHtml, formatMoney, parseDbError, productsSold, reportHighlights, type BusinessReport } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { fetchCached } from "@/lib/cache";
@@ -75,14 +75,14 @@ export default function Reports() {
       {!r ? (loading ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : null) : (
         <>
           <View style={{ backgroundColor: colors.accentSoft, borderRadius: 24, padding: 18, gap: 4 }}>
-            <Text style={{ color: colors.onAccentSoft, fontWeight: "600" }}>Sales</Text>
-            <Text style={{ color: colors.onAccentSoft, fontSize: 32, fontWeight: "600" }} adjustsFontSizeToFit numberOfLines={1}>{m(r.sales.total)}</Text>
-            <Text style={{ color: colors.onAccentSoft }}>{n(r.sales.count)} sales · average {m(r.sales.average)}{r.profit ? ` · profit ${m(r.profit.gross_profit)} (${n(r.profit.margin_pct)}%)` : ""}</Text>
+            <Text style={{ color: colors.onAccentSoft, fontWeight: "600" }}>Products sold</Text>
+            <Text style={{ color: colors.onAccentSoft, fontSize: 32, fontWeight: "600" }} adjustsFontSizeToFit numberOfLines={1}>{productsSold(r.sales).toLocaleString("en-UG")}</Text>
+            <Text style={{ color: colors.onAccentSoft }}>worth {m(r.sales.total)}{r.profit ? ` · profit ${m(r.profit.gross_profit)} (${n(r.profit.margin_pct)}%)` : ""}</Text>
           </View>
           <Section title="At a glance">{reportHighlights(r).map((h, i) => <View key={i} style={{ flexDirection: "row", gap: 8 }}><Text style={{ color: colors.accent }}>•</Text><Text style={{ flex: 1, color: colors.fg, lineHeight: 20 }}>{h}</Text></View>)}</Section>
           <Section title="Top products">{r.top_products.length ? r.top_products.map((p, i) => <Line key={p.product_id} left={`${i + 1}. ${p.name}`} sub={`${n(p.qty)} ${p.unit} · ${n(p.sales)} sales${p.profit != null ? ` · profit ${m(p.profit)}` : ""}`} right={m(p.revenue)} />) : <LabelText style={s.small}>No sales in this period.</LabelText>}</Section>
           <Section title="Payments">{r.payments.length ? r.payments.map((p) => <Line key={p.name} left={p.name} sub={`${n(p.count)} payments`} right={m(p.amount)} />) : <LabelText style={s.small}>No payments.</LabelText>}</Section>
-          <Section title="Staff">{r.staff.map((st, i) => <Line key={i} left={st.name ?? "—"} sub={`${n(st.sales)} sales · discounts ${m(st.discounts)}${n(st.price_overrides) ? ` · ${n(st.price_overrides)} price changes` : ""}${n(st.refunds) ? ` · ${n(st.refunds)} refunds` : ""}`} right={m(st.total)} />)}{!r.staff.length ? <LabelText style={s.small}>No sales.</LabelText> : null}</Section>
+          <Section title="Staff">{r.staff.map((st, i) => <Line key={i} left={st.name ?? "—"} sub={`${productsSold(st).toLocaleString("en-UG")} products sold · discounts ${m(st.discounts)}${n(st.price_overrides) ? ` · ${n(st.price_overrides)} price changes` : ""}${n(st.refunds) ? ` · ${n(st.refunds)} refunds` : ""}`} right={m(st.total)} />)}{!r.staff.length ? <LabelText style={s.small}>No sales.</LabelText> : null}</Section>
           <Section title="Cash tills">
             <Line left="Variance on closed tills" right={m(r.cash.total_variance)} tone={n(r.cash.total_variance) ? colors.danger : undefined} />
             <Line left="Tills open now" right={String(n(r.cash.open_now))} />

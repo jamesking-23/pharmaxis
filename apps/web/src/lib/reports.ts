@@ -31,13 +31,13 @@ async function salesGrouped(ctx: AppContext, p: ReportParams, group: string): Pr
   const rows = (data ?? []).map((r) => ({ ...r, margin: costs && r.net_sales ? (Number(r.gross_profit) / (Number(r.net_sales) - Number(r.tax) - Number(r.refunds))) * 100 : null }));
   const columns: ReportColumn[] = [
     { key: "group_label", label: { day: "Date", month: "Month", cashier: "Cashier", product: "Product", category: "Category", branch: "Branch", payment_method: "Payment method" }[group] ?? "Group" },
-    { key: "transactions", label: "Transactions", type: "number" },
-    ...(group === "payment_method" ? [] : [{ key: "quantity", label: "Units", type: "number" as const }, { key: "gross_sales", label: "Gross sales", type: "money" as const }, { key: "discounts", label: "Discounts", type: "money" as const }, { key: "tax", label: "Tax", type: "money" as const }]),
+    ...(group === "payment_method" ? [{ key: "transactions", label: "Receipts", type: "number" as const }] : [{ key: "items", label: "Products sold", type: "number" as const }]),
+    ...(group === "payment_method" ? [] : [...(group === "product" ? [{ key: "quantity", label: "Smallest units", type: "number" as const }] : []), { key: "gross_sales", label: "Gross sales", type: "money" as const }, { key: "discounts", label: "Discounts", type: "money" as const }, { key: "tax", label: "Tax", type: "money" as const }]),
     { key: "net_sales", label: group === "payment_method" ? "Amount collected" : "Sales (incl. tax)", type: "money" },
     ...(group === "payment_method" ? [] : [{ key: "refunds", label: "Refunds", type: "money" as const }]),
     ...(costs && group !== "payment_method" ? [{ key: "cost", label: "Cost of goods", type: "money" as const }, { key: "gross_profit", label: "Gross profit", type: "money" as const }, { key: "margin", label: "Margin", type: "percent" as const }] : []),
   ];
-  return { columns, rows, totals: sumCols(rows, ["transactions", "quantity", "gross_sales", "discounts", "tax", "net_sales", "refunds", "cost", "gross_profit"]) };
+  return { columns, rows, totals: sumCols(rows, ["transactions", "items", "quantity", "gross_sales", "discounts", "tax", "net_sales", "refunds", "cost", "gross_profit"]) };
 }
 
 const SALES_METHOD = "Sales are grouped by business date in the organisation's timezone. Gross profit = sales excluding tax, less refunds (excluding tax), less the actual cost of the specific batches allocated (FEFO) net of returned cost.";
@@ -47,7 +47,7 @@ export const REPORTS: ReportDef[] = [
   { slug: "sales-monthly", title: "Monthly sales", category: "Sales", description: "Sales and margin per calendar month.", permission: ["reports.view", "sales.view"], period: true, method: SALES_METHOD, load: (c, p) => salesGrouped(c, p, "month") },
   { slug: "sales-product", title: "Sales by product", category: "Sales", description: "Units, revenue and margin for each product.", permission: ["reports.view", "sales.view"], period: true, method: SALES_METHOD, load: (c, p) => salesGrouped(c, p, "product") },
   { slug: "sales-category", title: "Sales by category", category: "Sales", description: "Revenue and margin by product category.", permission: ["reports.view", "sales.view"], period: true, method: SALES_METHOD, load: (c, p) => salesGrouped(c, p, "category") },
-  { slug: "sales-cashier", title: "Sales by cashier", category: "Sales", description: "Transactions and revenue per cashier.", permission: ["reports.view", "sales.view"], period: true, method: SALES_METHOD, load: (c, p) => salesGrouped(c, p, "cashier") },
+  { slug: "sales-cashier", title: "Sales by cashier", category: "Sales", description: "Products sold and revenue per cashier.", permission: ["reports.view", "sales.view"], period: true, method: SALES_METHOD, load: (c, p) => salesGrouped(c, p, "cashier") },
   { slug: "sales-branch", title: "Sales by branch", category: "Sales", description: "Branch comparison for the period.", permission: ["reports.view", "sales.view"], period: true, method: SALES_METHOD, load: (c, p) => salesGrouped(c, p, "branch") },
   { slug: "payment-methods", title: "Payment methods", category: "Sales", description: "Amounts collected by payment method (manually recorded).", permission: ["reports.view", "sales.view"], period: true, method: "Payments recorded on sales in the period. Mobile money and card payments are recorded by staff and are not provider-verified.", load: (c, p) => salesGrouped(c, p, "payment_method") },
   {
@@ -183,14 +183,14 @@ export const REPORTS: ReportDef[] = [
     },
   },
   {
-    slug: "staff-activity", title: "Staff activity", category: "Staff", description: "Sales, refunds, adjustments, approvals and cash variance per staff member.", permission: ["reports.view"], period: true,
+    slug: "staff-activity", title: "Staff activity", category: "Staff", description: "Products sold, refunds, adjustments, approvals and cash variance per staff member.", permission: ["reports.view"], period: true,
     method: "Activity attributed to the signed-in user who performed each action, in the period.",
     load: async (ctx, p) => {
       const sb = await getServerSupabase();
       const { data, error } = await sb.rpc("report_staff_activity", { p_org: ctx.org.id, p_branch: br(ctx), p_from: p.from, p_to: p.to });
       if (error) throw new Error(error.message);
       const rows = data ?? [];
-      return { columns: [{ key: "full_name", label: "Staff member" }, { key: "sales_count", label: "Sales", type: "number" }, { key: "sales_total", label: "Sales value", type: "money" }, { key: "refunds_count", label: "Refunds", type: "number" }, { key: "refunds_total", label: "Refund value", type: "money" }, { key: "adjustments_requested", label: "Adjustments", type: "number" }, { key: "approvals", label: "Approvals", type: "number" }, { key: "cash_variance", label: "Cash variance", type: "money" }], rows, totals: sumCols(rows, ["sales_count", "sales_total", "refunds_count", "refunds_total"]) };
+      return { columns: [{ key: "full_name", label: "Staff member" }, { key: "items_sold", label: "Products sold", type: "number" }, { key: "sales_total", label: "Value sold", type: "money" }, { key: "refunds_count", label: "Refunds", type: "number" }, { key: "refunds_total", label: "Refund value", type: "money" }, { key: "adjustments_requested", label: "Adjustments", type: "number" }, { key: "approvals", label: "Approvals", type: "number" }, { key: "cash_variance", label: "Cash variance", type: "money" }], rows, totals: sumCols(rows, ["items_sold", "sales_total", "refunds_count", "refunds_total"]) };
     },
   },
   {

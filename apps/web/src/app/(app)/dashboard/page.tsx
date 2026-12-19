@@ -19,6 +19,8 @@ export const metadata = { title: "Dashboard" };
 
 interface Summary {
   sales_count: number;
+  /** Products sold (sum of quantities in the unit sold), migration 0037. */
+  items_sold?: number;
   gross_sales: number;
   refunds: number;
   discounts: number;
@@ -38,10 +40,10 @@ interface Summary {
   open_sync_conflicts: number;
   pending_approvals: Record<string, number>;
   payment_mix: { name: string; amount: number; count: number }[];
-  daily: { day: string; sales: number; transactions: number; gross_profit: number | null }[];
+  daily: { day: string; sales: number; transactions: number; items?: number; gross_profit: number | null }[];
   top_products: { product_id: string; product_name: string; qty: number; revenue: number }[];
   categories: { category: string; revenue: number }[];
-  branches: { branch_id: string; name: string; code: string; sales: number; transactions: number }[];
+  branches: { branch_id: string; name: string; code: string; sales: number; transactions: number; items?: number }[];
   recent_sales: { id: string; sale_number: string; total: number; sold_at: string; status: string; origin: string; cashier: string }[];
   can_view_costs: boolean;
 }
@@ -97,7 +99,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Sales" value={m(s.gross_sales)} sub={`${formatNumber(s.sales_count)} transactions · avg ${m(s.average_sale)}`} href={`/sales?from=${from}&to=${to}`} />
+        <StatCard label="Products sold" value={formatNumber(s.items_sold ?? s.sales_count)} sub={`worth ${m(s.gross_sales)}`} href={`/sales?from=${from}&to=${to}`} />
         {s.can_view_costs ? (
           <StatCard
             label="Gross profit"
@@ -191,7 +193,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Card>
             <CardHeader title="Branch performance" />
             <CardBody>
-              <RankedBars rows={s.branches.map((b) => ({ label: `${b.name} (${b.code})`, value: Number(b.sales), sub: `${b.transactions} sales` }))} currency={cur} />
+              <RankedBars rows={s.branches.map((b) => ({ label: `${b.name} (${b.code})`, value: Number(b.sales), sub: `${formatNumber(b.items ?? b.transactions)} products sold` }))} currency={cur} />
             </CardBody>
           </Card>
         ) : (

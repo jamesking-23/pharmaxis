@@ -9,18 +9,18 @@ export interface BusinessReport {
   organisation: { name: string; currency: string; timezone: string };
   branch: { name: string; code: string } | null;
   from: string; to: string; days: number; generated_at: string; includes_costs: boolean;
-  sales: { count: Num; gross: Num; discounts: Num; tax: Num; total: Num; average: Num; offline: Num; per_day: Num; customers_named: Num };
+  sales: { count: Num; items?: Num; offline_items?: Num; gross: Num; discounts: Num; tax: Num; total: Num; average: Num; offline: Num; per_day: Num; customers_named: Num };
   refunds: { count: Num; total: Num };
   net_sales: Num;
   profit: { revenue_ex_tax: Num; cost_of_sales: Num; gross_profit: Num; margin_pct: Num } | null;
-  daily: { day: string; count: Num; total: Num }[];
-  hourly: { hour: number; count: Num; total: Num }[];
+  daily: { day: string; count: Num; items?: Num; total: Num }[];
+  hourly: { hour: number; count: Num; items?: Num; total: Num }[];
   payments: { name: string; kind: string; amount: Num; count: Num }[];
   top_products: { product_id: string; name: string; qty: Num; revenue: Num; sales: Num; profit: Num; unit: string }[];
   slow_movers: { product_id: string; name: string; qty: Num; unit: string; value: Num }[];
   categories: { name: string; revenue: Num; qty: Num }[];
-  staff: { name: string | null; sales: Num; total: Num; discounts: Num; price_overrides: Num; refunds: Num; refunds_total: Num }[];
-  branches: { name: string; count: Num; total: Num }[] | null;
+  staff: { name: string | null; sales: Num; items?: Num; total: Num; discounts: Num; price_overrides: Num; refunds: Num; refunds_total: Num }[];
+  branches: { name: string; count: Num; items?: Num; total: Num }[] | null;
   cash: { sessions: { session_number: string; cashier: string | null; opened_at: string; closed_at: string; expected_cash: Num; counted_cash: Num; variance: Num }[]; total_variance: Num; open_now: Num };
   stock: {
     value: Num; products_in_stock: Num; out_of_stock: Num;
@@ -35,12 +35,14 @@ export interface BusinessReport {
 }
 
 const n = (v: Num) => Number(v ?? 0);
+/** Products sold (sum of quantities in the unit sold, migration 0037); older data falls back to the sale count. */
+export const productsSold = (x: { items?: Num; count?: Num; sales?: Num }) => n(x.items ?? x.count ?? x.sales ?? 0);
 
 /** Plain-language highlights an owner reads first. */
 export function reportHighlights(r: BusinessReport): string[] {
   const m = (v: Num) => formatMoney(n(v), r.organisation.currency);
   const out: string[] = [];
-  out.push(`${n(r.sales.count)} sales worth ${m(r.sales.total)} (${m(r.sales.per_day)} a day on average).`);
+  out.push(`${productsSold(r.sales)} products sold worth ${m(r.sales.total)} (${m(r.sales.per_day)} a day on average).`);
   if (r.profit) out.push(`Gross profit ${m(r.profit.gross_profit)} at a ${n(r.profit.margin_pct)}% margin.`);
   if (r.top_products[0]) out.push(`Best seller: ${r.top_products[0].name} (${m(r.top_products[0].revenue)}).`);
   const peak = [...r.hourly].sort((a, b) => n(b.total) - n(a.total))[0];
@@ -62,15 +64,15 @@ export function businessReportCsv(r: BusinessReport): string {
   const cell = (v: unknown) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const sec = (title: string, head: string[], body: (string | number | null)[][]) => { rows.push([title]); rows.push(head); body.forEach((b) => rows.push(b.map((x) => x ?? ""))); rows.push([]); };
   sec(`${r.organisation.name}${r.branch ? ` — ${r.branch.name}` : ""} business report ${r.from} to ${r.to}`, ["Measure", "Value"], [
-    ["Sales", n(r.sales.count)], ["Sales total", n(r.sales.total)], ["Discounts", n(r.sales.discounts)], ["Refunds", n(r.refunds.total)], ["Net sales", n(r.net_sales)],
+    ["Products sold", productsSold(r.sales)], ["Products sold value", n(r.sales.total)], ["Discounts", n(r.sales.discounts)], ["Refunds", n(r.refunds.total)], ["Net sales", n(r.net_sales)],
     ...(r.profit ? [["Cost of sales", n(r.profit.cost_of_sales)], ["Gross profit", n(r.profit.gross_profit)], ["Margin %", n(r.profit.margin_pct)]] as (string | number)[][] : []),
-    ["Average sale", n(r.sales.average)], ["Expenses", n(r.expenses)], ["Stock value", n(r.stock.value)],
+    ["Expenses", n(r.expenses)], ["Stock value", n(r.stock.value)],
   ]);
-  sec("Sales by day", ["Day", "Sales", "Total"], r.daily.map((d) => [d.day, n(d.count), n(d.total)]));
+  sec("Products sold by day", ["Day", "Products sold", "Total"], r.daily.map((d) => [d.day, productsSold(d), n(d.total)]));
   sec("Payments", ["Method", "Count", "Amount"], r.payments.map((p) => [p.name, n(p.count), n(p.amount)]));
   sec("Top products", ["Product", "Qty", "Unit", "Revenue", "Profit"], r.top_products.map((p) => [p.name, n(p.qty), p.unit, n(p.revenue), p.profit == null ? "" : n(p.profit)]));
   sec("Not selling (in stock, no sales)", ["Product", "Qty", "Unit"], r.slow_movers.map((p) => [p.name, n(p.qty), p.unit]));
-  sec("Staff", ["Name", "Sales", "Total", "Discounts", "Price overrides", "Refunds"], r.staff.map((s) => [s.name ?? "", n(s.sales), n(s.total), n(s.discounts), n(s.price_overrides), n(s.refunds)]));
+  sec("Staff", ["Name", "Products sold", "Total", "Discounts", "Price overrides", "Refunds"], r.staff.map((s) => [s.name ?? "", productsSold(s), n(s.total), n(s.discounts), n(s.price_overrides), n(s.refunds)]));
   sec("Cash tills", ["Session", "Cashier", "Expected", "Counted", "Variance"], r.cash.sessions.map((c) => [c.session_number, c.cashier ?? "", n(c.expected_cash), n(c.counted_cash), n(c.variance)]));
   sec("Low stock", ["Product", "On hand", "Reorder level", "Unit"], r.stock.low.map((p) => [p.name, n(p.qty), n(p.reorder_level), p.unit]));
   sec("Expiring (60 days)", ["Product", "Batch", "Expiry", "Qty"], r.stock.expiring.map((b) => [b.name, b.batch_number, b.expiry_date, n(b.qty)]));
@@ -103,19 +105,19 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:5px 6px;
 <div class="muted" style="text-align:right">${esc(r.from)} to ${esc(r.to)} (${r.days} day${r.days === 1 ? "" : "s"})<br>Generated ${esc(new Date(r.generated_at).toLocaleString("en-GB", { timeZone: r.organisation.timezone }))}</div></div>
 <ul class="hl">${reportHighlights(r).map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
 <div class="kpis">
-${kpi("Sales", m(r.sales.total), `${n(r.sales.count)} sales`)}${kpi("Net after refunds", m(r.net_sales), `${n(r.refunds.count)} refunds`)}
-${r.profit ? kpi("Gross profit", m(r.profit.gross_profit), `${n(r.profit.margin_pct)}% margin`) : kpi("Average sale", m(r.sales.average))}
+${kpi("Products sold", String(productsSold(r.sales)), `worth ${formatMoney(n(r.sales.total), r.organisation.currency)}`)}${kpi("Net after refunds", m(r.net_sales), `${n(r.refunds.count)} refunds`)}
+${r.profit ? kpi("Gross profit", m(r.profit.gross_profit), `${n(r.profit.margin_pct)}% margin`) : kpi("Refunds", m(r.refunds.total), `${n(r.refunds.count)} refund(s)`)}
 ${kpi("Stock value", r.stock.value == null ? "—" : m(r.stock.value), `${n(r.stock.products_in_stock)} products in stock`)}
-${kpi("Discounts", m(r.sales.discounts), `${n(r.attention.discounted_sales)} sales`)}${kpi("Cash variance", m(r.cash.total_variance), `${n(r.cash.open_now)} till(s) open now`)}
+${kpi("Discounts", m(r.sales.discounts), `on ${n(r.attention.discounted_sales)} receipt(s)`)}${kpi("Cash variance", m(r.cash.total_variance), `${n(r.cash.open_now)} till(s) open now`)}
 ${kpi("Expenses", r.expenses == null ? "—" : m(r.expenses))}${kpi("Supplier payables", r.purchasing.payables == null ? "—" : m(r.purchasing.payables), r.purchasing.payables_overdue ? `${formatMoney(n(r.purchasing.payables_overdue), r.organisation.currency)} overdue` : "")}
 </div>
-<h2>Sales by day</h2><div class="bars">${bars}</div>
+<h2>Products sold by day (value)</h2><div class="bars">${bars}</div>
 <div class="two"><div><h2>Payments</h2>${table(["Method", "Count", "Amount"], r.payments.map((p) => [esc(p.name), n(p.count), m(p.amount)]), [1, 2])}</div>
-<div><h2>Busiest hours</h2>${table(["Hour", "Sales", "Total"], [...r.hourly].sort((a, b) => n(b.total) - n(a.total)).slice(0, 6).map((h) => [`${String(h.hour).padStart(2, "0")}:00`, n(h.count), m(h.total)]), [1, 2])}</div></div>
+<div><h2>Busiest hours</h2>${table(["Hour", "Products sold", "Total"], [...r.hourly].sort((a, b) => n(b.total) - n(a.total)).slice(0, 6).map((h) => [`${String(h.hour).padStart(2, "0")}:00`, productsSold(h), m(h.total)]), [1, 2])}</div></div>
 <h2>Top products</h2>${table(["Product", "Qty sold", "Revenue", ...(r.includes_costs ? ["Profit"] : [])], r.top_products.map((p) => [esc(p.name), `${n(p.qty)} ${esc(p.unit)}`, m(p.revenue), ...(r.includes_costs ? [m(p.profit)] : [])]), [1, 2, 3])}
 <h2>In stock but not selling</h2>${table(["Product", "On hand", ...(r.includes_costs ? ["Value"] : [])], r.slow_movers.map((p) => [esc(p.name), `${n(p.qty)} ${esc(p.unit)}`, ...(r.includes_costs ? [m(p.value)] : [])]), [1, 2])}
-<h2>Staff</h2>${table(["Name", "Sales", "Total", "Discounts", "Price overrides", "Refunds"], r.staff.map((s) => [esc(s.name ?? "—"), n(s.sales), m(s.total), m(s.discounts), n(s.price_overrides), `${n(s.refunds)} (${formatMoney(n(s.refunds_total), r.organisation.currency)})`]), [1, 2, 3, 4, 5])}
-${r.branches ? `<h2>Branches</h2>${table(["Branch", "Sales", "Total"], r.branches.map((b) => [esc(b.name), n(b.count), m(b.total)]), [1, 2])}` : ""}
+<h2>Staff</h2>${table(["Name", "Products sold", "Total", "Discounts", "Price overrides", "Refunds"], r.staff.map((s) => [esc(s.name ?? "—"), productsSold(s), m(s.total), m(s.discounts), n(s.price_overrides), `${n(s.refunds)} (${formatMoney(n(s.refunds_total), r.organisation.currency)})`]), [1, 2, 3, 4, 5])}
+${r.branches ? `<h2>Branches</h2>${table(["Branch", "Products sold", "Total"], r.branches.map((b) => [esc(b.name), productsSold(b), m(b.total)]), [1, 2])}` : ""}
 <h2>Cash tills closed</h2>${table(["Session", "Cashier", "Expected", "Counted", "Variance"], r.cash.sessions.map((c) => [esc(c.session_number), esc(c.cashier ?? "—"), m(c.expected_cash), m(c.counted_cash), `<span class="${n(c.variance) ? "bad" : ""}">${m(c.variance)}</span>`]), [2, 3, 4])}
 <div class="two"><div><h2>Low stock</h2>${table(["Product", "On hand", "Reorder at"], r.stock.low.map((p) => [esc(p.name), `<span class="warn">${n(p.qty)} ${esc(p.unit)}</span>`, n(p.reorder_level)]), [1, 2])}</div>
 <div><h2>Expiring within 60 days</h2>${table(["Product", "Batch", "Expiry", "Qty"], r.stock.expiring.map((b) => [esc(b.name), esc(b.batch_number), esc(b.expiry_date), n(b.qty)]), [3])}</div></div>

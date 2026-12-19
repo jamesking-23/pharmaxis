@@ -209,12 +209,13 @@ describe("Financial reconciliation", () => {
     await rpc(ph.owner, "verify_prescription", rx, null);
     const [rxi] = await admin<{ id: string }>("select id from public.prescription_items where prescription_id = $1", [rx]);
 
-    const before = await rpc<{ gross_profit: number; net_revenue: number; cogs: number }>(ph.owner, "dashboard_summary", ph.orgId, null, isoDate(-1), isoDate(1));
+    const before = await rpc<{ gross_profit: number; net_revenue: number; cogs: number; items_sold: number }>(ph.owner, "dashboard_summary", ph.orgId, null, isoDate(-1), isoDate(1));
     await rpc(ph.owner, "complete_sale", saleInput(ph, [{ product_id: ph.amoxicillin, quantity: 10, prescription_item_id: rxi!.id }], [{ payment_method_id: ph.cash, amount: 5000 }]));
-    const after = await rpc<{ gross_profit: number; net_revenue: number; cogs: number }>(ph.owner, "dashboard_summary", ph.orgId, null, isoDate(-1), isoDate(1));
+    const after = await rpc<{ gross_profit: number; net_revenue: number; cogs: number; items_sold: number }>(ph.owner, "dashboard_summary", ph.orgId, null, isoDate(-1), isoDate(1));
     expect(after.net_revenue - before.net_revenue).toBe(5000);
     expect(after.cogs - before.cogs).toBe(2100);
     expect(after.gross_profit - before.gross_profit).toBe(2900);
+    expect(Number(after.items_sold) - Number(before.items_sold)).toBe(10);
 
     const [totals] = await select<{ dr: number; cr: number }>(
       ph.owner,
@@ -232,7 +233,8 @@ describe("Financial reconciliation", () => {
     const [stock] = await admin<{ val: number }>("select sum(round(qty_on_hand * unit_cost, 2)) val from public.batches where org_id = $1", [ph.orgId]);
     expect(Math.abs(gl!.bal - stock!.val)).toBeLessThan(1);
 
-    const sales = await select<{ net_sales: number }>(ph.owner, "select * from public.report_sales($1, null, $2, $3, 'day')", [ph.orgId, isoDate(-1), isoDate(1)]);
+    const sales = await select<{ net_sales: number; items: number; transactions: number }>(ph.owner, "select * from public.report_sales($1, null, $2, $3, 'day')", [ph.orgId, isoDate(-1), isoDate(1)]);
     expect(sales.length).toBeGreaterThan(0);
+    expect(sales.reduce((a, r) => a + Number(r.items), 0)).toBeGreaterThanOrEqual(10);
   });
 });
