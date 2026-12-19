@@ -166,7 +166,6 @@ export default function EditProduct() {
     if (!category) return setError("Choose a category. Not listed? Pick “+ New category…” in the Category list.");
     if (addQty.trim() !== "" && (addN == null || !Number.isInteger(addN) || addN < 0)) return setError("Enter the quantity to add as a whole number.");
     if (addTotal > 0 && !branchForAdd) return setError("Choose the branch the new stock is in.");
-    if (addTotal > 0 && requiresExpiry && !addExpiry) return setError("Enter the expiry date of the stock being added.");
     setBusy(true);
     const { error: e1 } = await supabase.from("products").update({
       sku: sku.trim(), name: name.trim(), generic_name: generic.trim() || null, strength: strength.trim() || null, category_id: category || null,
@@ -295,7 +294,7 @@ export default function EditProduct() {
           <Text style={s.small}>Filled in for you when this product's stock is received.</Text>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Field label="Batch number"><Input style={[s.input, { fontFamily: "monospace" }]} value={batchDefault} onChangeText={setBatchDefault} autoCapitalize="characters" /></Field>
-            <Field label="Expiry date"><DateField value={expiryDefault} onChange={setExpiryDefault} clearable accessibilityLabel="Default expiry date" /></Field>
+            <Field label="Expiry date (optional)"><DateField value={expiryDefault} onChange={setExpiryDefault} clearable accessibilityLabel="Default expiry date" /></Field>
           </View>
         </Card>
 
@@ -312,7 +311,7 @@ export default function EditProduct() {
                   <Field label="Batch number"><Input style={[s.input, { fontFamily: "monospace" }]} value={r.num} onChangeText={(t) => setRow(r.id, { num: t })} editable={canDetails} autoCapitalize="characters" accessibilityLabel={`Batch number of ${r.batch_number}`} /></Field>
                   <Field label={`Quantity (${unitLabel})`}><Input style={s.input} value={r.qty} onChangeText={(t) => setRow(r.id, { qty: t })} editable={canQty} keyboardType="number-pad" accessibilityLabel={`Quantity of ${r.batch_number}`} /></Field>
                 </View>
-                {canDetails ? <Field label="Expiry date"><DateField value={r.exp} onChange={(t) => setRow(r.id, { exp: t })} clearable={!requiresExpiry} accessibilityLabel={`Expiry date of ${r.batch_number}`} /></Field> : <Text style={s.small}>{r.exp ? `Expiry ${r.exp}` : "No expiry date"}</Text>}
+                {canDetails ? <Field label="Expiry date"><DateField value={r.exp} onChange={(t) => setRow(r.id, { exp: t })} clearable accessibilityLabel={`Expiry date of ${r.batch_number}`} /></Field> : <Text style={s.small}>{r.exp ? `Expiry ${r.exp}` : "No expiry date"}</Text>}
               </View>
             );
           }) : <Text style={s.small}>No stock on hand in your branches.</Text>}
@@ -331,7 +330,7 @@ export default function EditProduct() {
               {receiveBranches.length > 1 ? <Dropdown label="Branch" value={branchForAdd} options={receiveBranches.map((b) => ({ value: b.id, label: b.name }))} onChange={setAddBranch} /> : null}
               <View style={{ flexDirection: "row", gap: 10 }}>
                 <Field label="Batch number"><Input style={[s.input, { fontFamily: "monospace" }]} value={addBatch} onChangeText={setAddBatch} autoCapitalize="characters" placeholder={batchDefault || "As on pack"} placeholderTextColor={colors.muted} /></Field>
-                <Field label={`Expiry date${requiresExpiry && addTotal ? " *" : ""}`}><DateField value={addExpiry} onChange={setAddExpiry} minimumDate={new Date()} clearable accessibilityLabel="Expiry date of the stock being added" /></Field>
+                <Field label="Expiry date (optional)"><DateField value={addExpiry} onChange={setAddExpiry} minimumDate={new Date()} clearable accessibilityLabel="Expiry date of the stock being added" /></Field>
               </View>
               <Text style={{ color: addTotal ? colors.accent : colors.muted, fontWeight: "600" }}>{addTotal ? `Adds ${addTotal} ${unitLabel} as a new batch.` : "No new stock will be added."}</Text>
             </View>

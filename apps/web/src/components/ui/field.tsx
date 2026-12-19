@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { ComponentProps, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 import { cn } from "./cn";
 import { AutoInfo } from "./info-tip";
 
@@ -48,7 +48,7 @@ export function Input({ className, invalid, ...rest }: InputHTMLAttributes<HTMLI
   return <input className={cn("input", className)} aria-invalid={invalid || undefined} {...rest} />;
 }
 
-export function Select({ className, invalid, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }) {
+export function Select({ className, invalid, children, ...rest }: ComponentProps<"select"> & { invalid?: boolean }) {
   return (
     <select className={cn("input", className)} aria-invalid={invalid || undefined} {...rest}>
       {children}

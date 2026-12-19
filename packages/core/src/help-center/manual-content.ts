@@ -833,7 +833,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
      },
      {
       "t": "p",
-      "text": "**Batches require an expiry date** is ticked by default. Keep it ticked for all medicines; devices usually have no expiry."
+      "text": "**Batches require an expiry date** is ticked by default. Keep it ticked for all medicines; devices usually have no expiry. The expiry date itself is optional on the Add and Edit product screens: leave it blank if you do not know it yet (goods received against a purchase still need one)."
      },
      {
       "t": "h3",

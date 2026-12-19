@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
@@ -16,7 +16,14 @@ export function CategorySelect({ id = "category_id", name = "category_id", categ
   id?: string; name?: string; categories: Option[]; defaultValue?: string | null; invalid?: boolean;
 }) {
   const [options, setOptions] = useState<Option[]>(categories);
-  const [value, setValue] = useState(defaultValue ?? "");
+  // Uncontrolled on purpose: a choice made before the page finishes loading (slow phones)
+  // must survive hydration, which resets controlled fields to their initial state.
+  const select = useRef<HTMLSelectElement>(null);
+  const last = useRef(defaultValue ?? "");
+  const [pick, setPick] = useState<string | null>(null);
+  useEffect(() => {
+    if (pick && select.current) { select.current.value = pick; last.current = pick; }
+  }, [pick, options]);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,15 +34,15 @@ export function CategorySelect({ id = "category_id", name = "category_id", categ
     const r = await addCategoryInline(draft);
     if (!r.ok || !r.id) { setError(r.message ?? "Could not add the category."); return; }
     setOptions((o) => (o.some((c) => c.id === r.id) ? o : [...o, { id: r.id!, name: r.name! }].sort((a, b) => a.name.localeCompare(b.name))));
-    setValue(r.id);
+    setPick(r.id);
     setAdding(false);
     setDraft("");
   });
 
   return (
     <div className="space-y-2">
-      <Select id={id} name={name} required value={value} aria-invalid={invalid || undefined}
-        onChange={(e) => { if (e.target.value === NEW) { setAdding(true); return; } setValue(e.target.value); }}>
+      <Select ref={select} id={id} name={name} required defaultValue={defaultValue ?? ""} aria-invalid={invalid || undefined}
+        onChange={(e) => { if (e.target.value === NEW) { e.target.value = last.current; setAdding(true); return; } last.current = e.target.value; }}>
         <option value="" disabled>Choose a category…</option>
         {options.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         <option value={NEW}>+ New category…</option>

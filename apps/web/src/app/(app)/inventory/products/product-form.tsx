@@ -207,7 +207,7 @@ export function ProductForm({
                 <Field label="Batch number" htmlFor="initial_batch_number" error={e.initial_batch_number}>
                   <Input id="initial_batch_number" name="initial_batch_number" defaultValue={v.initial_batch_number ?? ""} className="font-mono uppercase placeholder:normal-case" placeholder="e.g. BN2025-118" />
                 </Field>
-                <Field label="Expiry date" htmlFor="initial_expiry_date" error={e.initial_expiry_date}>
+                <Field label="Expiry date" htmlFor="initial_expiry_date" hint="Optional" error={e.initial_expiry_date}>
                   <DateInput id="initial_expiry_date" name="initial_expiry_date" defaultValue={v.initial_expiry_date ?? ""} min={isNew ? todayIso() : undefined} aria-label="Expiry date" invalid={!!e.initial_expiry_date} />
                 </Field>
               </CardBody>
@@ -229,7 +229,7 @@ export function ProductForm({
               </Card>
             ) : null}
 
-            {!isNew && stock ? <StockOnHandEditor stock={stock} branches={stockBranches} defaultBranch={defaultBranch} errors={e} requiresExpiry={v.requires_expiry ?? true} /> : null}
+            {!isNew && stock ? <StockOnHandEditor stock={stock} branches={stockBranches} defaultBranch={defaultBranch} errors={e} /> : null}
             {isNew && stockBranches.length > 0 ? <StockBeingAdded sell={sell} branches={stockBranches} defaultBranch={defaultBranch} errors={e} canSeeCost={canSeeCost} /> : null}
 
             <div className="flex justify-end gap-2">
@@ -440,7 +440,7 @@ export type StockEditInfo = {
 };
 
 /** Edit product: change each batch's quantity, batch number and expiry, and add more stock. */
-function StockOnHandEditor({ stock, branches, defaultBranch, errors, requiresExpiry }: { stock: StockEditInfo; branches: Option[]; defaultBranch?: string; errors: Record<string, string | undefined>; requiresExpiry: boolean }) {
+function StockOnHandEditor({ stock, branches, defaultBranch, errors }: { stock: StockEditInfo; branches: Option[]; defaultBranch?: string; errors: Record<string, string | undefined> }) {
   const [qty, setQty] = useState("");
   const [countedIn, setCountedIn] = useState("unit");
   const factor = stock.packs.find((p) => p.name === countedIn)?.factor ?? 1;
@@ -503,7 +503,7 @@ function StockOnHandEditor({ stock, branches, defaultBranch, errors, requiresExp
               <Field label="Batch number" htmlFor="add_batch_number">
                 <Input id="add_batch_number" name="add_batch_number" className="font-mono uppercase placeholder:normal-case" placeholder="As printed on the pack" />
               </Field>
-              <Field label="Expiry date" htmlFor="add_expiry_date" required={requiresExpiry && total > 0} error={errors.add_expiry_date}>
+              <Field label="Expiry date" htmlFor="add_expiry_date" hint="Optional" error={errors.add_expiry_date}>
                 <DateInput id="add_expiry_date" name="add_expiry_date" aria-label="Expiry date of the stock being added" />
               </Field>
             </div>

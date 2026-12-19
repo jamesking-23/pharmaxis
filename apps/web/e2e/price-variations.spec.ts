@@ -92,7 +92,7 @@ test("add product matches the Android app: how it is sold, packs, batch and expi
   await expect(page.locator("section li").filter({ hasText: name }).getByRole("button", { name: /\+Strip|\+Box/ })).toHaveCount(0);
   await page.keyboard.press("Enter");
   const cart = page.locator("aside");
-  await expect(cart.getByText(name)).toBeVisible();
+  await expect(cart.getByText(name).first()).toBeVisible();
   const pay = cart.getByRole("button", { name: /^Pay/ });
   await expect(pay).toBeDisabled();
   await expect(page.getByTestId("unit-choice-needed")).toBeVisible();

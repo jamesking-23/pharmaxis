@@ -135,7 +135,6 @@ export default function NewProduct() {
     if (!(base >= 0) || priceText.trim() === "") return setError(`Enter the selling price per ${unit}.`);
     if (stockQty.trim() !== "" && (qtyN == null || !Number.isInteger(qtyN) || qtyN < 0)) return setError("Enter the stock quantity as a whole number.");
     if (baseQty > 0 && !branchForStock) return setError("Choose the branch the stock is in.");
-    if (baseQty > 0 && requiresExpiry && !expiry) return setError("Enter the expiry date of the stock being added.");
     setBusy(true);
     const units = ladder.map((u) => ({ name: u.name, factor: u.factor, selling_price: u.name === "Strip" ? num(stripPrice) ?? suggest(u.factor) : num(boxPrice) ?? suggest(u.factor) }));
     const { data: id, error: e } = await supabase.rpc("create_product_with_stock", {
@@ -267,7 +266,7 @@ export default function NewProduct() {
           <Text style={s.small}>As printed on the pack. They are filled in for you when this product's stock is received.</Text>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Field label="Batch number"><Input style={[s.input, { fontFamily: "monospace" }]} value={batch} onChangeText={setBatch} autoCapitalize="characters" placeholder="e.g. BN2025-118" placeholderTextColor={colors.muted} accessibilityLabel="Batch number" /></Field>
-            <Field label="Expiry date"><DateField value={expiry} onChange={setExpiry} minimumDate={new Date()} clearable accessibilityLabel="Expiry date" /></Field>
+            <Field label="Expiry date (optional)"><DateField value={expiry} onChange={setExpiry} minimumDate={new Date()} clearable accessibilityLabel="Expiry date" /></Field>
           </View>
         </Card>
 
