@@ -2612,7 +2612,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
     "blocks": [
      {
       "t": "p",
-      "text": "PharmAxis can email a summary of the day after the last branch closes: every sale and every product sold, sales by payment method, branch and staff, gross profit, refunds, expenses, goods received, low-stock and expiring items, and anything that needs attention. Set business hours and recipients under **Settings → Hours & daily report** (Section 17.4)."
+      "text": "PharmAxis can email a summary of the day after the last branch closes: every sale with its items, sales by payment method, branch and staff, gross profit, refunds, expenses, goods received, low-stock and expiring items, and anything that needs attention. Set business hours and recipients under **Settings → Hours & daily report** (Section 17.4)."
      },
      {
       "t": "callout",
@@ -4868,7 +4868,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
      },
      {
       "t": "p",
-      "text": "The report is prepared once per day after the last branch closes; days marked closed get no report, and branches without hours are treated as closing at 20:00. It covers every sale and every product sold, sales by payment method, branch and staff, gross profit, refunds, expenses, goods received, low-stock and expiring items, and anything that needs attention. A preview and the **Recent reports** list with each report's status are on the same page."
+      "text": "The report is prepared once per day after the last branch closes; days marked closed get no report, and branches without hours are treated as closing at 20:00. It covers every sale with its items, sales by payment method, branch and staff, gross profit, refunds, expenses, goods received, low-stock and expiring items, and anything that needs attention. A preview and the **Recent reports** list with each report's status are on the same page."
      },
      {
       "t": "fig",

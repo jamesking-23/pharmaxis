@@ -8,7 +8,6 @@ export interface DailyReport {
   gross_profit: { revenue: number; cogs: number };
   payments: { name: string; amount: number; count: number }[];
   branches: { name: string; code: string; count: number; total: number }[];
-  top_products: { name: string; qty: number; revenue: number }[];
   cash_sessions: { session_number: string; cashier: string | null; expected_cash: number; counted_cash: number; variance: number }[];
   open_cash_sessions: number;
   low_stock: number;
@@ -18,7 +17,6 @@ export interface DailyReport {
   open_sync_conflicts: number;
   expenses: number;
   // Full detail (migration 0034); missing on reports stored before it.
-  products_sold?: { name: string; unit: string | null; qty: number; net_qty: number; revenue: number; discount: number; sales: number }[];
   sales_list?: { number: string; time: string; branch: string; cashier: string | null; customer: string | null; status: string; origin: string; total: number; discount: number; refunded: number; items: string | null; paid_by: string | null }[];
   staff?: { name: string; count: number; total: number }[];
   refunds_list?: { number: string; time: string; sale_number: string | null; reason: string | null; total: number; by_name: string | null; items: string | null }[];
@@ -91,8 +89,6 @@ export function ReportPreview({ report: r }: { report: DailyReport }) {
         <Table title="Branches" head={["Branch", "Sales", "Amount"]} rows={r.branches.map((b) => [b.name, b.count, m(b.total)])} />
         {r.staff && <Table title="Sales by staff" head={["Staff", "Sales", "Amount"]} rows={r.staff.map((x) => [x.name, x.count, m(x.total)])} />}
       </div>
-      <Table title="Products sold" head={["Product", "Qty", "Sales", "Revenue"]}
-        rows={(r.products_sold ?? r.top_products.map((p) => ({ ...p, unit: null, sales: null }))).map((p) => [p.name, `${p.qty}${p.unit ? ` ${p.unit}` : ""}`, p.sales ?? "", m(p.revenue)])} />
       {r.sales_list && <Table title="All sales" head={["Time", "Items", "Paid by", "Total"]} left={[0, 1, 2]}
         rows={r.sales_list.map((x) => [
           <>{x.time}<Sub>{x.number}{x.origin === "offline" ? " · offline" : ""}</Sub></>,

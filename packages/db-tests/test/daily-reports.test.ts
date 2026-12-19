@@ -25,14 +25,11 @@ describe("daily report content", () => {
     expect(r.payments[0].name).toBe("Cash");
     expect(Number(r.gross_profit.revenue)).toBe(1000);
     expect(Number(r.gross_profit.cogs)).toBe(450);
-    expect(r.top_products[0].name).toBe("Paracetamol 500mg");
+    expect(r.top_products).toBeUndefined();
   });
 
-  it("lists everything: every product sold, every sale, staff totals, refunds, expenses and stock lists", async () => {
+  it("lists everything: every sale, staff totals, refunds, expenses and stock lists", async () => {
     const r = await rpc<Record<string, any>>(ph.owner, "daily_report", ph.orgId, today);
-    expect(r.products_sold).toHaveLength(1);
-    expect(r.products_sold[0]).toMatchObject({ name: "Paracetamol 500mg", sales: 1 });
-    expect(Number(r.products_sold[0].qty)).toBe(5);
     expect(r.sales_list).toHaveLength(1);
     expect(r.sales_list[0].items).toContain("Paracetamol 500mg × 5");
     expect(r.sales_list[0].paid_by).toBe("Cash");
@@ -40,7 +37,7 @@ describe("daily report content", () => {
     expect(Number(r.staff[0].count)).toBe(1);
     for (const k of ["refunds_list", "expenses_list", "goods_received", "low_stock_list", "expiring_list", "expired_list"]) expect(Array.isArray(r[k])).toBe(true);
     // No purchase costs in the detail lists.
-    expect(JSON.stringify([r.products_sold, r.sales_list, r.goods_received])).not.toMatch(/unit_cost|cost_total|total_cost/);
+    expect(JSON.stringify([r.sales_list, r.goods_received])).not.toMatch(/unit_cost|cost_total|total_cost/);
   });
 
   it("is restricted to authorised users", async () => {

@@ -1,7 +1,7 @@
--- Migration 0034: the end-of-day report shows everything, not only the top five products.
--- Adds to the report data: every product sold, every sale (time, cashier, customer, items, payment),
+-- Migration 0034: the end-of-day report lists every sale; the top-products list is removed.
+-- Adds to the report data: every sale (time, cashier, customer, items, payment),
 -- sales per staff member, each refund and expense, goods received, and the low-stock, expiring and
--- expired stock lists behind the "needs attention" counts. Existing keys are unchanged; no costs are
+-- expired stock lists behind the "needs attention" counts. The top_products key is removed; no costs are
 -- added (gross profit was already in the report).
 
 create or replace function app.build_daily_report(p_org uuid, p_date date)
@@ -36,11 +36,6 @@ begin
                   select b.name, b.code, count(s.id) as count, coalesce(sum(s.total), 0) as total
                   from public.branches b left join public.sales s on s.branch_id = b.id and s.sold_at >= v_from and s.sold_at < v_to
                   where b.org_id = p_org and b.status = 'active' group by b.id) x), '[]'::jsonb),
-    'top_products', coalesce((select jsonb_agg(x) from (
-                  select si.product_name as name, sum(si.base_qty) as qty, sum(si.line_total) as revenue
-                  from public.sale_items si join public.sales s on s.id = si.sale_id
-                  where s.org_id = p_org and s.sold_at >= v_from and s.sold_at < v_to
-                  group by si.product_name order by sum(si.line_total) desc limit 5) x), '[]'::jsonb),
     'cash_sessions', coalesce((select jsonb_agg(x) from (
                   select cs.session_number, pr.full_name as cashier, cs.expected_cash, cs.counted_cash, cs.variance
                   from public.cash_sessions cs left join public.profiles pr on pr.id = cs.opened_by
@@ -58,16 +53,8 @@ begin
                        + (select count(*) from public.stocktakes where org_id = p_org and status = 'submitted'),
     'open_sync_conflicts', (select count(*) from public.sync_conflicts where org_id = p_org and status = 'open'),
     'expenses', (select coalesce(sum(amount), 0) from public.expenses where org_id = p_org and expense_date = p_date and status = 'posted'),
-    -- Full detail (migration 0034): every product sold, every sale, refund and expense, staff totals,
+    -- Full detail (migration 0034): every sale, refund and expense, staff totals,
     -- goods received and the stock lists behind the "needs attention" counts.
-    'products_sold', coalesce((select jsonb_agg(x order by x.revenue desc, x.name) from (
-                  select si.product_name as name, max(p.base_unit) as unit, sum(si.base_qty) as qty,
-                         sum(si.base_qty - si.qty_refunded) as net_qty, sum(si.line_total) as revenue,
-                         sum(si.discount_amount) as discount, count(distinct si.sale_id) as sales
-                  from public.sale_items si join public.sales s on s.id = si.sale_id
-                  left join public.products p on p.id = si.product_id
-                  where s.org_id = p_org and s.sold_at >= v_from and s.sold_at < v_to
-                  group by si.product_name) x), '[]'::jsonb),
     'sales_list', coalesce((select jsonb_agg(x order by x.sold_at) from (
                   select s.sale_number as number, s.sold_at, to_char(s.sold_at at time zone v_tz, 'HH24:MI') as time,
                          b.name as branch, pr.full_name as cashier, c.full_name as customer, s.status::text as status,

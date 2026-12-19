@@ -341,5 +341,5 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
 - Edge Function `daily-reports`: a POST with `{"send_now": org_id}` and the user's token sends at once; the subject reads "report so far today (HH:MM)". The renderer copy in `packages/core/src/daily-report.ts` is kept identical.
 
 ## Daily report shows everything — 2026-12-19
-- Migration 0034 extends `app.build_daily_report` with `products_sold` (every product), `sales_list` (every sale: time, number, cashier, customer, branch, items, payment methods, total, refunds), `staff`, `refunds_list`, `expenses_list`, `goods_received`, `low_stock_list`, `expiring_list` and `expired_list`. No purchase costs are added. Existing keys are unchanged, so reports stored earlier still render.
+- Migration 0034 removes `top_products` from `app.build_daily_report` and adds `sales_list` (every sale: time, number, cashier, customer, branch, items, payment methods, total, refunds), `staff`, `refunds_list`, `expenses_list`, `goods_received`, `low_stock_list`, `expiring_list` and `expired_list`. No purchase costs are added. The top-products list is no longer shown anywhere in the daily report.
 - The email, the download/print copy and the web preview show all of these sections. The renderer in `packages/core/src/daily-report.ts` and the Edge Function copy stay identical.

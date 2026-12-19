@@ -35,7 +35,6 @@ export function renderReport(r: Report, appUrl: string): { subject: string; html
     `<h3 style="font-size:14px;margin:20px 0 6px">${title}${items && items.length ? ` <span style="font-weight:400;color:#64748B">(${items.length})</span>` : ""}</h3>` +
     (!items || items.length === 0 ? `<p style="color:#64748B;font-size:13px;margin:0">None</p>` :
     `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px"><tr>${cols.map(([h], i) => `<th style="padding:6px 4px;border-bottom:2px solid #E3E8EE;font-size:11px;color:#64748B;font-weight:600;text-align:${left.includes(i) ? "left" : "right"}">${h}</th>`).join("")}</tr>${items.map((x) => `<tr>${cols.map(([, f], i) => `<td style="padding:6px 4px;border-bottom:1px solid #EEF1F4;vertical-align:top;${left.includes(i) ? "text-align:left" : "text-align:right;white-space:nowrap"}">${f(x)}</td>`).join("")}</tr>`).join("")}</table>`);
-  const products = (r.products_sold ?? r.top_products ?? []) as any[];
   const attention = [
     Number(r.expired_in_stock) > 0 && `${r.expired_in_stock} expired batch(es) still in stock`,
     Number(r.expiring_30_days) > 0 && `${r.expiring_30_days} batch(es) expire within 30 days`,
@@ -64,7 +63,6 @@ ${attention.length ? `<div style="margin:16px 0;padding:12px 14px;background:#FF
 ${table("Payments", r.payments, [["Method", (x) => esc(x.name)], ["Payments", (x) => n(x.count)], ["Amount", (x) => m(x.amount)]])}
 ${table("Branches", r.branches, [["Branch", (x) => esc(x.name)], ["Sales", (x) => n(x.count)], ["Amount", (x) => m(x.total)]])}
 ${r.staff ? table("Sales by staff", r.staff, [["Staff", (x) => esc(x.name)], ["Sales", (x) => n(x.count)], ["Amount", (x) => m(x.total)]]) : ""}
-${table("Products sold", products, [["Product", (x) => esc(x.name)], ["Qty", (x) => `${n(x.qty)}${x.unit ? ` ${esc(x.unit)}` : ""}`], ["Sales", (x) => (x.sales == null ? "" : n(x.sales))], ["Revenue", (x) => m(x.revenue)]])}
 ${r.sales_list ? table("All sales", r.sales_list, [["Time", (x) => `${esc(x.time)}<div style="font-size:11px;color:#64748B">${esc(x.number)}${x.origin === "offline" ? " · offline" : ""}</div>`], ["Items", (x) => `${esc(x.items)}<div style="font-size:11px;color:#64748B">${esc([x.cashier, x.customer, x.branch].filter(Boolean).join(" · "))}</div>`], ["Paid by", (x) => esc(x.paid_by ?? "")], ["Total", (x) => `${m(x.total)}${Number(x.refunded) > 0 ? `<div style="font-size:11px;color:#C44545">refunded ${m(x.refunded)}</div>` : ""}`]], [0, 1, 2]) : ""}
 ${r.refunds_list ? table("Refunds", r.refunds_list, [["Time", (x) => `${esc(x.time)}<div style="font-size:11px;color:#64748B">${esc(x.number)}</div>`], ["Details", (x) => `${esc(x.items ?? "")}<div style="font-size:11px;color:#64748B">${esc([x.sale_number && `sale ${x.sale_number}`, x.reason, x.by_name].filter(Boolean).join(" · "))}</div>`], ["Amount", (x) => m(x.total)]], [0, 1]) : ""}
 ${r.expenses_list ? table("Expenses", r.expenses_list, [["Expense", (x) => `${esc(x.category ?? "")}<div style="font-size:11px;color:#64748B">${esc([x.number, x.payee, x.description].filter(Boolean).join(" · "))}</div>`], ["Amount", (x) => m(x.amount)]]) : ""}
@@ -81,7 +79,6 @@ ${appUrl ? `<p style="margin-top:18px"><a href="${esc(appUrl)}/dashboard" style=
     `${r.organisation.name} — daily report for ${day}${asked ? ` (so far, as of ${asked})` : ""}`,
     `Sales: ${m(r.sales.total)} (${r.sales.count})`, `Gross profit: ${m(gp)}`, `Refunds: ${m(r.refunds.total)} (${r.refunds.count})`, `Expenses: ${m(r.expenses)}`,
     ...attention.map((a) => `! ${a}`),
-    "", "Products sold:", ...products.map((p) => `- ${p.name}: ${n(p.qty)}${p.unit ? ` ${p.unit}` : ""} · ${m(p.revenue)}`),
     ...(r.sales_list ? ["", "All sales:", ...r.sales_list.map((s: any) => `- ${s.time} ${s.number}: ${s.items ?? ""} · ${s.paid_by ?? ""} · ${m(s.total)}`)] : []),
   ].join("\n");
   return { subject, html, text };

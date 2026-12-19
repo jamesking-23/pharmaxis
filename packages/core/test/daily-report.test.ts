@@ -8,7 +8,7 @@ const sample = {
   date: "2026-12-07", generated_at: "2026-12-07T18:00:00Z",
   sales: { count: 2, total: 18000, offline: 0 }, refunds: { count: 0, total: 0 }, gross_profit: { revenue: 18000, cogs: 8210 },
   payments: [{ name: "Cash", amount: 18000 }], branches: [{ name: "Main", total: 18000, count: 2 }],
-  top_products: [{ name: "Paracetamol", revenue: 4000, qty: 20 }], cash_sessions: [], expenses: 0,
+  cash_sessions: [], expenses: 0,
   expired_in_stock: 1, expiring_30_days: 0, low_stock: 3, pending_approvals: 0, open_sync_conflicts: 0, open_cash_sessions: 1,
 };
 
