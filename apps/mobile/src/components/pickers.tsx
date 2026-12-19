@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
 import { Modal } from "@/components/keyboard-modal";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { Icon } from "@/components/icons";
 import { s } from "@/components/ui";
@@ -14,7 +13,6 @@ export interface Option<T extends string> { value: T; label: string; detail?: st
 /** A single-choice dropdown: a field that opens a sheet listing the options. */
 export function Dropdown<T extends string>({ label, value, options, onChange, style }: { label?: string; value: T; options: Option<T>[]; onChange: (v: T) => void; style?: ViewStyle }) {
   const [open, setOpen] = useState(false);
-  const insets = useSafeAreaInsets();
   const current = options.find((o) => o.value === value) ?? options[0];
   return (
     <View style={style}>
@@ -24,9 +22,9 @@ export function Dropdown<T extends string>({ label, value, options, onChange, st
         <Text numberOfLines={1} style={{ flex: 1, color: colors.fg, fontSize: 15, fontWeight: "600" }}>{current?.label ?? "Choose"}</Text>
         <Icon name="down" size={18} color={colors.muted} />
       </Pressable>
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)} statusBarTranslucent sheetColor={colors.bgRaised}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.32)" }} onPress={() => setOpen(false)} accessibilityLabel="Close list" />
-        <View style={{ backgroundColor: colors.bgRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 10, paddingBottom: insets.bottom + 16, paddingHorizontal: 16, maxHeight: "70%" }}>
+        <View style={{ backgroundColor: colors.bgRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 10, paddingBottom: 16, paddingHorizontal: 16, maxHeight: "70%" }}>
           <View style={{ alignSelf: "center", width: 32, height: 4, borderRadius: 2, backgroundColor: colors.outline, marginBottom: 14 }} />
           {label ? <Text style={{ fontSize: 20, fontWeight: "500", color: colors.fg, marginBottom: 8 }}>{label}</Text> : null}
           <ScrollView>

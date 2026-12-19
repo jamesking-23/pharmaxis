@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { parseDbError } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
@@ -18,7 +17,6 @@ type Cat = { id: string; name: string };
  */
 export function CategoryPicker({ value, onChange, label = "Category *" }: { value: string; onChange: (id: string) => void; label?: string }) {
   const { org } = useSession();
-  const insets = useSafeAreaInsets();
   const [cats, setCats] = useState<Cat[]>([]);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
@@ -61,9 +59,9 @@ export function CategoryPicker({ value, onChange, label = "Category *" }: { valu
   return (
     <>
       <Dropdown label={label} value={value} options={options} onChange={(v) => { if (v === NEW) { setAdding(true); setError(null); } else onChange(v); }} />
-      <Modal visible={adding} transparent animationType="slide" onRequestClose={() => setAdding(false)} statusBarTranslucent>
+      <Modal visible={adding} transparent animationType="slide" onRequestClose={() => setAdding(false)} statusBarTranslucent sheetColor={colors.bgRaised}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.32)" }} onPress={() => setAdding(false)} accessibilityLabel="Close" />
-        <View style={{ backgroundColor: colors.bgRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: 16, paddingBottom: insets.bottom + 16, gap: 12 }}>
+        <View style={{ backgroundColor: colors.bgRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: 16, paddingBottom: 16, gap: 12 }}>
           <Text style={{ fontSize: 20, fontWeight: "500", color: colors.fg }}>New category</Text>
           <TextInput style={s.input} placeholder="e.g. Antibiotics" placeholderTextColor={colors.muted} value={draft} onChangeText={setDraft}
             autoFocus autoCapitalize="words" returnKeyType="done" onSubmitEditing={() => void create()} accessibilityLabel="New category name" />

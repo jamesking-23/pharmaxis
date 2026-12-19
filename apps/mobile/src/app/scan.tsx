@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Keyboard, Linking, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Keyboard, Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { ScanGuard } from "@/lib/scan-guard";
 import { failure, preloadBeep, scanBeep, success, warning } from "@/lib/feedback";
+import { Modal } from "@/components/keyboard-modal";
 import { colors } from "@/lib/theme";
 import { Button, s } from "@/components/ui";
 import { Input, LabelText } from "@/components/info";

@@ -2,6 +2,7 @@ import { Redirect, Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, ScrollView, Text, View } from "react-native";
 import { Modal } from "@/components/keyboard-modal";
+import { useBottomInset } from "@/lib/insets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/lib/session";
 import { AttentionProvider, useAttention } from "@/lib/attention";
@@ -81,12 +82,11 @@ function PillTabBar({ state, navigation }: TabBarProps) {
 
 function BranchSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { branch, branches, setBranch, can } = useSession();
-  const insets = useSafeAreaInsets();
   const options = [...(can("dashboard.view") && branches.length > 1 ? [{ id: null as string | null, name: "All branches", code: "" }] : []), ...branches.map((b) => ({ id: b.id as string | null, name: b.name, code: b.code }))];
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent sheetColor={colors.bgRaised}>
       <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.32)" }} onPress={onClose} accessibilityLabel="Close branch list" />
-      <View style={{ backgroundColor: colors.bgRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 10, paddingBottom: insets.bottom + 16, paddingHorizontal: 16, maxHeight: "70%" }}>
+      <View style={{ backgroundColor: colors.bgRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingTop: 10, paddingBottom: 16, paddingHorizontal: 16, maxHeight: "70%" }}>
         <View style={{ alignSelf: "center", width: 32, height: 4, borderRadius: 2, backgroundColor: colors.outline, marginBottom: 14 }} />
         <Text style={{ fontSize: 20, fontWeight: "500", color: colors.fg, marginBottom: 8 }}>Choose branch</Text>
         <ScrollView>
@@ -166,6 +166,7 @@ function useWarmOfflineData() {
 export default function TabsLayout() {
   useWarmOfflineData();
   const { ready, session } = useSession();
+  const bottomInset = useBottomInset();
   if (!ready) return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg }}><ActivityIndicator color={colors.accent} /></View>;
   if (!session) return <Redirect href="/login" />;
   return (
@@ -173,7 +174,7 @@ export default function TabsLayout() {
       <Tabs
         backBehavior="history"
         tabBar={(props) => <PillTabBar {...(props as unknown as TabBarProps)} />}
-        screenOptions={({ route }) => ({ lazy: false, header: () => <Header routeName={route.name} />, tabBarHideOnKeyboard: true, sceneStyle: { backgroundColor: colors.bg } })}>
+        screenOptions={({ route }) => ({ lazy: false, header: () => <Header routeName={route.name} />, tabBarHideOnKeyboard: true, sceneStyle: { backgroundColor: colors.bg, paddingBottom: bottomInset } })}>
         <Tabs.Screen name="index" options={{ title: "Home" }} />
         <Tabs.Screen name="pos" options={{ title: "Sell" }} />
         <Tabs.Screen name="inventory" options={{ title: "Inventory" }} />

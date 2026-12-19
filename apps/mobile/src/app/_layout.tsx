@@ -9,10 +9,21 @@ import { UpdatePrompt } from "@/components/update-ui";
 import { IdleLock } from "@/components/idle-lock";
 import { TourProvider } from "@/lib/tour";
 import { HelpHeaderButton } from "@/components/help";
+import { useBottomInset } from "@/lib/insets";
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
+      <AppShell />
+    </SafeAreaProvider>
+  );
+}
+
+function AppShell() {
+  // Every screen ends above the Android navigation bar (three-button bars are ~48 dp tall).
+  const bottomInset = useBottomInset();
+  return (
+    <>
       <SessionProvider>
         <UpdateProvider>
         <StatusBar style="dark" />
@@ -20,8 +31,9 @@ export default function RootLayout() {
         {/* Edge-to-edge Android does not resize the window for the keyboard: pad every screen instead. */}
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <TourProvider>
-        <Stack screenOptions={{ headerRight: () => <HelpHeaderButton />, headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.fg, headerShadowVisible: false, headerTitleStyle: { fontWeight: "600" }, contentStyle: { backgroundColor: colors.bg } }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack screenOptions={{ headerRight: () => <HelpHeaderButton />, headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.fg, headerShadowVisible: false, headerTitleStyle: { fontWeight: "600" }, contentStyle: { backgroundColor: colors.bg, paddingBottom: bottomInset } }}>
+          {/* The tab screens leave room for the navigation bar themselves (tabs/_layout.tsx). */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="product/[id]" options={{ title: "Product" }} />
           <Stack.Screen name="product/new" options={{ title: "Add product" }} />
@@ -67,7 +79,7 @@ export default function RootLayout() {
         <UpdatePrompt />
         </UpdateProvider>
       </SessionProvider>
-    </SafeAreaProvider>
+    </>
   );
 }
 

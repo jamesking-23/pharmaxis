@@ -321,3 +321,6 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - Email: `pharmaxis.shop` is a verified Resend sending domain (Hostinger DNS: TXT `resend._domainkey`, CNAME `rsend` → rsend-euw1.forge.rmta.net, CNAME `send` → send.forge.rmta.net). Default senders: `reports@pharmaxis.shop` (daily reports) and `support@pharmaxis.shop` (support emails). Edge Functions `daily-reports` (v4) and `support-notify` (v3) redeployed; a test daily report was delivered on 19 Dec 2026.
 - Android build 66 (released from this commit range) uses the new help address.
 - Owner action still open: Supabase → Authentication → URL Configuration → Site URL `https://app.pharmaxis.shop`, add `https://app.pharmaxis.shop/**` to Redirect URLs.
+
+## Android: three-button navigation bar (19 Dec 2026)
+Android 15+ draws apps edge-to-edge, under the navigation bar. On phones with the three-button bar (~48 dp) the lowest content, the floating Add/New sale buttons and bottom sheets were hidden behind it. Fix: `useBottomInset()` (`apps/mobile/src/lib/insets.ts`) pads every stack screen (`contentStyle`), every tab scene (`sceneStyle`) and every modal (`components/keyboard-modal.tsx`, which also paints a sheet-coloured strip behind the bar). The inset drops to 0 while the keyboard is open. The barcode scanner's manual-entry sheet now uses the shared modal too.
