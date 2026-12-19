@@ -5,7 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
 import type { ActionState } from "@/lib/action-state";
 import { useEffect, useState } from "react";
-import { buildPackLadder, formatMoney, helpFor, markupFromPrice, priceFromMarkup, SELL_FORMS } from "@pharmaxis/core";
+import { buildPackLadder, formatMoney, helpFor, isAmountExpression, markupFromPrice, parseAmountExpression, priceFromMarkup, SELL_FORMS } from "@pharmaxis/core";
 import { DateInput } from "@/components/ui/date-input";
 import { AutoInfo } from "@/components/ui/info-tip";
 import { CategorySelect } from "./category-select";
@@ -251,13 +251,15 @@ function PricingFields({ initialPrice, initialCost, canSeeCost, currency, error,
   const [price, setPrice] = useState(initialPrice != null ? String(initialPrice) : "");
   const [cost, setCost] = useState(initialCost != null ? String(initialCost) : "");
   const [pct, setPct] = useState("");
-  const costNum = Number(cost);
+  const costNum = parseAmountExpression(cost) ?? NaN;
+  const costCalc = isAmountExpression(cost);
   const report = (v: string) => { setPrice(v); onPrice?.(v.trim() === "" ? null : Number(v)); };
   const recompute = (c: string, p: string) => {
-    const next = c.trim() && p.trim() ? priceFromMarkup(Number(c), Number(p), currency) : null;
+    const cv = parseAmountExpression(c);
+    const next = cv != null && p.trim() ? priceFromMarkup(cv, Number(p), currency) : null;
     report(next != null ? String(next) : "");
   };
-  const currentProfit = cost.trim() && price.trim() ? markupFromPrice(costNum, Number(price)) : null;
+  const currentProfit = Number.isFinite(costNum) && price.trim() ? markupFromPrice(costNum, Number(price)) : null;
   const choose = (m: "price" | "profit") => {
     setMode(m);
     if (m === "profit" && currentProfit != null && currentProfit >= 0) setPct(String(currentProfit));
@@ -277,9 +279,11 @@ function PricingFields({ initialPrice, initialCost, canSeeCost, currency, error,
         {!canSeeCost && <p className="mt-1 text-xs text-muted">Profit % needs the purchase price, which your role cannot see.</p>}
       </div>
       {canSeeCost && (
-        <Field label={unit === "base unit" ? "Default purchase price" : `Purchase price per ${unit}`} info={helpFor("Default purchase price")} htmlFor="default_purchase_price" required={mode === "profit"} hint="Guide only — actual cost comes from each batch">
-          <Input id="default_purchase_price" name="default_purchase_price" type="number" min="0" step="any" inputMode="decimal" value={cost}
+        <Field label={unit === "base unit" ? "Default purchase price" : `Purchase price per ${unit}`} info={helpFor("Default purchase price")} htmlFor="default_purchase_price" required={mode === "profit"} hint={costCalc ? `= ${formatMoney(costNum, currency)} per ${unit}` : cost.trim() && !Number.isFinite(costNum) ? undefined : "Type the price, or box price / units per box (e.g. 22000/12)"}
+          error={cost.trim() && !Number.isFinite(costNum) ? "Enter a number, or box price / units (e.g. 22000/12)" : undefined}>
+          <Input id="default_purchase_price" type="text" inputMode="decimal" value={cost} placeholder="e.g. 1500 or 22000/12" invalid={!!cost.trim() && !Number.isFinite(costNum)}
             onChange={(ev) => { setCost(ev.target.value); if (mode === "profit") recompute(ev.target.value, pct); }} />
+          <input type="hidden" name="default_purchase_price" value={Number.isFinite(costNum) ? String(costNum) : ""} />
         </Field>
       )}
       {mode === "profit" && (

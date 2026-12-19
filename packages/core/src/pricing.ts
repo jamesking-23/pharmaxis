@@ -28,3 +28,26 @@ export function isValidPriceChange(pct: number): boolean {
 export function adjustPrice(price: number, pct: number, currency: string): number {
   return roundPrice(price * (1 + pct / 100), currency);
 }
+
+/**
+ * Reads an amount typed as a plain number ("1,833.33") or as a box price over units per box ("22000/12"),
+ * so the per-unit price is worked out for the user. Also accepts "×"/"*" (e.g. "1500*2"). Result has 2 decimals.
+ * Returns null for empty or unreadable input, division by zero, or a negative result.
+ */
+export function parseAmountExpression(input: string): number | null {
+  const text = input.replace(/,/g, "").replace(/×|x/gi, "*").replace(/÷/g, "/").replace(/\s+/g, "");
+  if (!text) return null;
+  const m = /^(\d+(?:\.\d+)?|\.\d+)(?:([/*])(\d+(?:\.\d+)?|\.\d+))?$/.exec(text);
+  if (!m) return null;
+  const a = Number(m[1]);
+  if (!m[2]) return a;
+  const b = Number(m[3]);
+  if (m[2] === "/" && b === 0) return null;
+  const v = m[2] === "/" ? a / b : a * b;
+  return Number.isFinite(v) ? Math.round(v * 100) / 100 : null;
+}
+
+/** True when the text is a calculation ("22000/12") rather than a plain number. */
+export function isAmountExpression(input: string): boolean {
+  return /[/*×÷x]/i.test(input) && parseAmountExpression(input) != null;
+}

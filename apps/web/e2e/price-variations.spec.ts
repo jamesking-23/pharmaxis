@@ -9,7 +9,7 @@ test("new product priced by profit %: selling price is worked out from the purch
   const name = `E2E Markup ${Date.now()}`;
   await page.fill("#name", name);
   await page.getByRole("radio", { name: "Profit %" }).click();
-  await page.fill("#default_purchase_price", "200");
+  await page.fill("#default_purchase_price", "2400/12"); // box price / units per box = 200
   await page.fill("#profit_pct", "25");
   await expect(page.locator("#selling_price")).toHaveValue("250");
   await page.fill("#profit_pct", "33");

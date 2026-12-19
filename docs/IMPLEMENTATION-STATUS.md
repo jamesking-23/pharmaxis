@@ -311,3 +311,6 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 - Web POS: session button, "no cash session" warnings and the cash-lock in Take payment removed; menu entry "Cash sessions" removed (page kept for history); refund hint removed; daily report hides the empty sessions section.
 - Android: session chip, session modal, cash-lock and refund drawer lookup removed; "Cash & Till" removed from More (screen kept).
 - Help tours/text updated. The User Manual and its generated help chapters still describe sessions: to be rewritten.
+
+## Purchase price from box price (19 Dec 2026)
+- Purchase price inputs (web product form, Android new/edit product) accept a plain number or a calculation such as `22000/12` (box price / units per box); the per-unit price is shown as you type and saved. Shared parser `parseAmountExpression` in `packages/core/src/pricing.ts` (also accepts `*`/`x`, commas; 2 decimals; rejects division by zero).

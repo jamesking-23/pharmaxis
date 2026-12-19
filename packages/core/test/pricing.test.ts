@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjustPrice, isValidPriceChange, markupFromPrice, priceFromMarkup } from "../src/pricing";
+import { adjustPrice, isAmountExpression, isValidPriceChange, markupFromPrice, parseAmountExpression, priceFromMarkup } from "../src/pricing";
 
 describe("profit % pricing", () => {
   it("adds the profit on top of the purchase price", () => {
@@ -45,5 +45,20 @@ describe("help text", () => {
     expect(helpFor("Capsules per strip")).toBe(helpFor("Base units per strip"));
     expect(helpFor("Search customers")).toMatch(/narrow/);
     expect(helpFor("Save")).toBeUndefined();
+  });
+});
+
+describe("parseAmountExpression", () => {
+  it("works out a unit price from a box price and units per box", () => {
+    expect(parseAmountExpression("22000/12")).toBe(1833.33);
+    expect(parseAmountExpression(" 22,000 / 12 ")).toBe(1833.33);
+    expect(parseAmountExpression("1500")).toBe(1500);
+    expect(parseAmountExpression("1500*2")).toBe(3000);
+    expect(parseAmountExpression("1500x2")).toBe(3000);
+    expect(isAmountExpression("22000/12")).toBe(true);
+    expect(isAmountExpression("1500")).toBe(false);
+  });
+  it("rejects unreadable input", () => {
+    for (const bad of ["", "abc", "22000/0", "-5", "1/2/3", "22000/"]) expect(parseAmountExpression(bad)).toBeNull();
   });
 });

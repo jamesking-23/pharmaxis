@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { parseDbError } from "@pharmaxis/core";
+import { formatMoney, isAmountExpression, parseAmountExpression, parseDbError } from "@pharmaxis/core";
 import { CategoryPicker } from "@/components/category-picker";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
@@ -142,6 +142,7 @@ export default function EditProduct() {
     if (!org || !id) return;
     setError(null);
     if (name.trim().length < 2) return setError("Enter the product name.");
+    if (seeCost && purchase.trim() && parseAmountExpression(purchase) == null) return setError("Purchase price: enter a number, or box price / units per box (e.g. 22000/12).");
     const sp = num(price);
     if (sp == null || !(sp >= 0)) return setError(`Enter the selling price per ${baseUnit}.`);
     const lines: Record<string, unknown>[] = [];
@@ -170,7 +171,7 @@ export default function EditProduct() {
       kind, active_ingredients: ingredients.trim() || null, dosage_form: dosageForm.trim() || null, brand_id: brand || null, tax_rate_id: taxRate || null,
       notes: notes.trim() || null, requires_expiry: requiresExpiry, min_selling_price: num(minPrice),
       initial_batch_number: batchDefault.trim().toUpperCase() || null, initial_expiry_date: expiryDefault || null,
-      ...(seeCost ? { default_purchase_price: num(purchase) } : {}),
+      ...(seeCost ? { default_purchase_price: parseAmountExpression(purchase) } : {}),
     }).eq("id", id).eq("org_id", org.id);
     if (e1) { setBusy(false); failure(); return setError(e1.code === "23505" ? "Another product already uses this product code." : parseDbError(e1).message); }
     for (const u of units) {
@@ -249,7 +250,7 @@ export default function EditProduct() {
           <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>Prices</LabelText>
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Field label={`Price per ${baseUnit} *`}><Input style={s.input} value={price} onChangeText={setPrice} keyboardType="decimal-pad" accessibilityLabel={`Price per ${baseUnit}`} /></Field>
-            {seeCost ? <Field label={`Purchase price per ${baseUnit}`}><Input style={s.input} value={purchase} onChangeText={setPurchase} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.muted} /></Field> : null}
+            {seeCost ? <Field label={`Purchase price per ${baseUnit}`}><Input style={s.input} value={purchase} onChangeText={setPurchase} autoCapitalize="none" autoCorrect={false} placeholder="e.g. 1500 or 22000/12" placeholderTextColor={colors.muted} />{isAmountExpression(purchase) ? <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "600" }}>= {formatMoney(parseAmountExpression(purchase) ?? 0, org?.currency_code ?? "UGX")} per {baseUnit}</Text> : purchase.trim() && parseAmountExpression(purchase) == null ? <Text style={{ color: colors.danger, fontSize: 12 }}>Enter a number, or box price / units (e.g. 22000/12)</Text> : <Text style={s.small}>Or box price / units per box, e.g. 22000/12</Text>}</Field> : null}
           </View>
           <Field label={`Lowest selling price per ${baseUnit}`}><Input style={s.input} value={minPrice} onChangeText={setMinPrice} keyboardType="decimal-pad" placeholder="Purchase cost" placeholderTextColor={colors.muted} accessibilityLabel="Lowest selling price" /></Field>
           <Text style={s.small}>Sellers can agree a lower price with a customer at the till, but never below this. Blank: the purchase cost is the limit. Owners are not limited.</Text>

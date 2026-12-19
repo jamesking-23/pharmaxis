@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { buildPackLadder, formatMoney, markupFromPrice, parseDbError, priceFromMarkup, SELL_FORMS } from "@pharmaxis/core";
+import { buildPackLadder, formatMoney, isAmountExpression, markupFromPrice, parseAmountExpression, parseDbError, priceFromMarkup, SELL_FORMS } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, FloatingError, s } from "@/components/ui";
@@ -113,10 +113,10 @@ export default function NewProduct() {
   const currency = org?.currency_code ?? "UGX";
   const seeCost = canAnywhere("inventory.view_costs");
   // Profit % mode: the selling price is the purchase price plus the profit percentage.
-  const fromProfit = priceMode === "profit" ? priceFromMarkup(num(purchase) ?? NaN, num(profitPct) ?? NaN, currency) : null;
+  const fromProfit = priceMode === "profit" ? priceFromMarkup(parseAmountExpression(purchase) ?? NaN, num(profitPct) ?? NaN, currency) : null;
   const priceText = priceMode === "profit" ? (fromProfit != null ? String(fromProfit) : "") : price;
   const base = num(priceText) ?? 0;
-  const profitNow = priceMode === "price" && purchase.trim() && price.trim() ? markupFromPrice(num(purchase) ?? NaN, base) : null;
+  const profitNow = priceMode === "price" && purchase.trim() && price.trim() ? markupFromPrice(parseAmountExpression(purchase) ?? NaN, base) : null;
   const money = (v: number) => formatMoney(v, org?.currency_code ?? "UGX");
   const suggest = (factor: number) => Math.round(base * factor);
 
@@ -128,6 +128,7 @@ export default function NewProduct() {
     if (!org) return;
     setError(null);
     if (name.trim().length < 2) return setError("Enter the product name.");
+    if (seeCost && purchase.trim() && parseAmountExpression(purchase) == null) return setError("Purchase price: enter a number, or box price / units per box (e.g. 22000/12).");
     if (!category) return setError("Choose a category. Not listed? Pick “+ New category…” in the Category list.");
     if (isOther && !customUnit.trim()) return setError("Enter the smallest unit you sell (e.g. ml, pair, roll).");
     if (priceMode === "profit" && fromProfit == null) return setError(`Enter the purchase price per ${unit} and the profit %.`);
@@ -143,7 +144,7 @@ export default function NewProduct() {
         name, sku: sku.trim() || null, generic_name: generic, active_ingredients: ingredients.trim() || null, kind, strength,
         dosage_form: isOther ? customForm.trim() || null : form.dosageForm, base_unit: unit, prescription_class: rx, selling_price: base,
         category_id: category || null, brand_id: brand || null, tax_rate_id: taxRate || null, notes: notes.trim() || null,
-        initial_batch_number: batch.trim() || null, initial_expiry_date: expiry || null, default_purchase_price: seeCost ? num(purchase) : null, min_selling_price: num(minPrice),
+        initial_batch_number: batch.trim() || null, initial_expiry_date: expiry || null, default_purchase_price: seeCost ? parseAmountExpression(purchase) : null, min_selling_price: num(minPrice),
         reorder_level: num(reorder) ?? 0, reorder_quantity: num(reorderQty) ?? 0, barcode: barcode.trim() || null, requires_expiry: requiresExpiry,
       },
       p_units: units,
@@ -221,7 +222,7 @@ export default function NewProduct() {
           ) : null}
           {seeCost ? (
             <View style={{ flexDirection: "row", gap: 10 }}>
-              <Field label={`Purchase price per ${unit}${priceMode === "profit" ? " *" : ""}`}><Input style={s.input} value={purchase} onChangeText={setPurchase} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.muted} accessibilityLabel={`Purchase price per ${unit}`} /></Field>
+              <Field label={`Purchase price per ${unit}${priceMode === "profit" ? " *" : ""}`}><Input style={s.input} value={purchase} onChangeText={setPurchase} autoCapitalize="none" autoCorrect={false} placeholder="e.g. 1500 or 22000/12" placeholderTextColor={colors.muted} accessibilityLabel={`Purchase price per ${unit}`} />{isAmountExpression(purchase) ? <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "600" }}>= {formatMoney(parseAmountExpression(purchase) ?? 0, currency)} per {unit}</Text> : purchase.trim() && parseAmountExpression(purchase) == null ? <Text style={{ color: colors.danger, fontSize: 12 }}>Enter a number, or box price / units (e.g. 22000/12)</Text> : <Text style={s.small}>Or box price / units per box, e.g. 22000/12</Text>}</Field>
               {priceMode === "profit" ? <Field label="Profit % *"><Input style={s.input} value={profitPct} onChangeText={setProfitPct} keyboardType="decimal-pad" placeholder="e.g. 30" placeholderTextColor={colors.muted} accessibilityLabel="Profit percentage" /></Field> : null}
             </View>
           ) : null}
@@ -230,7 +231,7 @@ export default function NewProduct() {
             {strip ? <Field label="Price per strip"><Input style={s.input} value={stripPrice} onChangeText={setStripPrice} keyboardType="decimal-pad" placeholder={base ? String(suggest(strip.factor)) : "auto"} placeholderTextColor={colors.muted} /></Field> : null}
             {box ? <Field label="Price per box"><Input style={s.input} value={boxPrice} onChangeText={setBoxPrice} keyboardType="decimal-pad" placeholder={base ? String(suggest(box.factor)) : "auto"} placeholderTextColor={colors.muted} /></Field> : null}
           </View>
-          {priceMode === "profit" && fromProfit != null ? <Text style={{ color: colors.accent, fontWeight: "600" }}>{money(num(purchase) ?? 0)} + {num(profitPct)}% profit = {money(fromProfit)} per {unit}</Text> : null}
+          {priceMode === "profit" && fromProfit != null ? <Text style={{ color: colors.accent, fontWeight: "600" }}>{money(parseAmountExpression(purchase) ?? 0)} + {num(profitPct)}% profit = {money(fromProfit)} per {unit}</Text> : null}
           {profitNow != null ? <Text style={s.small}>Profit {profitNow}% on the purchase price.</Text> : null}
           {ladder.length && base ? <Text style={s.small}>Empty pack prices default to {ladder.map((u) => `${u.name} ${money(suggest(u.factor))}`).join(" · ")}. Set a lower pack price to give a bulk discount.</Text> : null}
 </Card>
