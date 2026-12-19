@@ -184,6 +184,7 @@ test("edit product: correct and remove barcodes, set the lowest selling price; e
   const code = `${Date.now()}`.slice(-12);
   await page.fill("#name", name);
   await page.fill("#selling_price", "500");
+  await expect(page.getByRole("button", { name: "Scan barcode with the camera" }).first()).toBeVisible();
   await page.fill("#barcode", code);
   await page.fill("#min_selling_price", "420");
   await page.click("button:has-text('Create product')");

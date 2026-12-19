@@ -36,7 +36,7 @@ async function findProduct(orgId: string, code: string): Promise<{ id: string; u
 
 export default function Scan() {
   const { org, canAnywhere } = useSession();
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const { mode, returnTo, productId } = useLocalSearchParams<{ mode?: string; returnTo?: string; productId?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [focused, setFocused] = useState(false);
   const [ready, setReady] = useState(false);
@@ -113,7 +113,8 @@ export default function Scan() {
       if (mode === "capture") {
         // Filling a barcode field (Add product): hand the code straight back.
         success();
-        leave(() => router.dismissTo({ pathname: "/product/new", params: { barcode: code } }));
+        if (returnTo === "edit" && productId) leave(() => router.dismissTo({ pathname: "/product/edit", params: { id: productId, barcode: code, scanId: String(Date.now()) } }));
+        else leave(() => router.dismissTo({ pathname: "/product/new", params: { barcode: code } }));
         return;
       }
       try {
@@ -132,7 +133,7 @@ export default function Scan() {
         setStatus({ kind: "error", code, message: "Couldn't look this up — check your internet connection and try again." });
       }
     },
-    [org, guard, mode, leave],
+    [org, guard, mode, returnTo, productId, leave],
   );
 
   const onBarcode = useCallback(

@@ -7,7 +7,8 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, FloatingError, s } from "@/components/ui";
 import { DateField, Dropdown } from "@/components/pickers";
-import { colors } from "@/lib/theme";
+import { colors, radius } from "@/lib/theme";
+import { Icon } from "@/components/icons";
 import { Input, LabelText } from "@/components/info";
 import { success, failure } from "@/lib/feedback";
 
@@ -47,7 +48,7 @@ function Chip({ on, label, onPress }: { on: boolean; label: string; onPress: () 
 
 /** Edit a saved product: details, prices, pack prices, barcode and its stock (quantities, batch numbers, expiry, more stock). */
 export default function EditProduct() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, barcode: scanned, scanId } = useLocalSearchParams<{ id: string; barcode?: string; scanId?: string }>();
   const { org, can, canAnywhere, branch, branches } = useSession();
   const seeCost = canAnywhere("inventory.view_costs");
   const [loading, setLoading] = useState(true);
@@ -127,6 +128,8 @@ export default function EditProduct() {
     setRows(((b.data ?? []) as Omit<BatchRow, "num" | "exp" | "qty">[]).map((x) => ({ ...x, num: x.batch_number, exp: x.expiry_date ?? "", qty: String(x.qty_on_hand) })));
   }, [org, id, branches, can]);
   useEffect(() => { void load(); }, [load]);
+  // A barcode scanned with the camera (Scan button below) fills the "Add a barcode" field.
+  useEffect(() => { if (scanned) setBarcode(scanned); }, [scanned, scanId]);
 
   const unitLabel = plural(baseUnit);
   const addFactor = addUnit === "unit" ? 1 : units.find((x) => x.name === addUnit)?.factor ?? 1;
@@ -243,7 +246,14 @@ export default function EditProduct() {
                 placeholder="Cleared: removed on save" placeholderTextColor={colors.muted} accessibilityLabel={`Barcode ${c.was}`} />
             </Field>
           ))}
-          <Field label="Add a barcode"><Input style={[s.input, { fontFamily: "monospace" }]} value={barcode} onChangeText={setBarcode} placeholder="Type the number under the barcode" placeholderTextColor={colors.muted} accessibilityLabel="Add a barcode" /></Field>
+          <Field label="Add a barcode">
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Input style={[s.input, { flex: 1, fontFamily: "monospace" }]} value={barcode} onChangeText={setBarcode} placeholder="Scan or type the number" placeholderTextColor={colors.muted} accessibilityLabel="Add a barcode" />
+              <Pressable accessibilityRole="button" accessibilityLabel="Scan barcode" onPress={() => router.push({ pathname: "/scan", params: { mode: "capture", returnTo: "edit", productId: id } })} style={{ width: 52, height: 52, borderRadius: radius.sm, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}>
+                <Icon name="scan" color={colors.onAccentSoft} size={24} />
+              </Pressable>
+            </View>
+          </Field>
         </Card>
 
         <Card style={{ gap: 12 }}>

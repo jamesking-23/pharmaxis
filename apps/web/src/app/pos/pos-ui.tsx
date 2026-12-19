@@ -413,42 +413,4 @@ function Stat({ label, value, tone, sub }: { label: string; value: string; tone?
   );
 }
 
-// ============================================================ camera barcode scanning
-export function CameraScanner({ onClose, onDetect }: { onClose: () => void; onDetect: (code: string) => void }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    let stream: MediaStream | null = null;
-    let raf = 0;
-    let stopped = false;
-    (async () => {
-      try {
-        const Detector = (window as unknown as { BarcodeDetector: new (o: { formats: string[] }) => { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> } }).BarcodeDetector;
-        const detector = new Detector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "qr_code", "data_matrix"] });
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        if (!video.current) return;
-        video.current.srcObject = stream;
-        await video.current.play();
-        const tick = async () => {
-          if (stopped || !video.current) return;
-          const codes = await detector.detect(video.current).catch(() => []);
-          if (codes[0]?.rawValue) return onDetect(codes[0].rawValue);
-          raf = requestAnimationFrame(tick);
-        };
-        tick();
-      } catch (e) {
-        setErr(e instanceof Error ? e.message : "Camera unavailable");
-      }
-    })();
-    return () => {
-      stopped = true;
-      cancelAnimationFrame(raf);
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, [onDetect]);
-  return (
-    <Modal open onClose={onClose} title="Scan barcode" size="md">
-      {err ? <Notice tone="danger">{err}</Notice> : <video ref={video} className="aspect-video w-full rounded-md bg-black object-cover" muted playsInline />}
-    </Modal>
-  );
-}
+export { CameraScanner } from "@/components/barcode-scanner";

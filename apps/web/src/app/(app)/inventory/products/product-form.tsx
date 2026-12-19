@@ -1,4 +1,5 @@
 "use client";
+import { BarcodeInput } from "@/components/barcode-scanner";
 import { ActionForm } from "@/components/ui/action-form";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -120,7 +121,7 @@ export function ProductForm({
                 )}
                 {isNew && (
                   <Field label="Barcode" htmlFor="barcode" error={e.barcode} hint="Scan or type. More barcodes can be added later.">
-                    <Input id="barcode" name="barcode" className="font-mono" placeholder="Scan or type" />
+                    <BarcodeInput id="barcode" name="barcode" invalid={!!e.barcode} />
                   </Field>
                 )}
               </CardBody>
@@ -218,11 +219,11 @@ export function ProductForm({
                 <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {barcodes.map((b) => (
                     <Field key={b.id} label={b.unit_name ? `Barcode (${b.unit_name})` : "Barcode"} htmlFor={`barcode_edit.${b.id}`} error={e[`barcode_edit.${b.id}`]}>
-                      <Input id={`barcode_edit.${b.id}`} name={`barcode_edit.${b.id}`} defaultValue={b.barcode} className="font-mono" placeholder="Cleared: removed on save" />
+                      <BarcodeInput id={`barcode_edit.${b.id}`} name={`barcode_edit.${b.id}`} defaultValue={b.barcode} placeholder="Cleared: removed on save" invalid={!!e[`barcode_edit.${b.id}`]} />
                     </Field>
                   ))}
                   <Field label="Add a barcode" htmlFor="barcode" error={e.barcode} hint="Scan or type">
-                    <Input id="barcode" name="barcode" className="font-mono" placeholder="Scan or type" />
+                    <BarcodeInput id="barcode" name="barcode" invalid={!!e.barcode} />
                   </Field>
                 </CardBody>
               </Card>

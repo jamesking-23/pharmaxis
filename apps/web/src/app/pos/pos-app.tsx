@@ -38,6 +38,7 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import { getMeta, setMeta, type Cart, type CartLine, type HeldCart, type LocalBatch, type LocalPaymentMethod, type LocalProduct, type LocalReceipt, type LocalUnit, type ReceiptPrintData } from "@/pos/db";
 import { applyLocalAllocations, isNetworkError, nextReceiptSeq, pendingSoldByBatch } from "@/pos/engine";
 import { usePosEngine } from "./use-pos-engine";
+import { useCameraAvailable } from "@/components/barcode-scanner";
 import { CustomerPicker, HeldDrawer, PaymentModal, ReceiptModal, RxPicker, SyncDrawer, CameraScanner, type PaymentDraft } from "./pos-ui";
 import { AutoInfo } from "@/components/ui/info-tip";
 import { HelpButton } from "@/components/help/help-button";
@@ -104,6 +105,7 @@ export function PosApp({ context }: { context: PosContext }) {
   const [methods, setMethods] = useState<LocalPaymentMethod[]>([]);
   const [settings, setSettings] = useState<Settings>({});
   const [modal, setModal] = useState<null | "pay" | "customer" | "held" | "sync" | "receipt" | "scan">(null);
+  const cameraOk = useCameraAvailable();
   // Phones show one pane at a time (products or cart); tablets and desktops show both side by side.
   const [pane, setPane] = useState<"products" | "cart">("products");
   const [rxFor, setRxFor] = useState<LocalProduct | null>(null);
@@ -549,7 +551,7 @@ export function PosApp({ context }: { context: PosContext }) {
               aria-label="Search products or scan a barcode"
             />
             <span className="absolute right-24 top-1/2 -translate-y-1/2"><AutoInfo label="Search products or scan a barcode" /></span>
-            {"BarcodeDetector" in (typeof window !== "undefined" ? window : {}) && (
+            {cameraOk && (
               <button onClick={() => setModal("scan")} className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-50">
                 <Camera className="size-4" /> Camera
               </button>
