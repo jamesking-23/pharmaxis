@@ -1,12 +1,12 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Printer } from "lucide-react";
+import { Download, Printer, Send } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { saveBranchHours, saveReportSettings, type DayHours } from "./actions";
+import { saveBranchHours, saveReportSettings, sendReportNow, type DayHours } from "./actions";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const ORDER = [1, 2, 3, 4, 5, 6, 0]; // show Monday first
@@ -110,6 +110,25 @@ export function ReportSettingsForm({ enabled, recipients, delay }: { enabled: bo
           Save report settings
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** Email today's report so far, now, instead of waiting for closing time. */
+export function SendReportNow({ to }: { to: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-cloud/50 p-3">
+      <div className="min-w-0 text-sm">
+        <p className="font-medium text-ink">Want to see it now?</p>
+        <p className="text-muted">Emails today&apos;s report so far to {to || "you"}. The usual report is still sent after closing.</p>
+      </div>
+      <Button data-testid="send-report-now" variant="secondary" icon={<Send className="size-4" />} loading={pending}
+        onClick={() => start(async () => { const r = await sendReportNow(); if (r.ok) { toast.success(r.message!); router.refresh(); } else toast.error(r.message!); })}>
+        Send report now
+      </Button>
     </div>
   );
 }

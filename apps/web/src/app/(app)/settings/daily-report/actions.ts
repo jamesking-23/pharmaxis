@@ -1,5 +1,7 @@
 "use server";
+import { parseDbError } from "@pharmaxis/core";
 import { callRpc, done, fail, type ActionState } from "@/lib/actions";
+import { getServerSupabase } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/session";
 
 export type DayHours = { weekday: number; is_closed: boolean; opens_at: string; closes_at: string };
@@ -17,4 +19,22 @@ export async function saveReportSettings(enabled: boolean, recipients: string, d
   const r = await callRpc("set_daily_report_settings", { p_org: ctx.org.id, p_enabled: enabled, p_recipients: list, p_delay_minutes: delay });
   if (r.error) return fail(r.token === "recipients_required" ? "Add at least one recipient email to turn the daily report on." : r.error);
   return done(enabled ? "Daily report turned on" : "Daily report turned off", ["/settings/daily-report"]);
+}
+
+/** "Send report now": emails today's report so far to the report recipients (or, with none set, to you). */
+export async function sendReportNow(): Promise<ActionState> {
+  const ctx = await requirePermission("settings.manage");
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.functions.invoke<{ status?: string; recipients?: string[]; error?: string }>("daily-reports", { body: { send_now: ctx.org.id } });
+  if (error) {
+    // The function answers 400 with the database's reason (permission, too soon, no recipients).
+    let reason = "";
+    try { reason = ((await (error as { context?: Response }).context?.json()) as { error?: string })?.error ?? ""; } catch { /* not JSON */ }
+    if (reason) return fail(parseDbError({ message: reason }).message);
+    return fail("The report could not be sent right now. Please try again in a minute.");
+  }
+  if (data?.status === "sent") return done(`Report sent to ${(data.recipients ?? []).join(", ")}`, ["/settings/daily-report"]);
+  if (data?.status === "queued") return done("Report queued: it will arrive within 15 minutes", ["/settings/daily-report"]);
+  if (data?.status === "skipped_no_provider") return fail("No email service is connected on the server, so the report was not emailed.");
+  return fail("The email service did not accept the report. See Recent reports below for details.");
 }

@@ -90,3 +90,46 @@ describe("business hours and scheduling", () => {
     await expectError(rpc(ph.owner, "complete_daily_report_run", "00000000-0000-0000-0000-000000000000", "sent"), /permission denied/);
   });
 });
+
+describe("send report now", () => {
+  it("emails today's report so far to the recipients, once every 5 minutes, without touching the scheduled run", async () => {
+    const p = await setupPharmacy("Send Now Pharmacy");
+    // No recipients and a test address that cannot receive mail → refused with a clear reason.
+    await expectError(rpc(p.owner, "request_daily_report_now", p.orgId), /no_report_recipients/);
+    await rpc(p.owner, "set_daily_report_settings", p.orgId, false, ["boss@example.com"], 30);
+    const id = await rpc<string>(p.owner, "request_daily_report_now", p.orgId);
+    const [run] = await admin<{ kind: string; status: string; recipients: string[]; on_demand: boolean; report_date: string; today: string }>(
+      "select kind, status, recipients, (payload ->> 'on_demand')::boolean on_demand, report_date::text, app.org_today(org_id)::text today from public.daily_report_runs where id = $1", [id]);
+    expect(run).toMatchObject({ kind: "on_demand", status: "pending", recipients: ["boss@example.com"], on_demand: true });
+    expect(run!.report_date).toBe(run!.today);
+    await expectError(rpc(p.owner, "request_daily_report_now", p.orgId), /report_recently_requested/);
+
+    // The sender claims it exactly once.
+    const claimed = await admin<{ id: string }>("select id from public.claim_daily_report_run($1)", [id]);
+    expect(claimed).toHaveLength(1);
+    expect(await admin("select id from public.claim_daily_report_run($1)", [id])).toHaveLength(0);
+
+    // The scheduled report for the same day can still be created.
+    await admin("insert into public.daily_report_runs (org_id, report_date, status, payload) values ($1, app.org_today($1), 'pending', '{}')", [p.orgId]);
+    await expect(admin("insert into public.daily_report_runs (org_id, report_date, status, payload) values ($1, app.org_today($1), 'pending', '{}')", [p.orgId])).rejects.toThrow(/duplicate/);
+  });
+
+  it("falls back to the scheduler when the immediate send did not happen", async () => {
+    const p = await setupPharmacy("Send Now Fallback");
+    await rpc(p.owner, "set_daily_report_settings", p.orgId, false, ["boss@example.com"], 30);
+    const id = await rpc<string>(p.owner, "request_daily_report_now", p.orgId);
+    expect((await admin<{ id: string }>("select id from public.claim_due_daily_reports() where id = $1", [id]))).toHaveLength(0); // too recent
+    await admin("update public.daily_report_runs set created_at = now() - interval '2 minutes' where id = $1", [id]);
+    expect((await admin<{ id: string }>("select id from public.claim_due_daily_reports() where id = $1", [id]))).toHaveLength(1);
+  });
+
+  it("is refused to people who cannot view reports, and to other pharmacies", async () => {
+    const p = await setupPharmacy("Send Now Guard");
+    await rpc(p.owner, "set_daily_report_settings", p.orgId, false, ["boss@example.com"], 30);
+    const cashier = await addMember(p, "cashier", p.branchId);
+    await expectError(rpc(cashier, "request_daily_report_now", p.orgId), /permission/);
+    const other = await setupPharmacy("Send Now Other");
+    await expectError(rpc(other.owner, "request_daily_report_now", p.orgId), /permission/);
+    await expectError(rpc(p.owner, "claim_daily_report_run", "00000000-0000-0000-0000-000000000000"), /permission denied/);
+  });
+});

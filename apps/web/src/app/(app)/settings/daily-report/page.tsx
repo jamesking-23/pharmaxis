@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/table";
 import { Notice } from "@/components/ui/states";
 import { fmtDate } from "@/lib/format";
-import { HoursEditor, ReportDownload, ReportSettingsForm } from "./client";
+import { HoursEditor, ReportDownload, ReportSettingsForm, SendReportNow } from "./client";
 import { ReportPreview, type DailyReport } from "./preview";
 
 /** Turn the email service's raw error into something an owner can act on. */
@@ -23,8 +23,8 @@ function friendlyEmailError(raw: string | null): string {
 
 export const metadata = { title: "Hours & daily report" };
 
-const statusTone = { sent: "success", pending: "info", failed: "danger", skipped_no_provider: "warning", skipped_no_recipients: "warning" } as const;
-const statusLabel: Record<string, string> = { sent: "Sent", pending: "Sending", failed: "Failed", skipped_no_provider: "Not emailed — no email provider", skipped_no_recipients: "No recipients" };
+const statusTone = { sent: "success", pending: "info", sending: "info", failed: "danger", skipped_no_provider: "warning", skipped_no_recipients: "warning" } as const;
+const statusLabel: Record<string, string> = { sent: "Sent", pending: "Sending", sending: "Sending", failed: "Failed", skipped_no_provider: "Not emailed — no email provider", skipped_no_recipients: "No recipients" };
 
 export default async function DailyReportPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const ctx = await requirePermission("settings.manage");
@@ -36,7 +36,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
   const [{ data: settings }, { data: hours }, { data: runs }] = await Promise.all([
     supabase.from("organisation_settings").select("daily_report_enabled, daily_report_recipients, daily_report_delay_minutes").eq("org_id", ctx.org.id).single(),
     supabase.from("branch_hours").select("branch_id, weekday, is_closed, opens_at, closes_at").eq("org_id", ctx.org.id),
-    supabase.from("daily_report_runs").select("id, report_date, status, recipients, error, sent_at, created_at").eq("org_id", ctx.org.id).order("report_date", { ascending: false }).limit(30),
+    supabase.from("daily_report_runs").select("id, report_date, kind, status, recipients, error, sent_at, created_at").eq("org_id", ctx.org.id).order("report_date", { ascending: false }).order("created_at", { ascending: false }).limit(30),
   ]);
   const branches = ctx.branches.filter((b) => b.status === "active");
   const report = todayRow as unknown as DailyReport | null;
@@ -64,6 +64,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
             return <Notice tone="info" title="No report emailed yet">Delivery is confirmed after the first report is sent. Each day&apos;s result appears in the history below.</Notice>;
           })()}
           <ReportSettingsForm enabled={!!settings?.daily_report_enabled} recipients={(settings?.daily_report_recipients ?? []).join(", ")} delay={settings?.daily_report_delay_minutes ?? 30} />
+          <SendReportNow to={(settings?.daily_report_recipients ?? []).join(", ")} />
         </CardBody>
       </Card>
       <Card>
@@ -77,7 +78,7 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
           rowKey={(r) => r.id}
           empty="No reports prepared yet. They appear here after closing time once the daily report is turned on."
           columns={[
-            { key: "d", header: "Day", cell: (r) => <a className="font-medium text-brand-700 hover:underline" href={`/settings/daily-report?date=${r.report_date}`}>{fmtDate(r.report_date, ctx.org.timezone)}</a> },
+            { key: "d", header: "Day", cell: (r) => <><a className="font-medium text-brand-700 hover:underline" href={`/settings/daily-report?date=${r.report_date}`}>{fmtDate(r.report_date, ctx.org.timezone)}</a>{r.kind === "on_demand" ? <span className="ml-1 text-xs text-muted">· on request</span> : null}</> },
             { key: "s", header: "Status", cell: (r) => <Badge tone={statusTone[r.status as keyof typeof statusTone] ?? "neutral"}>{statusLabel[r.status] ?? r.status}</Badge> },
             { key: "t", header: "Recipients", cell: (r) => <span className="text-xs">{(r.recipients ?? []).join(", ")}</span> },
             { key: "e", header: "Detail", cell: (r) => <span className="text-xs text-muted">{r.error ? friendlyEmailError(r.error) : (r.sent_at ? `Sent ${new Date(r.sent_at).toLocaleTimeString("en-GB", { timeZone: ctx.org.timezone, hour: "2-digit", minute: "2-digit" })}` : "")}</span> },

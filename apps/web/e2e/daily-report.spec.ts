@@ -55,3 +55,14 @@ test("owner downloads the daily report for any day without waiting for the email
   expect((await page.request.get("/settings/daily-report/download?date=nonsense")).status()).toBe(400);
   expect(errors).toEqual([]);
 });
+
+test("owner sees a Send report now button under the end-of-day report", async ({ page }) => {
+  const errors = collectErrors(page);
+  await login(page, OWNER);
+  await page.goto("/settings/daily-report");
+  const button = page.getByTestId("send-report-now");
+  await expect(button).toBeVisible();
+  await expect(button).toHaveText(/Send report now/);
+  await expect(page.getByText("Want to see it now?")).toBeVisible();
+  expect(errors).toEqual([]);
+});

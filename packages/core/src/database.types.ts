@@ -429,14 +429,14 @@ isOneToOne: false
                   ]
                 },"daily_report_runs": {
                   Row: {
-                    "attempts": number,"created_at": string,"error": string | null,"id": string,"org_id": string,"payload": NonNullable<Json>,"recipients": (string)[],"report_date": string,"sent_at": string | null,"status": string
+                    "attempts": number,"created_at": string,"error": string | null,"id": string,"kind": string,"org_id": string,"payload": NonNullable<Json>,"recipients": (string)[],"report_date": string,"requested_by": string | null,"requested_by_profile": string | null,"sent_at": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"created_at"?: string,"error"?: string | null,"id"?: string,"org_id": string,"payload": NonNullable<Json>,"recipients"?: (string)[],"report_date": string,"sent_at"?: string | null,"status": string
+                    "attempts"?: number,"created_at"?: string,"error"?: string | null,"id"?: string,"kind"?: string,"org_id": string,"payload": NonNullable<Json>,"recipients"?: (string)[],"report_date": string,"requested_by"?: string | null,"requested_by_profile"?: string | null,"sent_at"?: string | null,"status": string
                   }
                   Update: {
-                    "attempts"?: number,"created_at"?: string,"error"?: string | null,"id"?: string,"org_id"?: string,"payload"?: NonNullable<Json>,"recipients"?: (string)[],"report_date"?: string,"sent_at"?: string | null,"status"?: string
+                    "attempts"?: number,"created_at"?: string,"error"?: string | null,"id"?: string,"kind"?: string,"org_id"?: string,"payload"?: NonNullable<Json>,"recipients"?: (string)[],"report_date"?: string,"requested_by"?: string | null,"requested_by_profile"?: string | null,"sent_at"?: string | null,"status"?: string
                   }
                   Relationships: [
                     {
@@ -444,6 +444,12 @@ isOneToOne: false
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "daily_report_runs_requested_by_profile_fkey"
+      columns: ["requested_by_profile"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -3278,6 +3284,28 @@ isOneToOne: false
 "cancel_stocktake":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"claim_daily_report_run":
+{ Args: { "p_id": string }; Returns: {
+              "attempts": number,
+"created_at": string,
+"error": string | null,
+"id": string,
+"kind": string,
+"org_id": string,
+"payload": NonNullable<Json>,
+"recipients": (string)[],
+"report_date": string,
+"requested_by": string | null,
+"requested_by_profile": string | null,
+"sent_at": string | null,
+"status": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "daily_report_runs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "claim_due_daily_reports":
 { Args: Record<PropertyKey, never>; Returns: {
               "attempts": number,
@@ -3531,6 +3559,9 @@ isOneToOne: false
 { Args: { "p_as_of": string,"p_org": string }; Returns: {
               "account_code": string,"account_name": string,"account_type": Database["public"]['Enums']["account_type"],"balance": number,"credit": number,"debit": number
             }[]
+                           },
+"request_daily_report_now":
+{ Args: { "p_org": string }; Returns: string
                            },
 "request_stock_adjustment":
 { Args: { "p_branch": string,"p_lines": Json,"p_notes": string }; Returns: string

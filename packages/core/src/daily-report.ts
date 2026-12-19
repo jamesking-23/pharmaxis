@@ -15,7 +15,10 @@ export function renderDailyReport(r: Report, appUrl: string): { subject: string;
   const cur = r.organisation.currency as string;
   const gp = Number(r.gross_profit.revenue) - Number(r.gross_profit.cogs);
   const day = new Date(`${r.date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const subject = `${r.organisation.name} — daily report for ${day}: ${money(r.sales.total, cur)} sales`;
+  const asked = r.on_demand ? new Date(r.generated_at).toLocaleTimeString("en-GB", { timeZone: r.organisation.timezone, hour: "2-digit", minute: "2-digit" }) : null;
+  const subject = asked
+    ? `${r.organisation.name} — report so far today (${asked}): ${money(r.sales.total, cur)} sales`
+    : `${r.organisation.name} — daily report for ${day}: ${money(r.sales.total, cur)} sales`;
   const stat = (label: string, value: string, sub = "") =>
     `<td style="padding:12px 14px;border:1px solid #E3E8EE;border-radius:8px;background:#fff;vertical-align:top"><div style="font-size:12px;color:#64748B">${label}</div><div style="font-size:20px;font-weight:700;color:#0B2E24;margin-top:4px">${value}</div>${sub ? `<div style="font-size:12px;color:#64748B;margin-top:2px">${sub}</div>` : ""}</td>`;
   const rows = (items: any[], cols: [string, (x: any) => string][]) =>
@@ -35,7 +38,7 @@ export function renderDailyReport(r: Report, appUrl: string): { subject: string;
 <tr><td style="background:#0B2E24;color:#fff;padding:18px 22px;border-radius:12px 12px 0 0">
 <div style="font-size:13px;opacity:.75">PharmAxis · Daily report</div>
 <div style="font-size:20px;font-weight:700;margin-top:2px">${esc(r.organisation.name)}</div>
-<div style="font-size:13px;opacity:.75;margin-top:2px">${esc(day)}</div></td></tr>
+<div style="font-size:13px;opacity:.75;margin-top:2px">${esc(day)}${asked ? ` · so far, as of ${esc(asked)} (sent on request)` : ""}</div></td></tr>
 <tr><td style="background:#fff;padding:20px 22px;border:1px solid #E3E8EE;border-top:0">
 <table width="100%" cellpadding="0" cellspacing="8" style="border-collapse:separate"><tr>
 ${stat("Sales", money(r.sales.total, cur), `${r.sales.count} transaction(s)`)}
@@ -52,6 +55,6 @@ ${appUrl ? `<p style="margin-top:18px"><a href="${esc(appUrl)}/dashboard" style=
 </td></tr>
 <tr><td style="padding:14px 22px;font-size:11px;color:#64748B">Times use ${esc(r.organisation.timezone)}. Figures come from recorded transactions at ${esc(new Date(r.generated_at).toISOString().slice(0, 16).replace("T", " "))} UTC. Change recipients or business hours in Settings → Daily report.</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [`${r.organisation.name} — daily report for ${day}`, `Sales: ${money(r.sales.total, cur)} (${r.sales.count})`, `Gross profit: ${money(gp, cur)}`, `Refunds: ${money(r.refunds.total, cur)} (${r.refunds.count})`, ...attention.map((a) => `! ${a}`)].join("\n");
+  const text = [`${r.organisation.name} — daily report for ${day}${asked ? ` (so far, as of ${asked})` : ""}`, `Sales: ${money(r.sales.total, cur)} (${r.sales.count})`, `Gross profit: ${money(gp, cur)}`, `Refunds: ${money(r.refunds.total, cur)} (${r.refunds.count})`, ...attention.map((a) => `! ${a}`)].join("\n");
   return { subject, html, text };
 }

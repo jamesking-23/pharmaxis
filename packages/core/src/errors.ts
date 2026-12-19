@@ -4,6 +4,8 @@
  */
 export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   not_authenticated: "Your session has expired. Please sign in again.",
+  report_recently_requested: "A report was sent less than 5 minutes ago. Please wait a few minutes before sending another.",
+  no_report_recipients: "Add a recipient email under End-of-day email report first, then send the report.",
   invalid_pin: "The PIN must be exactly 6 digits.",
   weak_pin: "Choose a less predictable PIN (no repeated or sequential digits).",
   invalid_login_name: "Use 2-40 letters or digits for the login name, starting with a letter.",

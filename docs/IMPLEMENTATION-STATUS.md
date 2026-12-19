@@ -334,3 +334,8 @@ Android 15+ draws apps edge-to-edge, under the navigation bar. On phones with th
 
 ## Optional expiry date on Add/Edit product (19 Dec 2026)
 Migration 0032 removes the expiry-date check from `post_opening_stock` (stock entered when adding a product, or "Add more stock" when editing) and from batch corrections in `edit_product_stock`. Web and Android forms mark the expiry date "Optional". Goods received against purchases (`save_goods_receipt`) still require it for products whose batches need one.
+
+## Send the end-of-day report now — 2026-12-19
+- Settings → Hours & daily report (web) and Settings → Daily report (Android) have **Send report now**. It emails today's figures so far to the configured recipients, or to the requester's own email when none are set (staff system addresses are refused).
+- Migration 0033: `daily_report_runs.kind` (`scheduled` | `on_demand`) and `requested_by`; the one-per-day rule now applies to scheduled runs only; new status `sending`. `request_daily_report_now(org)` checks `reports.view`/`settings.manage`, allows one request every 5 minutes and records an audit event. `claim_daily_report_run` / `claim_due_daily_reports` are service-role only; the cron picks up any on-demand run left pending for over a minute.
+- Edge Function `daily-reports`: a POST with `{"send_now": org_id}` and the user's token sends at once; the subject reads "report so far today (HH:MM)". The renderer copy in `packages/core/src/daily-report.ts` is kept identical.
