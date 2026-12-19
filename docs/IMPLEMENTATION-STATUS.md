@@ -343,3 +343,7 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
 ## Daily report shows everything — 2026-12-19
 - Migration 0034 removes `top_products` from `app.build_daily_report` and adds `sales_list` (every sale: time, number, cashier, customer, branch, items, payment methods, total, refunds), `staff`, `refunds_list`, `expenses_list`, `goods_received`, `low_stock_list`, `expiring_list` and `expired_list`. No purchase costs are added. The top-products list is no longer shown anywhere in the daily report.
 - The email, the download/print copy and the web preview show all of these sections. The renderer in `packages/core/src/daily-report.ts` and the Edge Function copy stay identical.
+
+## Send yesterday's report — 2026-12-19
+- After midnight a new day starts, so "today so far" is nearly empty. The send buttons are now **Send today so far** and **Send yesterday's report** (web Settings → Hours & daily report; Android Settings → Daily report email).
+- Migration 0035: `request_daily_report_now(p_org, p_date default null)` accepts today (default) or yesterday in the pharmacy's timezone (`report_day_not_allowed` otherwise). Yesterday's report is a full day, so it is not marked "so far". The 5-minute limit applies to both. The Edge Function passes `date` from the request body.

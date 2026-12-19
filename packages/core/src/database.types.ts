@@ -3561,7 +3561,7 @@ isOneToOne: false
             }[]
                            },
 "request_daily_report_now":
-{ Args: { "p_org": string }; Returns: string
+{ Args: { "p_date"?: string,"p_org": string }; Returns: string
                            },
 "request_stock_adjustment":
 { Args: { "p_branch": string,"p_lines": Json,"p_notes": string }; Returns: string

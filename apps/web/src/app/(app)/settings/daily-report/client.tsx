@@ -118,17 +118,25 @@ export function ReportSettingsForm({ enabled, recipients, delay }: { enabled: bo
 export function SendReportNow({ to }: { to: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const [which, setWhich] = useState<"today" | "yesterday" | null>(null);
   const toast = useToast();
+  const send = (day: "today" | "yesterday") => { setWhich(day); start(async () => { const r = await sendReportNow(day); if (r.ok) { toast.success(r.message!); router.refresh(); } else toast.error(r.message!); }); };
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-cloud/50 p-3">
       <div className="min-w-0 text-sm">
         <p className="font-medium text-ink">Want to see it now?</p>
-        <p className="text-muted">Emails today&apos;s report so far to {to || "you"}. The usual report is still sent after closing.</p>
+        <p className="text-muted">Emails the report to {to || "you"}: today&apos;s so far, or yesterday&apos;s full day (useful after midnight). The usual report is still sent after closing.</p>
       </div>
-      <Button data-testid="send-report-now" variant="secondary" icon={<Send className="size-4" />} loading={pending}
-        onClick={() => start(async () => { const r = await sendReportNow(); if (r.ok) { toast.success(r.message!); router.refresh(); } else toast.error(r.message!); })}>
-        Send report now
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button data-testid="send-report-now" variant="secondary" icon={<Send className="size-4" />} loading={pending && which === "today"} disabled={pending}
+          onClick={() => send("today")}>
+          Send today so far
+        </Button>
+        <Button data-testid="send-report-yesterday" variant="secondary" icon={<Send className="size-4" />} loading={pending && which === "yesterday"} disabled={pending}
+          onClick={() => send("yesterday")}>
+          Send yesterday&apos;s report
+        </Button>
+      </div>
     </div>
   );
 }

@@ -21,11 +21,18 @@ export async function saveReportSettings(enabled: boolean, recipients: string, d
   return done(enabled ? "Daily report turned on" : "Daily report turned off", ["/settings/daily-report"]);
 }
 
-/** "Send report now": emails today's report so far to the report recipients (or, with none set, to you). */
-export async function sendReportNow(): Promise<ActionState> {
+/** Email a report now: today's so far (no day), or yesterday's full day (day = "yesterday"). */
+export async function sendReportNow(day?: "today" | "yesterday"): Promise<ActionState> {
   const ctx = await requirePermission("settings.manage");
   const supabase = await getServerSupabase();
-  const { data, error } = await supabase.functions.invoke<{ status?: string; recipients?: string[]; error?: string }>("daily-reports", { body: { send_now: ctx.org.id } });
+  const body: { send_now: string; date?: string } = { send_now: ctx.org.id };
+  if (day === "yesterday") {
+    // The pharmacy's own calendar day; the database accepts only today or yesterday.
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: ctx.org.timezone });
+    const d = new Date(`${today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1);
+    body.date = d.toISOString().slice(0, 10);
+  }
+  const { data, error } = await supabase.functions.invoke<{ status?: string; recipients?: string[]; error?: string }>("daily-reports", { body });
   if (error) {
     // The function answers 400 with the database's reason (permission, too soon, no recipients).
     let reason = "";
@@ -33,7 +40,7 @@ export async function sendReportNow(): Promise<ActionState> {
     if (reason) return fail(parseDbError({ message: reason }).message);
     return fail("The report could not be sent right now. Please try again in a minute.");
   }
-  if (data?.status === "sent") return done(`Report sent to ${(data.recipients ?? []).join(", ")}`, ["/settings/daily-report"]);
+  if (data?.status === "sent") return done(`${day === "yesterday" ? "Yesterday\u2019s report" : "Report"} sent to ${(data.recipients ?? []).join(", ")}`, ["/settings/daily-report"]);
   if (data?.status === "queued") return done("Report queued: it will arrive within 15 minutes", ["/settings/daily-report"]);
   if (data?.status === "skipped_no_provider") return fail("No email service is connected on the server, so the report was not emailed.");
   return fail("The email service did not accept the report. See Recent reports below for details.");

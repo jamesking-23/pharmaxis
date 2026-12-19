@@ -4878,7 +4878,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
      },
      {
       "t": "p",
-      "text": "The preview shows exactly the figures the email contains. Pick any **Date** to see that day, then select **Download** to save the report as a file or **Print / save as PDF** to open a printable copy. This works whether or not email is configured. To get today's report by email right away, select **Send report now**: it emails the figures so far to the recipients above (or to you if none are set). You can send one every 5 minutes, and the usual report still goes out after closing."
+      "text": "The preview shows exactly the figures the email contains. Pick any **Date** to see that day, then select **Download** to save the report as a file or **Print / save as PDF** to open a printable copy. This works whether or not email is configured. To get a report by email right away, select **Send today so far** for today's figures up to now, or **Send yesterday's report** for the whole of yesterday (useful just after midnight, when a new day has begun). Either is emailed to the recipients above (or to you if none are set). You can send one every 5 minutes, and the usual report still goes out after closing."
      },
      {
       "t": "callout",

@@ -1,6 +1,7 @@
 // Supabase Edge Function: sends due end-of-day reports.
 // Invoked every 15 minutes by pg_cron (see docs/DEPLOYMENT.md → "Daily email reports").
-// Also "Send report now": a signed-in user posts {"send_now": "<org id>"} with their own access token;
+// Also "Send report now": a signed-in user posts {"send_now": "<org id>", "date"?: "YYYY-MM-DD"} with their own
+// access token (date: today, the default, or yesterday);
 // the database checks their permission (request_daily_report_now) and the report is emailed at once.
 //
 // Secrets (supabase secrets set …):
@@ -118,7 +119,7 @@ Deno.serve(async (req) => {
   if (typeof body?.send_now === "string") {
     const auth = req.headers.get("Authorization") ?? "";
     const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false }, global: { headers: { Authorization: auth } } });
-    const { data: id, error: reqErr } = await asUser.rpc("request_daily_report_now", { p_org: body.send_now });
+    const { data: id, error: reqErr } = await asUser.rpc("request_daily_report_now", { p_org: body.send_now, ...(typeof body.date === "string" ? { p_date: body.date } : {}) });
     if (reqErr) return Response.json({ error: reqErr.message }, { status: 400, headers: cors });
     const { data: claimed } = await db.rpc("claim_daily_report_run", { p_id: id });
     const run = (claimed ?? [])[0] as Run | undefined;

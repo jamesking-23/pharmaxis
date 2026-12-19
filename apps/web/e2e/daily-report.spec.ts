@@ -56,13 +56,14 @@ test("owner downloads the daily report for any day without waiting for the email
   expect(errors).toEqual([]);
 });
 
-test("owner sees a Send report now button under the end-of-day report", async ({ page }) => {
+test("owner can send today's report so far or yesterday's full report", async ({ page }) => {
   const errors = collectErrors(page);
   await login(page, OWNER);
   await page.goto("/settings/daily-report");
   const button = page.getByTestId("send-report-now");
   await expect(button).toBeVisible();
-  await expect(button).toHaveText(/Send report now/);
+  await expect(button).toHaveText(/Send today so far/);
+  await expect(page.getByTestId("send-report-yesterday")).toHaveText(/Send yesterday.s report/);
   await expect(page.getByText("Want to see it now?")).toBeVisible();
   // The preview lists every sale; there is no top-products list.
   for (const t of ["All sales", "Sales by staff", "Refunds", "Expenses", "Goods received"]) await expect(page.getByRole("heading", { name: new RegExp(`^${t}`) })).toBeVisible();

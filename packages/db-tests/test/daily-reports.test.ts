@@ -135,6 +135,20 @@ describe("send report now", () => {
     expect((await admin<{ id: string }>("select id from public.claim_due_daily_reports() where id = $1", [id]))).toHaveLength(1);
   });
 
+  it("sends yesterday's full report on request, but no other past or future day", async () => {
+    const p = await setupPharmacy("Send Yesterday Pharmacy");
+    await rpc(p.owner, "set_daily_report_settings", p.orgId, false, ["boss@example.com"], 30);
+    const [d] = await admin<{ today: string; yesterday: string; older: string; tomorrow: string }>(
+      "select app.org_today($1)::text today, (app.org_today($1) - 1)::text yesterday, (app.org_today($1) - 2)::text older, (app.org_today($1) + 1)::text tomorrow", [p.orgId]);
+    await expectError(rpc(p.owner, "request_daily_report_now", p.orgId, d!.older), /report_day_not_allowed/);
+    await expectError(rpc(p.owner, "request_daily_report_now", p.orgId, d!.tomorrow), /report_day_not_allowed/);
+    const id = await rpc<string>(p.owner, "request_daily_report_now", p.orgId, d!.yesterday);
+    const [run] = await admin<{ report_date: string; on_demand: boolean; date: string }>(
+      "select report_date::text, (payload ->> 'on_demand')::boolean on_demand, payload ->> 'date' date from public.daily_report_runs where id = $1", [id]);
+    // A complete day: not marked "so far".
+    expect(run).toEqual({ report_date: d!.yesterday, on_demand: false, date: d!.yesterday });
+  });
+
   it("is refused to people who cannot view reports, and to other pharmacies", async () => {
     const p = await setupPharmacy("Send Now Guard");
     await rpc(p.owner, "set_daily_report_settings", p.orgId, false, ["boss@example.com"], 30);
