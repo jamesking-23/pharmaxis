@@ -318,3 +318,6 @@ See `ROADMAP.md` → "Next — to reach commercial release".
 ## Custom domain (19 Dec 2026)
 - `pharmaxis.shop` (+ `www` → 308) serves the website (Vercel project `pharmaxis-site`); `app.pharmaxis.shop` serves the web app (project `pharmaxis`). DNS at Hostinger: A `@` 76.76.21.21, CNAME `www`/`app` cname.vercel-dns.com. Old `*.vercel.app` addresses keep working.
 - Website sign-in links, canonical URLs, email links (Edge Function `APP_URL` default) and Android help links now use the new addresses.
+- Email: `pharmaxis.shop` is a verified Resend sending domain (Hostinger DNS: TXT `resend._domainkey`, CNAME `rsend` → rsend-euw1.forge.rmta.net, CNAME `send` → send.forge.rmta.net). Default senders: `reports@pharmaxis.shop` (daily reports) and `support@pharmaxis.shop` (support emails). Edge Functions `daily-reports` (v4) and `support-notify` (v3) redeployed; a test daily report was delivered on 19 Dec 2026.
+- Android build 66 (released from this commit range) uses the new help address.
+- Owner action still open: Supabase → Authentication → URL Configuration → Site URL `https://app.pharmaxis.shop`, add `https://app.pharmaxis.shop/**` to Redirect URLs.

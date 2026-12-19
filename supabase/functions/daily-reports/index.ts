@@ -72,8 +72,8 @@ Deno.serve(async (req) => {
   const { data: runs, error } = await db.rpc("claim_due_daily_reports");
   if (error) return Response.json({ error: error.message }, { status: 500 });
   const key = Deno.env.get("RESEND_API_KEY");
-  // Resend's test sender works until a domain is verified (it only delivers to the Resend account owner).
-  const from = Deno.env.get("REPORT_FROM_EMAIL") ?? "PharmAxis Reports <onboarding@resend.dev>";
+  // Default sender: pharmaxis.shop is a verified Resend domain (DKIM + SPF records in Hostinger DNS).
+  const from = Deno.env.get("REPORT_FROM_EMAIL") ?? "PharmAxis Reports <reports@pharmaxis.shop>";
   const appUrl = Deno.env.get("APP_URL") ?? "https://app.pharmaxis.shop";
   const results: { id: string; status: string }[] = [];
   for (const run of runs ?? []) {

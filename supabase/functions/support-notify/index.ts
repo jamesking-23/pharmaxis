@@ -12,7 +12,7 @@
 //   RESEND_API_KEY        email provider key (optional — without it nothing is sent and the call says so)
 //   SUPPORT_NOTIFY_EMAIL  comma-separated support inbox(es); without it, PharmAxis staff with the
 //                         support or admin role (public.platform_staff) are emailed
-//   SUPPORT_FROM_EMAIL    verified sender (falls back to REPORT_FROM_EMAIL, then Resend's test sender)
+//   SUPPORT_FROM_EMAIL    verified sender (falls back to REPORT_FROM_EMAIL, then support@pharmaxis.shop)
 //   APP_URL               web app base URL for links
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
     ? (isNew ? `${t.reporter_name || "A user"} sent a new ${t.kind === "question" ? "question" : "problem report"}.` : `${t.reporter_name || "The customer"} added a message.`)
     : "There is a new reply on your support request.";
   const mail = renderEmail({ heading, intro, reference: t.reference, subject: t.subject, org: t.org_name, link });
-  const from = Deno.env.get("SUPPORT_FROM_EMAIL") ?? Deno.env.get("REPORT_FROM_EMAIL") ?? "PharmAxis Support <onboarding@resend.dev>";
+  const from = Deno.env.get("SUPPORT_FROM_EMAIL") ?? Deno.env.get("REPORT_FROM_EMAIL") ?? "PharmAxis Support <support@pharmaxis.shop>";
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `support-${ticketId}-${messages.length}` },
