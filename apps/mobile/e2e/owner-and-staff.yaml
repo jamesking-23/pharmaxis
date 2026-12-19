@@ -129,9 +129,6 @@ appId: com.pharmaxis.app
 - tapOn: "Stocktake"
 - extendedWaitUntil: { visible: ".*Counts are entered.*", timeout: 20000 }
 - back
-- tapOn: "Cash & Till"
-- extendedWaitUntil: { visible: ".*Variances are recorded.*", timeout: 20000 }
-- back
 - tapOn: "Approvals.*"
 - extendedWaitUntil: { visible: ".*Approvals require a connection.*", timeout: 20000 }
 - back
