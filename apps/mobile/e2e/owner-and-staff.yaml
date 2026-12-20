@@ -73,11 +73,11 @@ appId: com.pharmaxis.app
 - takeScreenshot: 07-receipt
 - tapOn: "Done"
 
-# Add a product with packs and opening stock
+# Add a product
 - tapOn: "Inventory"
 - tapOn: "Add product"
 - extendedWaitUntil:
-    visible: "How is it sold?"
+    visible: "Pricing"
     timeout: 15000
 - tapOn: "Product name"
 - inputText: "E2E Cetamol 500mg"
@@ -97,9 +97,9 @@ appId: com.pharmaxis.app
     visible: "E2E Analgesics"
     timeout: 15000
 - scrollUntilVisible:
-    element: "Price per tablet"
+    element: "Selling price per base unit"
     centerElement: true
-- tapOn: "Price per tablet"
+- tapOn: "Selling price per base unit"
 - inputText: "300"
 - hideKeyboard
 - takeScreenshot: 08-add-product

@@ -61,10 +61,10 @@ export const HELP_TOURS: HelpTour[] = [
   {
     id: "web-add-product", title: "Add a product", module: "products", platform: "web", route: "/inventory/products/new", article: "5.3", needs: ["products.manage"],
     steps: [
-      { title: "A new product", body: "A correct product record — pack sizes, prices and classification — keeps purchasing, selling and reports accurate. Fields marked * are required." },
+      { title: "A new product", body: "A correct product record — prices and classification — keeps purchasing, selling and reports accurate. Fields marked * are required." },
       { target: "section:Identification", title: "Identification", body: "The name staff search for (include strength and form), the type, a category and the barcode. Leave the code blank to get the next one automatically." },
       { target: "field:Category", title: "Category", body: "Every product needs a category. Choose “+ New category…” to create one without leaving the form." },
-      { target: "section:How is it sold?", title: "How is it sold?", body: "Choose the form (tablets, bottles…) and how many are in a strip and a box. PharmAxis works out pack prices and conversions at the till." },
+      { target: "section:Pricing", title: "Pricing", body: "Type the selling price per unit, or work it out as a profit % on the purchase price. Strips and boxes can be added later under Pack units." },
       { target: "section:Stock control", title: "Stock control", body: "The lowest selling price staff may agree, and the reorder level that makes the product show as low stock." },
       { target: "section:Dispensing controls", title: "Dispensing controls", body: "Prescription-only and controlled products need a verified prescription at the till when that policy is on." },
       { target: "section:Stock being added", title: "Opening stock", body: "Optional: what you are putting on the shelf now, with batch and expiry. Leave it empty to add stock later by receiving goods." },

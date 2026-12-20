@@ -813,27 +813,20 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
      },
      {
       "t": "h3",
-      "text": "How is it sold?"
+      "text": "Pricing"
      },
      {
-      "t": "fig",
-      "name": "product-new-how-sold",
-      "caption": "How is it sold — pack sizes and selling prices.",
-      "keys": [
-       "**Form** — Tablets, Capsules, Sachets, Bottle, Tube, Vial / ampoule, Piece / device or Other. This sets the base unit.",
-       "**Tablets per strip** — leave empty if the product is not sold in strips.",
-       "**Strips per box** — leave empty if it is not sold in boxes.",
-       "**Pack summary** — PharmAxis confirms the arithmetic, e.g. \"1 Box = 10 Strips = 100 tablets\".",
+      "t": "bullets",
+      "items": [
        "**Set the selling price by** — **Typing the price**, or **Profit %** on the purchase price.",
-       "**Purchase price per tablet** — a guide only; the actual cost comes from each batch received.",
-       "**Price per tablet*** — the selling price of one base unit. The margin on the purchase price is shown below.",
-       "**Price per strip** — optional. If empty, the strip is priced at 10 × the tablet price.",
-       "**Price per box** — optional; set it lower than the calculated price to give a bulk discount."
+       "**Default purchase price** — a guide only; the actual cost comes from each batch received. You can type the box price divided by the units in a box, e.g. 22000/12.",
+       "**Selling price per base unit*** — the selling price of one unit. The margin on the purchase price is shown below.",
+       "New products are counted and sold one unit at a time. To sell strips or boxes as well, add them later under **Pack units** on the product page."
       ]
      },
      {
       "t": "p",
-      "text": "**Batches require an expiry date** is ticked by default. Keep it ticked for all medicines; devices usually have no expiry. The expiry date itself is optional on the Add and Edit product screens: leave it blank if you do not know it yet (goods received against a purchase still need one)."
+      "text": "**Batches require an expiry date** (under Dispensing controls) is ticked by default. Keep it ticked for all medicines; devices usually have no expiry. The expiry date itself is optional on the Add and Edit product screens: leave it blank if you do not know it yet (goods received against a purchase still need one)."
      },
      {
       "t": "h3",
@@ -3148,7 +3141,7 @@ export const MANUAL_CHAPTERS: ManualChapter[] = [
       "t": "steps",
       "items": [
        "Select **New product**. Enter the name, category, type, barcode and strength.",
-       "Under **How is it sold?**, choose the form and pack sizes, and set the price per base unit (and optional strip and box prices).",
+       "Under **Pricing**, set the selling price per base unit (typed, or as a profit % on the purchase price).",
        "Set the lowest selling price, reorder level and quantity, and the classification.",
        "If the stock is already on the shelf, enter the batch number, expiry and quantity. Otherwise leave it for the next delivery.",
        "Select **Create product**. For many products, use **Import** with the stock list template instead."

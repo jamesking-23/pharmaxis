@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { buildPackLadder, formatMoney, isAmountExpression, markupFromPrice, parseAmountExpression, parseDbError, priceFromMarkup, SELL_FORMS } from "@pharmaxis/core";
+import { formatMoney, isAmountExpression, markupFromPrice, parseAmountExpression, parseDbError, priceFromMarkup } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, FloatingError, s } from "@/components/ui";
@@ -11,9 +11,6 @@ import { CategoryPicker } from "@/components/category-picker";
 import { colors, radius } from "@/lib/theme";
 import { Input, LabelText } from "@/components/info";
 
-const OTHER = { unit: "other", label: "Other…", dosageForm: "", packs: true, expiry: true } as const;
-const FORMS = [...SELL_FORMS, OTHER];
-type SellForm = (typeof FORMS)[number];
 const RX = [
   { v: "none", l: "Unrestricted (general sale)" },
   { v: "pharmacy_only", l: "Pharmacy only" },
@@ -60,19 +57,11 @@ export default function NewProduct() {
   const [taxRates, setTaxRates] = useState<{ value: string; label: string }[]>([{ value: "", label: "No tax" }]);
   const [reorderQty, setReorderQty] = useState("");
   const [notes, setNotes] = useState("");
-  const [form, setFormState] = useState<SellForm>(FORMS[0]!);
-  const [customUnit, setCustomUnit] = useState("");
-  const [customForm, setCustomForm] = useState("");
   const [requiresExpiry, setRequiresExpiry] = useState(true);
-  const setForm = (f: SellForm) => { setFormState(f); setRequiresExpiry(f.expiry); };
-  const [perStrip, setPerStrip] = useState("10");
-  const [stripsPerBox, setStripsPerBox] = useState("10");
   const [price, setPrice] = useState("");
   const [priceMode, setPriceMode] = useState<"price" | "profit">("price");
   const [purchase, setPurchase] = useState("");
   const [profitPct, setProfitPct] = useState("");
-  const [stripPrice, setStripPrice] = useState("");
-  const [boxPrice, setBoxPrice] = useState("");
   const [barcode, setBarcode] = useState(params.barcode ?? "");
   const [rx, setRx] = useState<(typeof RX)[number]["v"]>("none");
   const [reorder, setReorder] = useState("");
@@ -81,7 +70,6 @@ export default function NewProduct() {
   const [expiry, setExpiry] = useState("");
   const [category, setCategory] = useState("");
   const [stockQty, setStockQty] = useState("");
-  const [countedIn, setCountedIn] = useState("unit");
   const stockBranches = useMemo(() => branches.filter((b) => can("inventory.receive", b.id)), [branches, can]);
   const [stockBranch, setStockBranch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,18 +86,12 @@ export default function NewProduct() {
     });
   }, [org]);
 
-  const isOther = form.unit === "other";
-  const unit = isOther ? customUnit.trim().toLowerCase() || "unit" : form.unit;
-  const units = /s$/.test(unit) ? unit : `${unit}s`;
-  const unitsLabel = isOther ? units : form.packs ? form.label : units;
-  const ladder = useMemo(() => (form.packs ? buildPackLadder({ perStrip: num(perStrip), stripsPerBox: num(stripsPerBox) }) : []), [form, perStrip, stripsPerBox]);
-  const strip = ladder.find((u) => u.name === "Strip");
-  const box = ladder.find((u) => u.name === "Box");
-  useEffect(() => { if (countedIn !== "unit" && !ladder.some((u) => u.name === countedIn)) setCountedIn("unit"); }, [ladder, countedIn]);
+  // New products are counted and sold per single unit; strips and boxes can be added later under Pack units on the web.
+  const unit = "tablet";
+  const units = "tablets";
   const branchForStock = stockBranch || (branch && stockBranches.some((b) => b.id === branch.id) ? branch.id : stockBranches[0]?.id ?? "");
   const qtyN = num(stockQty);
-  const factorNow = countedIn === "unit" ? 1 : ladder.find((u) => u.name === countedIn)?.factor ?? 1;
-  const baseQty = qtyN != null && Number.isInteger(qtyN) && qtyN > 0 ? qtyN * factorNow : 0;
+  const baseQty = qtyN != null && Number.isInteger(qtyN) && qtyN > 0 ? qtyN : 0;
   const currency = org?.currency_code ?? "UGX";
   const seeCost = canAnywhere("inventory.view_costs");
   // Profit % mode: the selling price is the purchase price plus the profit percentage.
@@ -118,7 +100,6 @@ export default function NewProduct() {
   const base = num(priceText) ?? 0;
   const profitNow = priceMode === "price" && purchase.trim() && price.trim() ? markupFromPrice(parseAmountExpression(purchase) ?? NaN, base) : null;
   const money = (v: number) => formatMoney(v, org?.currency_code ?? "UGX");
-  const suggest = (factor: number) => Math.round(base * factor);
 
   if (!canAnywhere("products.manage")) {
     return <View style={{ padding: 16 }}><Banner text="Your role cannot add products. Ask an administrator." /></View>;
@@ -130,23 +111,21 @@ export default function NewProduct() {
     if (name.trim().length < 2) return setError("Enter the product name.");
     if (seeCost && purchase.trim() && parseAmountExpression(purchase) == null) return setError("Purchase price: enter a number, or box price / units per box (e.g. 22000/12).");
     if (!category) return setError("Choose a category. Not listed? Pick “+ New category…” in the Category list.");
-    if (isOther && !customUnit.trim()) return setError("Enter the smallest unit you sell (e.g. ml, pair, roll).");
-    if (priceMode === "profit" && fromProfit == null) return setError(`Enter the purchase price per ${unit} and the profit %.`);
-    if (!(base >= 0) || priceText.trim() === "") return setError(`Enter the selling price per ${unit}.`);
+    if (priceMode === "profit" && fromProfit == null) return setError(`Enter the purchase price and the profit %.`);
+    if (!(base >= 0) || priceText.trim() === "") return setError(`Enter the selling price.`);
     if (stockQty.trim() !== "" && (qtyN == null || !Number.isInteger(qtyN) || qtyN < 0)) return setError("Enter the stock quantity as a whole number.");
     if (baseQty > 0 && !branchForStock) return setError("Choose the branch the stock is in.");
     setBusy(true);
-    const units = ladder.map((u) => ({ name: u.name, factor: u.factor, selling_price: u.name === "Strip" ? num(stripPrice) ?? suggest(u.factor) : num(boxPrice) ?? suggest(u.factor) }));
     const { data: id, error: e } = await supabase.rpc("create_product_with_stock", {
       p_org: org.id,
       p_product: {
         name, sku: sku.trim() || null, generic_name: generic, active_ingredients: ingredients.trim() || null, kind, strength,
-        dosage_form: isOther ? customForm.trim() || null : form.dosageForm, base_unit: unit, prescription_class: rx, selling_price: base,
+        base_unit: unit, prescription_class: rx, selling_price: base,
         category_id: category || null, brand_id: brand || null, tax_rate_id: taxRate || null, notes: notes.trim() || null,
         initial_batch_number: batch.trim() || null, initial_expiry_date: expiry || null, default_purchase_price: seeCost ? parseAmountExpression(purchase) : null, min_selling_price: num(minPrice),
         reorder_level: num(reorder) ?? 0, reorder_quantity: num(reorderQty) ?? 0, barcode: barcode.trim() || null, requires_expiry: requiresExpiry,
       },
-      p_units: units,
+      p_units: [],
       p_stock: baseQty > 0 ? { branch_id: branchForStock, qty: baseQty } : null,
     });
     if (e || !id) { setBusy(false); return setError(parseDbError(e).message); }
@@ -185,31 +164,7 @@ export default function NewProduct() {
         </Card>
 
         <Card style={{ gap: 12 }}>
-          <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>How is it sold?</LabelText>
-          <LabelText style={s.small}>Stock is counted in the smallest unit. Larger packs are worked out for you at the till.</LabelText>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {FORMS.map((f) => <Chip key={f.unit} on={form.unit === f.unit} label={f.label} onPress={() => setForm(f)} />)}
-          </View>
-          {isOther ? (
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <Field label="Base unit *"><Input style={s.input} value={customUnit} onChangeText={setCustomUnit} autoCapitalize="none" placeholder="e.g. roll" placeholderTextColor={colors.muted} accessibilityLabel="Base unit" /></Field>
-              <Field label="Dosage form"><Input style={s.input} value={customForm} onChangeText={setCustomForm} placeholder="e.g. Bandage" placeholderTextColor={colors.muted} accessibilityLabel="Dosage form" /></Field>
-            </View>
-          ) : null}
-          {form.packs ? (
-            <>
-              <View style={{ flexDirection: "row", gap: 10 }}>
-                <Field label={`${unitsLabel} per strip`}><Input style={s.input} value={perStrip} onChangeText={setPerStrip} keyboardType="number-pad" accessibilityLabel={`${unitsLabel} per strip`} /></Field>
-                <Field label="Strips per box"><Input style={s.input} value={stripsPerBox} onChangeText={setStripsPerBox} keyboardType="number-pad" accessibilityLabel="Strips per box" /></Field>
-              </View>
-              <View style={{ backgroundColor: colors.accentSoft, borderRadius: 12, padding: 12 }}>
-                <Text style={{ color: colors.onAccentSoft, fontWeight: "600" }}>
-                  {box && strip ? `1 Box = ${box.factor / strip.factor} Strips = ${box.factor} ${units}` : strip ? `1 Strip = ${strip.factor} ${units}` : `Sold per ${unit} only`}
-                </Text>
-                <Text style={{ color: colors.onAccentSoft, fontSize: 12, marginTop: 2 }}>Leave a field empty if it isn't packed that way.</Text>
-              </View>
-            </>
-          ) : null}
+          <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>Pricing</LabelText>
           {seeCost ? (
             <View>
               <Label>Set the selling price by</Label>
@@ -221,27 +176,24 @@ export default function NewProduct() {
           ) : null}
           {seeCost ? (
             <View style={{ flexDirection: "row", gap: 10 }}>
-              <Field label={`Purchase price per ${unit}${priceMode === "profit" ? " *" : ""}`}><Input style={s.input} value={purchase} onChangeText={setPurchase} autoCapitalize="none" autoCorrect={false} placeholder="e.g. 1500 or 22000/12" placeholderTextColor={colors.muted} accessibilityLabel={`Purchase price per ${unit}`} />{isAmountExpression(purchase) ? <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "600" }}>= {formatMoney(parseAmountExpression(purchase) ?? 0, currency)} per {unit}</Text> : purchase.trim() && parseAmountExpression(purchase) == null ? <Text style={{ color: colors.danger, fontSize: 12 }}>Enter a number, or box price / units (e.g. 22000/12)</Text> : <Text style={s.small}>Or box price / units per box, e.g. 22000/12</Text>}</Field>
+              <Field label={`Default purchase price${priceMode === "profit" ? " *" : ""}`}><Input style={s.input} value={purchase} onChangeText={setPurchase} autoCapitalize="none" autoCorrect={false} placeholder="e.g. 1500 or 22000/12" placeholderTextColor={colors.muted} accessibilityLabel="Default purchase price" />{isAmountExpression(purchase) ? <Text style={{ color: colors.accent, fontSize: 12, fontWeight: "600" }}>= {formatMoney(parseAmountExpression(purchase) ?? 0, currency)} per base unit</Text> : purchase.trim() && parseAmountExpression(purchase) == null ? <Text style={{ color: colors.danger, fontSize: 12 }}>Enter a number, or box price / units (e.g. 22000/12)</Text> : <Text style={s.small}>Or box price / units per box, e.g. 22000/12</Text>}</Field>
               {priceMode === "profit" ? <Field label="Profit % *"><Input style={s.input} value={profitPct} onChangeText={setProfitPct} keyboardType="decimal-pad" placeholder="e.g. 30" placeholderTextColor={colors.muted} accessibilityLabel="Profit percentage" /></Field> : null}
             </View>
           ) : null}
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Field label={`Price per ${unit} *`}><Input style={[s.input, priceMode === "profit" ? { backgroundColor: colors.accentSoft, color: colors.onAccentSoft, fontWeight: "700" } : null]} value={priceText} onChangeText={setPrice} editable={priceMode === "price"} keyboardType="decimal-pad" placeholder={priceMode === "profit" ? "auto" : "0"} placeholderTextColor={colors.muted} accessibilityLabel={`Price per ${unit}`} /></Field>
-            {strip ? <Field label="Price per strip"><Input style={s.input} value={stripPrice} onChangeText={setStripPrice} keyboardType="decimal-pad" placeholder={base ? String(suggest(strip.factor)) : "auto"} placeholderTextColor={colors.muted} /></Field> : null}
-            {box ? <Field label="Price per box"><Input style={s.input} value={boxPrice} onChangeText={setBoxPrice} keyboardType="decimal-pad" placeholder={base ? String(suggest(box.factor)) : "auto"} placeholderTextColor={colors.muted} /></Field> : null}
+            <Field label="Selling price per base unit *"><Input style={[s.input, priceMode === "profit" ? { backgroundColor: colors.accentSoft, color: colors.onAccentSoft, fontWeight: "700" } : null]} value={priceText} onChangeText={setPrice} editable={priceMode === "price"} keyboardType="decimal-pad" placeholder={priceMode === "profit" ? "auto" : "0"} placeholderTextColor={colors.muted} accessibilityLabel="Selling price per base unit" /></Field>
           </View>
-          {priceMode === "profit" && fromProfit != null ? <Text style={{ color: colors.accent, fontWeight: "600" }}>{money(parseAmountExpression(purchase) ?? 0)} + {num(profitPct)}% profit = {money(fromProfit)} per {unit}</Text> : null}
+          {priceMode === "profit" && fromProfit != null ? <Text style={{ color: colors.accent, fontWeight: "600" }}>{money(parseAmountExpression(purchase) ?? 0)} + {num(profitPct)}% profit = {money(fromProfit)} per base unit</Text> : null}
           {profitNow != null ? <Text style={s.small}>Profit {profitNow}% on the purchase price.</Text> : null}
-          {ladder.length && base ? <Text style={s.small}>Empty pack prices default to {ladder.map((u) => `${u.name} ${money(suggest(u.factor))}`).join(" · ")}. Set a lower pack price to give a bulk discount.</Text> : null}
 </Card>
 
         <Card style={{ gap: 12 }}>
           <LabelText style={[s.sectionTitle, { fontSize: 16 }]}>Stock control</LabelText>
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Field label={`Reorder level (${units})`}><Input style={s.input} value={reorder} onChangeText={setReorder} keyboardType="number-pad" placeholder={box ? String(box.factor) : "e.g. 20"} placeholderTextColor={colors.muted} accessibilityLabel="Reorder level" /></Field>
+            <Field label={`Reorder level (${units})`}><Input style={s.input} value={reorder} onChangeText={setReorder} keyboardType="number-pad" placeholder="e.g. 20" placeholderTextColor={colors.muted} accessibilityLabel="Reorder level" /></Field>
             <Field label="Reorder quantity"><Input style={s.input} value={reorderQty} onChangeText={setReorderQty} keyboardType="number-pad" placeholder="0" placeholderTextColor={colors.muted} accessibilityLabel="Reorder quantity" /></Field>
           </View>
-          <Field label={`Lowest selling price per ${unit}`}><Input style={s.input} value={minPrice} onChangeText={setMinPrice} keyboardType="decimal-pad" placeholder="Purchase cost" placeholderTextColor={colors.muted} accessibilityLabel="Lowest selling price" /></Field>
+          <Field label="Lowest selling price per base unit"><Input style={s.input} value={minPrice} onChangeText={setMinPrice} keyboardType="decimal-pad" placeholder="Purchase cost" placeholderTextColor={colors.muted} accessibilityLabel="Lowest selling price" /></Field>
           <Text style={s.small}>Sellers can agree a lower price with a customer at the till, but never below this. Blank: the purchase cost is the limit.</Text>
           <Text style={s.small}>You are alerted when sellable stock falls to the reorder level.</Text>
           <Dropdown label={taxRates.length > 1 ? "Tax rate" : "Tax rate (none set up yet)"} value={taxRate} options={taxRates} onChange={setTaxRate} />
@@ -276,13 +228,6 @@ export default function NewProduct() {
             <Text style={s.small}>How much of this product you have now. Leave empty to add stock later.</Text>
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Field label="Quantity"><Input style={s.input} value={stockQty} onChangeText={setStockQty} keyboardType="number-pad" placeholder="0" placeholderTextColor={colors.muted} accessibilityLabel="Stock quantity" /></Field>
-            </View>
-            <View>
-              <Label>Counted in</Label>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                <Chip on={countedIn === "unit"} label={unitsLabel} onPress={() => setCountedIn("unit")} />
-                {ladder.map((u) => <Chip key={u.name} on={countedIn === u.name} label={`${u.name}s (${u.factor})`} onPress={() => setCountedIn(u.name)} />)}
-              </View>
             </View>
             {stockBranches.length > 1 ? <Dropdown label="Branch" value={branchForStock} options={stockBranches.map((b) => ({ value: b.id, label: b.name }))} onChange={setStockBranch} /> : null}
             <Text style={{ color: baseQty ? colors.accent : colors.muted, fontWeight: "600" }}>

@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import { cn } from "./cn";
 import { recordClientError } from "@/lib/help-client";
@@ -23,10 +23,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), t.tone === "error" ? 8000 : 4500);
   }, []);
   const value = useMemo(() => ({ push }), [push]);
+  // The toasts are a manual popover so they join the browser's top layer. Otherwise a message raised
+  // while a native <dialog> is open (confirmations, forms) sits behind the dialog's blurred backdrop.
+  // Showing it again after each new message puts it above whichever dialog opened last.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof el.showPopover !== "function") return;
+    try {
+      if (el.matches(":popover-open")) el.hidePopover();
+      if (items.length) el.showPopover();
+    } catch { /* popovers not supported: the fixed, z-indexed box still shows outside dialogs */ }
+  }, [items]);
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite" role="status">
+      <div ref={box} popover="manual" style={{ inset: "auto", right: 16, bottom: 16, margin: 0 }} className="pointer-events-none fixed z-[100] flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-2 overflow-visible border-0 bg-transparent p-0" aria-live="polite" role="status">
         {items.map((t) => (
           <div
             key={t.id}

@@ -71,11 +71,10 @@ test("add product rejects bad input and a double click creates one product", asy
   // Weird but valid name, negative price is refused
   const name = `Ünïcode 💊 test ${Date.now()} — "quotes" & <tags>`;
   await page.getByLabel(/^Product name/).fill(name);
-  await page.getByRole("radio", { name: "Tablets" }).click();
-  await page.getByRole("spinbutton", { name: /^Price per tablet/ }).fill("-500");
+  await page.getByRole("spinbutton", { name: /^Selling price per base unit/ }).fill("-500");
   await page.getByRole("button", { name: /^Create product/ }).click();
   await expect(page).toHaveURL(/products\/new/);
-  await page.getByRole("spinbutton", { name: /^Price per tablet/ }).fill("500");
+  await page.getByRole("spinbutton", { name: /^Selling price per base unit/ }).fill("500");
   const btn = page.getByRole("button", { name: /^Create product/ });
   await btn.dblclick();
   await page.waitForURL(/\/inventory\/products\/[0-9a-f-]{36}$/);

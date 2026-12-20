@@ -52,75 +52,47 @@ test("price variations: edit for all, untick one product, apply an increase", as
   expect(errors).toEqual([]);
 });
 
-test("add product matches the Android app: how it is sold, packs, batch and expiry", async ({ page }) => {
+test("add product: pricing like the edit page, batch, expiry and opening stock", async ({ page }) => {
   const errors = collectErrors(page);
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
   await page.selectOption("#category_id", { index: 1 }); // a category is required
   const name = `E2E Amoxil ${Date.now()}`;
   await page.fill("#name", name);
-  await expect(page.getByRole("radio", { name: "Tablets" })).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("radio", { name: "Capsules" }).click();
-  await page.fill("#per_strip", "10");
-  await page.fill("#strips_per_box", "10");
-  await expect(page.getByText("1 Box = 10 Strips = 100 capsules")).toBeVisible();
+  // No "How is it sold?" section: no form choices, strips or boxes.
+  await expect(page.getByText("How is it sold?")).toHaveCount(0);
+  await expect(page.locator("#per_strip, #strips_per_box, #strip_price, #box_price")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Pricing" })).toBeVisible();
+  await expect(page.getByText("Set the selling price by")).toBeVisible();
   await page.fill("#selling_price", "300");
-  await expect(page.locator("#strip_price")).toHaveAttribute("placeholder", "3000");
-  await page.fill("#box_price", "27000");
   await page.fill("#initial_batch_number", "AMX-77");
   await page.locator("input[name=initial_expiry_date]").fill("2029-03-31");
-  await expect(page.getByText("31/03/2029")).toBeVisible();
-  // Stock being added, counted in boxes → stored in capsules
-  await page.fill("#stock_qty", "2");
-  await page.selectOption("#stock_unit", "Box");
-  await expect(page.getByText(/Adds 200 capsules to stock/)).toBeVisible();
+  await page.fill("#stock_qty", "200");
+  await expect(page.getByText(/Adds 200 tablets to stock/)).toBeVisible();
   await page.click("button:has-text('Create product')");
   await page.waitForURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
   await expect(page.getByText("AMX-77")).toBeVisible();
-  const [p] = await db<{ id: string; base_unit: string; dosage_form: string; b: string; e: string }>("select id, base_unit, dosage_form, initial_batch_number b, initial_expiry_date::text e from public.products where name = $1", [name]);
-  expect([p!.base_unit, p!.dosage_form, p!.b, p!.e]).toEqual(["capsule", "Capsule", "AMX-77", "2029-03-31"]);
-  const units = await db<{ name: string; factor: number; selling_price: string }>("select name, factor, selling_price from public.product_units where product_id = $1 order by factor", [p!.id]);
-  expect(units.map((u) => [u.name, u.factor, Number(u.selling_price)])).toEqual([["Strip", 10, 3000], ["Box", 100, 27000]]);
+  const [p] = await db<{ id: string; base_unit: string; selling_price: string; requires_expiry: boolean }>("select id, base_unit, selling_price, requires_expiry from public.products where name = $1", [name]);
+  expect([p!.base_unit, Number(p!.selling_price), p!.requires_expiry]).toEqual(["tablet", 300, true]);
+  const units = await db("select 1 from public.product_units where product_id = $1", [p!.id]);
+  expect(units).toEqual([]);
   const stock = await db<{ qty: number; batch_number: string; e: string }>("select qty_on_hand qty, batch_number, expiry_date::text e from public.batches where product_id = $1", [p!.id]);
   expect(stock).toEqual([{ qty: 200, batch_number: "AMX-77", e: "2029-03-31" }]);
-
-  // POS: the list shows no pack buttons; the cart asks capsule / strip / box and blocks payment until chosen.
-  await page.goto("/pos");
-  const search = page.locator("input[aria-label='Search products or scan a barcode']");
-  await expect(search).toBeEnabled();
-  await search.fill(name);
-  await expect(page.locator("section li").filter({ hasText: name }).getByRole("button", { name: /\+Strip|\+Box/ })).toHaveCount(0);
-  await page.keyboard.press("Enter");
-  const cart = page.locator("aside");
-  await expect(cart.getByText(name).first()).toBeVisible();
-  const pay = cart.getByRole("button", { name: /^Pay/ });
-  await expect(pay).toBeDisabled();
-  await expect(page.getByTestId("unit-choice-needed")).toBeVisible();
-  await page.keyboard.press("F9");
-  await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await cart.getByRole("radio", { name: /Strip/ }).click();
-  await expect(page.getByTestId("unit-choice-needed")).toHaveCount(0);
-  await expect(pay).toBeEnabled();
-  await expect(pay).toContainText("3,000");
   expect(errors).toEqual([]);
 });
 
-test("a bottle has no strips or boxes; a device needs no expiry", async ({ page }) => {
+test("a product without expiry: untick the expiry box", async ({ page }) => {
   await login(page, OWNER);
   await page.goto("/inventory/products/new");
   await page.selectOption("#category_id", { index: 1 }); // a category is required
-  await page.getByRole("radio", { name: "Bottle" }).click();
-  await expect(page.locator("#per_strip")).toHaveCount(0);
-  await expect(page.getByRole("spinbutton", { name: /^Price per bottle/ })).toBeVisible();
-  await page.getByRole("radio", { name: "Piece / device" }).click();
-  await expect(page.getByRole("checkbox", { name: /Batches require an expiry date/ })).not.toBeChecked();
   const name = `E2E Thermometer ${Date.now()}`;
   await page.fill("#name", name);
+  await page.getByRole("checkbox", { name: /Batches require an expiry date/ }).uncheck();
   await page.fill("#selling_price", "15000");
   await page.click("button:has-text('Create product')");
   await page.waitForURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
-  const [p] = await db<{ base_unit: string; requires_expiry: boolean; n: number }>("select base_unit, requires_expiry, (select count(*)::int from public.product_units u where u.product_id = p.id) n from public.products p where name = $1", [name]);
-  expect(p).toEqual({ base_unit: "piece", requires_expiry: false, n: 0 });
+  const [p] = await db<{ requires_expiry: boolean; n: number }>("select requires_expiry, (select count(*)::int from public.product_units u where u.product_id = p.id) n from public.products p where name = $1", [name]);
+  expect(p).toEqual({ requires_expiry: false, n: 0 });
 });
 
 test("info icons explain inputs on hover and on click", async ({ page }) => {
@@ -151,8 +123,7 @@ test("edit product: change a batch's quantity, batch number and expiry, and add 
   await page.fill("#selling_price", "300");
   await page.fill("#initial_batch_number", "ED-1");
   await page.locator("input[name=initial_expiry_date]").fill("2030-05-31");
-  await page.fill("#stock_qty", "1");
-  await page.selectOption("#stock_unit", "Box");
+  await page.fill("#stock_qty", "100");
   await page.click("button:has-text('Create product')");
   await page.waitForURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
   const id = page.url().split("/").pop()!;
@@ -161,8 +132,7 @@ test("edit product: change a batch's quantity, batch number and expiry, and add 
   await page.getByLabel("Batch number of ED-1").fill("ED-1B");
   await page.locator(`input[name^="batch."][name$=".expiry_date"]`).fill("2030-06-30");
   await page.fill("#stock_note", "Recount");
-  await page.fill("#add_qty", "2");
-  await page.selectOption("#add_unit", "Strip");
+  await page.fill("#add_qty", "20");
   await page.fill("#add_batch_number", "ED-2");
   await page.locator("input[name=add_expiry_date]").fill("2031-01-31");
   await expect(page.getByText(/Adds 20 tablets as a new batch/)).toBeVisible();
