@@ -371,3 +371,8 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
 - Toasts (warnings and confirmations) are a manual popover in the browser's top layer, shown again after each new message, so a warning raised while a dialog is open (e.g. "Count every line before submitting the stocktake") appears above the dialog's blurred backdrop instead of behind it. E2E: `toast-over-dialog.spec.ts`.
 - Profit and loss in plain words (web report, web Finance page, Android Finance and Reports): no account codes (4000, 5000, 5100). Rows: **Total sold**; **Loss** (stock lost, damaged or written off, cash short: accounts 5100/5200/5300) and **Expenses**, each only when there are any; **Total profit** (or **Overall loss** when negative) = sold − cost of the goods sold − losses − expenses. Helper `simpleProfitAndLoss` / `simpleProfitAndLossRows` in `packages/core/src/business-report.ts`.
 - Android: errors raised while a pop-up form is open (POS charge, customer, supplier, expense, staff, branch, device, prescription, compliance forms) now also show inside the pop-up (`FloatingError` inside each `<Modal>`), not only on the screen behind it. The receipt pop-up is unchanged.
+
+## Sales history shows the drugs sold — 2026-12-21
+- Web `/sales`: the Cashier column is replaced by **Drugs sold** (each product name × quantity, in receipt-line order). The cashier is still on the sale's detail page.
+- Android Sales history: each card now shows the drugs sold, with the customer underneath.
+- E2E: `apps/web/e2e/sales-drugs.spec.ts`.

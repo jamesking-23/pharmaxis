@@ -22,7 +22,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
   const supabase = await getServerSupabase();
   let q = supabase
     .from("sales")
-    .select("id, sale_number, sold_at, total, refunded_total, status, origin, has_sync_conflict, branch_id, customers(full_name), cashier:cashier_id(full_name), payments(method_kind)", { count: "exact" })
+    .select("id, sale_number, sold_at, total, refunded_total, status, origin, has_sync_conflict, branch_id, customers(full_name), sale_items(line_no, product_name, quantity), payments(method_kind)", { count: "exact" })
     .eq("org_id", ctx.org.id)
     .in("branch_id", branchScope(ctx))
     .gte("sold_at", start)
@@ -55,7 +55,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
             { key: "no", header: "Receipt", cell: (r) => <span className="font-mono">{r.sale_number}</span> },
             { key: "when", header: "Date", cell: (r) => fmtDateTime(r.sold_at, ctx.org.timezone) },
             { key: "branch", header: "Branch", cell: (r) => bn.get(r.branch_id) },
-            { key: "cashier", header: "Cashier", cell: (r) => (r.cashier as unknown as { full_name: string } | null)?.full_name },
+            { key: "items", header: "Drugs sold", cell: (r) => <span className="block max-w-xs whitespace-normal">{(r.sale_items as unknown as { line_no: number; product_name: string; quantity: number }[]).sort((x, y) => x.line_no - y.line_no).map((i) => `${i.product_name} × ${Number(i.quantity)}`).join(", ")}</span> },
             { key: "customer", header: "Customer", cell: (r) => (r.customers as unknown as { full_name: string } | null)?.full_name ?? <span className="text-faint">Walk-in</span> },
             { key: "pay", header: "Paid by", cell: (r) => [...new Set((r.payments as { method_kind: string }[]).map((p) => p.method_kind.replace("_", " ")))].join(", ") },
             { key: "flags", header: "", cell: (r) => <span className="flex gap-1">{r.origin === "offline" && <Badge tone="warning">Offline</Badge>}{r.has_sync_conflict && <Badge tone="danger">Conflict</Badge>}</span> },
