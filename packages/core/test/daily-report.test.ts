@@ -67,3 +67,24 @@ describe("report periods", () => {
     expect(reportRange("year", "2026-12-19")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
   });
 });
+
+import { simpleProfitAndLoss, simpleProfitAndLossRows } from "../src/business-report";
+describe("simple profit and loss", () => {
+  const rows = [
+    { section: "1_revenue", account_code: "4000", amount: 146200 },
+    { section: "2_cost_of_sales", account_code: "5000", amount: 61605.66 },
+    { section: "3_expenses", account_code: "5100", amount: 14440 },
+  ];
+  it("shows total sold, the loss and the profit, without account codes", () => {
+    expect(simpleProfitAndLoss(rows)).toEqual({ sold: 146200, costOfGoods: 61605.66, losses: 14440, expenses: 0, profit: 70154.34 });
+    expect(simpleProfitAndLossRows(rows)).toEqual([
+      { item: "Total sold", amount: 146200 },
+      { item: "Loss (stock lost, damaged or written off, cash short)", amount: 14440 },
+      { item: "Total profit", amount: 70154.34 },
+    ]);
+  });
+  it("an overall loss, and no loss row when there is none", () => {
+    const r = simpleProfitAndLossRows([{ section: "1_revenue", account_code: "4000", amount: 100 }, { section: "2_cost_of_sales", account_code: "5000", amount: 80 }, { section: "3_expenses", account_code: "6100", amount: 50 }]);
+    expect(r).toEqual([{ item: "Total sold", amount: 100 }, { item: "Expenses", amount: 50 }, { item: "Overall loss", amount: 30 }]);
+  });
+});

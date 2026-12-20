@@ -1,5 +1,5 @@
 import "server-only";
-import type { Permission } from "@pharmaxis/core";
+import { simpleProfitAndLossRows, type Permission } from "@pharmaxis/core";
 import type { AppContext } from "./session";
 import { branchScope } from "./session";
 import { getServerSupabase } from "./supabase/server";
@@ -135,17 +135,14 @@ export const REPORTS: ReportDef[] = [
     },
   },
   {
-    slug: "profit", title: "Profit and loss", category: "Finance", description: "Revenue, cost of sales and expenses from the journal.", permission: ["finance.view"], period: true,
-    method: "Sums of journal lines on revenue and expense accounts for entries dated in the period. Revenue excludes tax collected. COGS is the actual batch cost of goods sold.",
+    slug: "profit", title: "Profit and loss", category: "Finance", description: "Total sold, any losses, and the profit.", permission: ["finance.view"], period: true,
+    method: "Total sold is sales less returns, excluding tax. Profit = total sold − the cost of the goods sold (actual batch cost) − losses (stock lost, damaged or written off; cash short) − expenses. Losses and expenses are shown only when there are any.",
     load: async (ctx, p) => {
       const sb = await getServerSupabase();
       const { data, error } = await sb.rpc("report_profit_and_loss", { p_org: ctx.org.id, p_branch: br(ctx), p_from: p.from, p_to: p.to });
       if (error) throw new Error(error.message);
-      const label: Record<string, string> = { "1_revenue": "Revenue", "2_cost_of_sales": "Cost of sales", "3_expenses": "Expenses" };
-      const rows = (data ?? []).map((r) => ({ section: label[r.section] ?? r.section, account: `${r.account_code} · ${r.account_name}`, amount: r.amount }));
-      const rev = rows.filter((r) => r.section === "Revenue").reduce((s, r) => s + Number(r.amount), 0);
-      const exp = rows.filter((r) => r.section !== "Revenue").reduce((s, r) => s + Number(r.amount), 0);
-      return { columns: [{ key: "section", label: "Section" }, { key: "account", label: "Account" }, { key: "amount", label: "Amount", type: "money" }], rows, totals: { amount: rev - exp }, note: `Net result (revenue − cost of sales − expenses): ${rev - exp}` };
+      const rows = simpleProfitAndLossRows(data ?? []);
+      return { columns: [{ key: "item", label: "Item" }, { key: "amount", label: "Amount", type: "money" }], rows };
     },
   },
   {

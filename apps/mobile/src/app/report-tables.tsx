@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
-import { businessDate, formatMoney, parseDbError } from "@pharmaxis/core";
+import { businessDate, formatMoney, parseDbError, simpleProfitAndLossRows } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Card, Empty, s } from "@/components/ui";
@@ -17,7 +17,7 @@ const reports: Report[] = [
   { key: "valuation", title: "Inventory valuation", detail: "Stock value, sellable and restricted quantity", permission: "inventory.view_costs", sensitive: true },
   { key: "expiry", title: "Expiry register", detail: "Batches expiring soon and expired stock", permission: "inventory.view" },
   { key: "low_stock", title: "Low stock", detail: "Reorder levels and days of cover", permission: "inventory.view" },
-  { key: "profit", title: "Profit & loss", detail: "Revenue, cost of sales and expenses from the journal", permission: "finance.view" },
+  { key: "profit", title: "Profit & loss", detail: "Total sold, any losses, and the profit", permission: "finance.view" },
   { key: "trial_balance", title: "Trial balance", detail: "Debits, credits and balances through a date", permission: "finance.view" },
   { key: "staff", title: "Staff activity", detail: "Products sold, approvals, refunds and cash variance", permission: "reports.view" },
 ];
@@ -54,12 +54,14 @@ export default function Reports() {
     else if (report === "trial_balance") result = await supabase.rpc("report_trial_balance", { p_org: org.id, p_as_of: to || today });
     else result = await supabase.rpc("report_staff_activity", { p_org: org.id, p_branch: b, p_from: from || today, p_to: to || today });
     const e = result.error as { message?: string } | null;
-    if (e) setError(parseDbError(e).message); else setRows((result.data ?? []) as Record<string, unknown>[]);
+    if (e) setError(parseDbError(e).message);
+    else if (report === "profit") setRows(simpleProfitAndLossRows((result.data ?? []) as Parameters<typeof simpleProfitAndLossRows>[0]));
+    else setRows((result.data ?? []) as Record<string, unknown>[]);
     setLoading(false);
   }, [org, report, branch?.id, allowedBranches.join(":"), from, to, today, can, canAnywhere]);
   useEffect(() => { if (from && to) void load(); }, [load, from, to]);
   const selected = reports.find((item) => item.key === report)!;
-  const columns: Column[] = report === "sales" ? [["group_label", "Period"], ["items", "Products sold"], ["net_sales", "Net sales"], ["refunds", "Refunds"], ["gross_profit", "Gross profit"]] : report === "valuation" ? [["product_name", "Product"], ["branch_name", "Branch"], ["qty_sellable", "Sellable"], ["qty_restricted", "Restricted"], ["stock_value", "Stock value"]] : report === "expiry" ? [["product_name", "Product"], ["batch_number", "Batch"], ["expiry_date", "Expiry"], ["days_to_expiry", "Days"], ["qty_on_hand", "On hand"]] : report === "low_stock" ? [["product_name", "Product"], ["branch_name", "Branch"], ["qty_sellable", "Sellable"], ["reorder_level", "Reorder at"], ["days_of_cover", "Days cover"]] : report === "profit" ? [["account_code", "Account"], ["account_name", "Name"], ["section", "Section"], ["amount", "Amount"]] : report === "trial_balance" ? [["account_code", "Account"], ["account_name", "Name"], ["debit", "Debit"], ["credit", "Credit"], ["balance", "Balance"]] : [["full_name", "Staff member"], ["items_sold", "Products sold"], ["sales_total", "Value sold"], ["refunds_count", "Refunds"], ["cash_variance", "Cash variance"]];
+  const columns: Column[] = report === "sales" ? [["group_label", "Period"], ["items", "Products sold"], ["net_sales", "Net sales"], ["refunds", "Refunds"], ["gross_profit", "Gross profit"]] : report === "valuation" ? [["product_name", "Product"], ["branch_name", "Branch"], ["qty_sellable", "Sellable"], ["qty_restricted", "Restricted"], ["stock_value", "Stock value"]] : report === "expiry" ? [["product_name", "Product"], ["batch_number", "Batch"], ["expiry_date", "Expiry"], ["days_to_expiry", "Days"], ["qty_on_hand", "On hand"]] : report === "low_stock" ? [["product_name", "Product"], ["branch_name", "Branch"], ["qty_sellable", "Sellable"], ["reorder_level", "Reorder at"], ["days_of_cover", "Days cover"]] : report === "profit" ? [["item", "Item"], ["amount", "Amount"]] : report === "trial_balance" ? [["account_code", "Account"], ["account_name", "Name"], ["debit", "Debit"], ["credit", "Credit"], ["balance", "Balance"]] : [["full_name", "Staff member"], ["items_sold", "Products sold"], ["sales_total", "Value sold"], ["refunds_count", "Refunds"], ["cash_variance", "Cash variance"]];
   const allPermitted = allowedBranches.length > 0 && branches.every((b) => allowedBranches.includes(b.id));
   return <View style={{ flex: 1, padding: spacing.screen, paddingBottom: 88 }}>
     <LabelText style={s.title}>Reports</LabelText><Text style={s.small}>Live reports from existing PharmAxis report RPCs · {branch?.name ?? (allPermitted ? "All branches" : "Permitted branches")}</Text>
@@ -67,6 +69,6 @@ export default function Reports() {
     <Card style={{ marginBottom: 10 }}><Text style={s.sectionTitle}>{selected.title}</Text><Text style={s.small}>{selected.detail}</Text>{["sales", "profit", "staff"].includes(report) ? <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}><DateField label="From" value={from} onChange={setFrom} maximumDate={new Date(`${to || today}T00:00:00`)} accessibilityLabel="Report from date" style={{ flex: 1 }}/><DateField label="To" value={to} onChange={setTo} maximumDate={new Date()} accessibilityLabel="Report to date" style={{ flex: 1 }}/></View> : null}</Card>
     {error ? <Banner text={error} tone="danger"/> : null}
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}><Text style={s.muted}>{rows.length} rows</Text>{loading ? <ActivityIndicator color={colors.accent}/> : null}</View>
-    <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 14 }}>{rows.length ? rows.map((row, index) => <Card key={String(row.group_key ?? row.product_id ?? row.batch_id ?? row.account_code ?? row.user_id ?? index)} style={{ paddingVertical: 12 }}>{columns.map(([key, title]) => row[key] != null ? <View key={key} style={[s.row, { paddingVertical: 7 }]}><Text style={[s.muted, { flex: 1 }]}>{title}</Text><Text style={{ color: colors.fg, flex: 1.2, textAlign: "right", fontWeight: key.includes("sales") || key.includes("value") || key === "amount" ? "700" : "500" }}>{cell(row[key], org?.currency_code ?? "UGX", key)}</Text></View> : null)}</Card>) : <Card><Empty text={loading ? "Loading report…" : error ? "This report could not be loaded." : "No rows for this selection."}/></Card>}</ScrollView>
+    <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 14 }}>{rows.length ? rows.map((row, index) => <Card key={String(row.group_key ?? row.product_id ?? row.batch_id ?? row.account_code ?? row.item ?? row.user_id ?? index)} style={{ paddingVertical: 12 }}>{columns.map(([key, title]) => row[key] != null ? <View key={key} style={[s.row, { paddingVertical: 7 }]}><Text style={[s.muted, { flex: 1 }]}>{title}</Text><Text style={{ color: colors.fg, flex: 1.2, textAlign: "right", fontWeight: key.includes("sales") || key.includes("value") || key === "amount" ? "700" : "500" }}>{cell(row[key], org?.currency_code ?? "UGX", key)}</Text></View> : null)}</Card>) : <Card><Empty text={loading ? "Loading report…" : error ? "This report could not be loaded." : "No rows for this selection."}/></Card>}</ScrollView>
   </View>;
 }

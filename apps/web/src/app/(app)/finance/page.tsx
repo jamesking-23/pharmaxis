@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/session";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { dateRange, formatMoney } from "@/lib/format";
+import { simpleProfitAndLossRows } from "@pharmaxis/core";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { DateRangeFilter } from "@/components/ui/filters";
@@ -43,31 +44,25 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <StatCard label="Refunds in period" value={formatMoney(d.refunds, cur)} href={`/sales?status=refunded&from=${from}&to=${to}`} />
       </div>
       <Card className="mt-5">
-        <CardHeader title="Profit and loss" description="Revenue and expense accounts for the period" actions={<Link href={`/reports/profit?from=${from}&to=${to}`} className="text-xs font-medium text-brand-700 hover:underline">Full report</Link>} />
+        <CardHeader title="Profit and loss" description="What was sold, any losses, and the profit for the period" actions={<Link href={`/reports/profit?from=${from}&to=${to}`} className="text-xs font-medium text-brand-700 hover:underline">Full report</Link>} />
         <CardBody>
           <table className="w-full text-sm">
             <tbody>
-              {[["1_revenue", "Revenue"], ["2_cost_of_sales", "Cost of sales"], ["3_expenses", "Expenses"]].map(([key, label]) => (
-                <Section key={key} label={label!} rows={(pl ?? []).filter((r) => r.section === key)} currency={cur} />
-              ))}
-              <tr className="border-t-2 border-ink"><td className="py-2 font-semibold">Net result</td><td className={`py-2 text-right font-semibold tabular ${net < 0 ? "text-danger-700" : ""}`}>{formatMoney(net, cur)}</td></tr>
+              {simpleProfitAndLossRows(pl ?? []).map((r, i, all) => {
+                const last = i === all.length - 1;
+                return (
+                  <tr key={r.item} className={last ? "border-t-2 border-ink" : "border-b border-line/60"}>
+                    <td className={`py-2 ${last ? "font-semibold" : ""}`}>{r.item}</td>
+                    <td className={`py-2 text-right tabular ${last ? "font-semibold" : ""} ${r.item === "Overall loss" || r.item.startsWith("Loss") ? "text-danger-700" : ""}`}>{formatMoney(r.amount, cur)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-muted">Cost of goods sold uses the actual cost of the specific batches allocated to each sale (FEFO). Free goods received are blended into batch cost.</p>
+          <p className="mt-3 text-xs text-muted">Profit is what was sold less what those goods cost (the actual cost of the batches sold), less any losses and expenses.</p>
         </CardBody>
       </Card>
     </>
   );
 }
 
-function Section({ label, rows, currency }: { label: string; rows: { account_code: string; account_name: string; amount: number }[]; currency: string }) {
-  const total = rows.reduce((s, r) => s + Number(r.amount), 0);
-  return (
-    <>
-      <tr><td colSpan={2} className="pb-1 pt-3 text-2xs font-semibold uppercase tracking-wide text-muted">{label}</td></tr>
-      {rows.length === 0 && <tr><td className="py-1 text-muted">None</td><td /></tr>}
-      {rows.map((r) => <tr key={r.account_code}><td className="py-1 pl-3">{r.account_code} · {r.account_name}</td><td className="py-1 text-right tabular">{formatMoney(r.amount, currency)}</td></tr>)}
-      <tr className="border-t border-line"><td className="py-1.5 font-medium">Total {label.toLowerCase()}</td><td className="py-1.5 text-right font-medium tabular">{formatMoney(total, currency)}</td></tr>
-    </>
-  );
-}

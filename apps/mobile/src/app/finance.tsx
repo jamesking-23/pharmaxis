@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useStable } from "@/lib/use-stable";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { Modal } from "@/components/keyboard-modal";
 import { router } from "expo-router";
-import { businessDate, formatMoney, parseDbError } from "@pharmaxis/core";
+import { businessDate, formatMoney, parseDbError, simpleProfitAndLossRows } from "@pharmaxis/core";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import { Banner, Button, Card, Empty, Pill, s } from "@/components/ui";
@@ -56,7 +56,6 @@ export default function Finance() {
     setLoading(false);
   }, [org, branch?.id, visibleBranches.join(":"), expenseBranches.map((b) => b.id).join(":"), from, to, today]);
   useEffect(() => { if (from && to) void load(); }, [load, from, to]);
-  const sections = useMemo(() => ({ revenue: pl.filter((r) => r.section === "1_revenue").reduce((s, r) => s + Number(r.amount), 0), cogs: pl.filter((r) => r.section === "2_cost_of_sales").reduce((s, r) => s + Number(r.amount), 0), expenses: pl.filter((r) => r.section === "3_expenses").reduce((s, r) => s + Number(r.amount), 0) }), [pl]);
   const saveExpense = async () => {
     const value = Number(amount);
     if (!branchId || !accountId || !methodId || !Number.isFinite(value) || value <= 0 || !description.trim()) { setError("Enter the branch, expense category, payment method, amount and description."); return; }
@@ -71,8 +70,7 @@ export default function Finance() {
     <DateField label="From" value={from} onChange={setFrom} maximumDate={new Date()} accessibilityLabel="Finance report start date"/><DateField label="To" value={to} onChange={setTo} maximumDate={new Date()} accessibilityLabel="Finance report end date"/>
     {error ? <Banner text={error} tone="danger"/> : null}
     {!canSee ? <Card><Empty text="Your role does not have finance access at the selected branch."/></Card> : <>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginVertical: 10 }}><Card style={{ minWidth: "47%", flex: 1 }}><Text style={s.muted}>Revenue</Text><Text style={s.value}>{formatMoney(sections.revenue, org?.currency_code ?? "UGX")}</Text></Card><Card style={{ minWidth: "47%", flex: 1 }}><Text style={s.muted}>Cost of sales</Text><Text style={s.value}>{formatMoney(sections.cogs, org?.currency_code ?? "UGX")}</Text></Card><Card style={{ minWidth: "47%", flex: 1 }}><Text style={s.muted}>Expenses</Text><Text style={s.value}>{formatMoney(sections.expenses, org?.currency_code ?? "UGX")}</Text></Card><Card style={{ minWidth: "47%", flex: 1 }}><Text style={s.muted}>Net result</Text><Text style={[s.value, { color: sections.revenue - sections.cogs - sections.expenses < 0 ? colors.danger : colors.success }]}>{formatMoney(sections.revenue - sections.cogs - sections.expenses, org?.currency_code ?? "UGX")}</Text></Card></View>
-      <Card><View style={s.row}><LabelText style={s.sectionTitle}>Profit & loss detail</LabelText><Pill>{`${from || today} → ${to || today}`}</Pill></View>{loading ? <ActivityIndicator color={colors.accent}/> : pl.length ? pl.map((row) => <View key={`${row.section}:${row.account_code}`} style={s.row}><View style={{ flex: 1 }}><Text style={{ color: colors.fg }}>{row.account_code} · {row.account_name}</Text><Text style={s.small}>{row.section === "1_revenue" ? "Revenue" : row.section === "2_cost_of_sales" ? "Cost of sales" : "Expense"}</Text></View><Text style={{ color: colors.fg, fontWeight: "700" }}>{formatMoney(row.amount, org?.currency_code ?? "UGX")}</Text></View>) : <Empty text="No journal activity in this period."/>}</Card>
+      <Card style={{ marginVertical: 10 }}><View style={s.row}><LabelText style={s.sectionTitle}>Profit and loss</LabelText><Pill>{`${from || today} → ${to || today}`}</Pill></View>{loading ? <ActivityIndicator color={colors.accent}/> : simpleProfitAndLossRows(pl).map((row, i, all) => <View key={row.item} style={s.row}><Text style={{ color: colors.fg, flex: 1, fontWeight: i === all.length - 1 ? "700" : "400" }}>{row.item}</Text><Text style={{ color: row.item === "Overall loss" || row.item.startsWith("Loss") ? colors.danger : colors.fg, fontWeight: "700" }}>{formatMoney(row.amount, org?.currency_code ?? "UGX")}</Text></View>)}<Text style={s.small}>Profit is what was sold less what those goods cost, less any losses and expenses.</Text></Card>
       <View style={{ flexDirection: "row", gap: 8 }}><View style={{ flex: 1 }}><Button title="All reports" variant="secondary" onPress={() => router.push("/reports")}/></View><View style={{ flex: 1 }}><Button title="Receivables" variant="secondary" onPress={() => router.push("/receivables")}/></View></View>
       <Card><LabelText style={s.sectionTitle}>Recent expenses</LabelText><FlatList data={expenses} scrollEnabled={false} keyExtractor={(item) => item.id} ListEmptyComponent={<Empty text="No expenses in permitted branches."/>} renderItem={({ item }) => <View style={s.row}><View style={{ flex: 1 }}><Text style={{ color: colors.fg, fontWeight: "700" }}>{item.description}</Text><Text style={s.small}>{item.expense_number} · {fmtDate(item.expense_date)} · {item.accounts?.code} {item.accounts?.name}</Text></View><View style={{ alignItems: "flex-end" }}><Text style={{ color: colors.fg, fontWeight: "700" }}>{formatMoney(item.amount, org?.currency_code ?? "UGX")}</Text><Pill tone={item.status === "posted" ? "success" : "neutral"}>{item.status}</Pill></View></View>}/></Card>
     </>}

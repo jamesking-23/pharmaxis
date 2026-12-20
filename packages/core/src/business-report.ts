@@ -127,3 +127,33 @@ ${r.stock.expired.length ? `<h2 class="bad">Expired stock still on the shelf</h2
 <p class="muted" style="margin-top:18px">PharmAxis · figures from recorded transactions. ${r.includes_costs ? "" : "Costs and profit are hidden for your role."}</p>
 </body></html>`;
 }
+
+/** Account codes counted as losses rather than running costs: stock adjustments and shrinkage, write-offs and disposals, cash short. */
+export const LOSS_ACCOUNT_CODES = ["5100", "5200", "5300"] as const;
+
+/**
+ * Profit and loss in plain words, from report_profit_and_loss rows:
+ * total sold (sales less returns, excluding tax), losses (stock lost or written off, cash short),
+ * other expenses, and the profit (sold − cost of the goods sold − losses − expenses; negative is a loss).
+ */
+export function simpleProfitAndLoss(rows: { section: string; account_code: string; amount: number | string }[]) {
+  const sum = (f: (r: (typeof rows)[number]) => boolean) => Math.round(rows.filter(f).reduce((s, r) => s + Number(r.amount ?? 0), 0) * 100) / 100;
+  const isLoss = (r: (typeof rows)[number]) => (LOSS_ACCOUNT_CODES as readonly string[]).includes(r.account_code);
+  const sold = sum((r) => r.section === "1_revenue");
+  const costOfGoods = sum((r) => r.section === "2_cost_of_sales");
+  const losses = sum((r) => r.section === "3_expenses" && isLoss(r));
+  const expenses = sum((r) => r.section === "3_expenses" && !isLoss(r));
+  const profit = Math.round((sold - costOfGoods - losses - expenses) * 100) / 100;
+  return { sold, costOfGoods, losses, expenses, profit };
+}
+
+/** The plain-words rows shown on the Profit and loss report: losses and expenses only when there are any. */
+export function simpleProfitAndLossRows(rows: Parameters<typeof simpleProfitAndLoss>[0]) {
+  const p = simpleProfitAndLoss(rows);
+  return [
+    { item: "Total sold", amount: p.sold },
+    ...(p.losses > 0 ? [{ item: "Loss (stock lost, damaged or written off, cash short)", amount: p.losses }] : []),
+    ...(p.expenses > 0 ? [{ item: "Expenses", amount: p.expenses }] : []),
+    { item: p.profit < 0 ? "Overall loss" : "Total profit", amount: p.profit < 0 ? -p.profit : p.profit },
+  ];
+}
