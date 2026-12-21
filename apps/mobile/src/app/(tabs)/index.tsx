@@ -1,3 +1,4 @@
+import { AccessNotice, useOrgAccess } from "@/lib/access";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -28,6 +29,7 @@ interface Summary {
 
 export default function Home() {
   const { org, branch, can, session } = useSession();
+  const access = useOrgAccess();
   const [data, setData] = useState<{ value: Summary; fetchedAt: string; live: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -103,6 +105,7 @@ export default function Home() {
           <Text style={{ flex: 1, color: colors.muted, fontSize: 16 }}>Search medicines</Text>
           <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontWeight: "700", fontSize: 13 }}>{initials}</Text></View>
         </Pressable>
+        <AccessNotice banner={access} />
         {season ? <FestiveGarland season={season} /> : null}
         <View style={{ marginTop: 2 }}>
           {season ? <ArtView name={FESTIVE_SET[season].hat} width={26} style={{ position: "absolute", left: -9, top: -13, transform: [{ rotate: "-22deg" }], zIndex: 1 }} /> : null}

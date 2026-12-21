@@ -4,6 +4,10 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import { HELP_TOURS } from "@pharmaxis/core/help-center";
 import { TourRunner } from "@/components/help/tour-runner";
+import Link from "next/link";
+import { Lock } from "lucide-react";
+import { accessBanner } from "@pharmaxis/core";
+import { getOrgAccess } from "@/lib/access";
 import { PosApp, type PosContext } from "./pos-app";
 
 export const metadata = { title: "Point of Sale" };
@@ -16,6 +20,8 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const ctx = await getContext();
   if (!ctx) redirect("/login?next=/pos");
   if (ctx.orgs.length === 0) redirect("/onboarding");
+  const banner = accessBanner(await getOrgAccess(ctx.org.id), ctx.org.timezone);
+  if (banner?.blocked) return <PosBlocked title={banner.title} body={banner.body} payment={banner.payment} />;
   const sp = await searchParams;
   const sellable = ctx.branches.filter((b) => ctx.can("sales.create", b.id));
   if (sellable.length === 0) redirect("/dashboard?denied=sales.create");
@@ -48,5 +54,26 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
       <PosApp context={context} />
       <Suspense fallback={null}><TourRunner allowed={tours} /></Suspense>
     </>
+  );
+}
+
+/** The till is closed while the pharmacy is read-only (trial or subscription ended, or on hold). */
+function PosBlocked({ title, body, payment }: { title: string; body: string; payment: string | null }) {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-cloud p-6">
+      <div role="alert" data-testid="pos-blocked" className="w-full max-w-md rounded-2xl border border-danger-600/30 bg-paper p-6 text-center shadow-sm">
+        <Lock className="mx-auto size-8 text-danger-600" />
+        <h1 className="mt-3 text-lg font-semibold">{title}</h1>
+        <p className="mt-2 text-sm text-muted">{body}</p>
+        {payment && (
+          <p className="mt-4 whitespace-pre-line rounded-lg bg-cloud p-3 text-left text-sm">
+            <strong className="font-semibold">How to pay:</strong> {payment}
+          </p>
+        )}
+        <Link href="/dashboard" className="mt-5 inline-block text-sm font-medium text-brand-700 underline">
+          Back to the dashboard
+        </Link>
+      </div>
+    </main>
   );
 }

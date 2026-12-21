@@ -17,3 +17,4 @@ export * from "./daily-report";
 export * from "./holiday";
 export * from "./alerts-seen";
 export * from "./festive-art";
+export * from "./access";

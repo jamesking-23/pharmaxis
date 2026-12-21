@@ -393,3 +393,10 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
 - `my_org_access(org)` for the pharmacy banner (step 2); payment instructions are returned to owners only.
 - Not yet: web/Android banner and disabled buttons (step 2), `/platform` console (step 3). Until step 2 the friendly messages come from `ERROR_MESSAGES` (`account_inactive`, `account_suspended`).
 - Tests: `packages/db-tests/test/access-gate.test.ts` (12).
+
+## Pharmacy access gate, step 2: what pharmacies see — 2026-12-22
+- Shared wording: `accessBanner()` in `packages/core/src/access.ts` (trial countdown in the last 7 days, renewal reminder for paid access, "trial/subscription has ended" and "on hold" when blocked; payment instructions only for owners; nothing for lifetime).
+- Web: `AccessBanner` under the top bar on every app page (`getOrgAccess` → `my_org_access`). The POS page shows a closed-till notice instead of the till while blocked, so no offline sales pile up that the server would refuse.
+- Android: `AccessNotice` on the home screen; the POS tab shows "Point of Sale is closed" with the notice while blocked (`useOrgAccess`, cached for offline).
+- Other write buttons are not disabled one by one: the database refuses the change and the friendly `account_inactive` / `account_suspended` message is shown.
+- Tests: `packages/core/test/access.test.ts`; E2E `apps/web/e2e/access-gate.spec.ts`.

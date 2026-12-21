@@ -15,6 +15,7 @@ import { getSellableFefoBatches, resolveScannedProduct } from "@/lib/pos-workflo
 import { tap } from "@/lib/feedback";
 import { setUpdateHold } from "@/lib/updates";
 import { Input, LabelText } from "@/components/info";
+import { AccessNotice, useOrgAccess } from "@/lib/access";
 
 type Product = { id: string; sku: string; name: string; generic_name: string | null; strength: string | null; base_unit: string; selling_price: number; min_price?: number | null; prescription_class: string; tax_rate_pct: number | null; tax_inclusive: boolean | null; status: string };
 type Batch = { id: string; product_id: string; batch_number: string; expiry_date: string | null; qty_on_hand: number; status: "available" | "quarantined" | "recalled" | "damaged" | "disposed"; received_at: string | null };
@@ -33,7 +34,7 @@ type RecentSale = { id: string; sale_number: string; total: number; sold_at: str
 function uuid() { return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); }); }
 function esc(value: string) { return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]!); }
 
-export default function Pos() {
+function PosScreen() {
   const { org, branch, can, session } = useSession();
   const { barcode, unitId, scanId } = useLocalSearchParams<{ barcode?: string; unitId?: string; scanId?: string }>();
   // Each scan is handled once: the effect below re-runs whenever the cart changes, before the params clear.
@@ -446,4 +447,18 @@ function UnitSheet({ product, units, currency, available, onAdd }: { product: Pr
       <Button title={chosen ? `Add ${qty} ${chosen.name}${qty === 1 ? "" : "s"} · ${formatMoney(chosen.price * qty, currency)}` : "Add"} disabled={!chosen || max < 1} onPress={() => chosen && onAdd(chosen.id, qty)} />
     </View>
   );
+}
+
+/** The till closes while the pharmacy is read-only, so no sales are queued that the server would refuse. */
+export default function Pos() {
+  const access = useOrgAccess();
+  if (access?.blocked) {
+    return (
+      <ScrollView testID="pos-blocked" contentContainerStyle={{ padding: spacing.screen, paddingTop: 24, gap: 14 }}>
+        <Text style={{ color: colors.fg, fontSize: 22, fontWeight: "600" }}>Point of Sale is closed</Text>
+        <AccessNotice banner={access} />
+      </ScrollView>
+    );
+  }
+  return <PosScreen />;
 }

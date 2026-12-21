@@ -1,6 +1,6 @@
 import { FestiveStyles } from "@/components/festive/styles";
 import { Suspense } from "react";
-import { hasPermissionAnywhere } from "@pharmaxis/core";
+import { accessBanner, hasPermissionAnywhere } from "@pharmaxis/core";
 import { HELP_TOURS } from "@pharmaxis/core/help-center";
 import { TourRunner } from "@/components/help/tour-runner";
 import { requireContext } from "@/lib/session";
@@ -10,9 +10,12 @@ import { Topbar } from "@/components/shell/topbar";
 import { SaleNotifier } from "@/components/shell/sale-notifier";
 import { OfflineBanner } from "@/components/sw-register";
 import { HolidayThemeSync } from "@/components/holiday";
+import { AccessBanner } from "@/components/shell/access-banner";
+import { getOrgAccess } from "@/lib/access";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireContext();
+  const access = await getOrgAccess(ctx.org.id);
   // Unfinished setup sends owners to the checklist from the dashboard only, so its "Start" links can open the pages they point to.
 
   const visible = (perms: string[] | undefined) => !perms || perms.some((p) => hasPermissionAnywhere(ctx.grants, p as never));
@@ -38,6 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           allowAllBranches={ctx.isOwner || ctx.grants.some((g) => g.branch_id === null)}
         />
         <OfflineBanner />
+        <AccessBanner banner={accessBanner(access, ctx.org.timezone)} />
         <HolidayThemeSync />
         {(ctx.canAnywhere("reports.view") || ctx.canAnywhere("finance.view")) && (
           <SaleNotifier orgId={ctx.org.id} userId={ctx.user.id} branchId={ctx.branch?.id ?? null} currency={ctx.org.currency_code} branchNames={Object.fromEntries(ctx.branches.map((b) => [b.id, b.name]))} />
