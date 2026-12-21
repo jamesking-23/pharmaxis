@@ -12,10 +12,11 @@ import { OfflineBanner } from "@/components/sw-register";
 import { HolidayThemeSync } from "@/components/holiday";
 import { AccessBanner } from "@/components/shell/access-banner";
 import { getOrgAccess } from "@/lib/access";
+import { isPlatformAdmin } from "@/lib/platform";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireContext();
-  const access = await getOrgAccess(ctx.org.id);
+  const [access, platformAdmin] = await Promise.all([getOrgAccess(ctx.org.id), isPlatformAdmin()]);
   // Unfinished setup sends owners to the checklist from the dashboard only, so its "Start" links can open the pages they point to.
 
   const visible = (perms: string[] | undefined) => !perms || perms.some((p) => hasPermissionAnywhere(ctx.grants, p as never));
@@ -39,6 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           branches={ctx.branches}
           branchId={ctx.branch?.id ?? null}
           allowAllBranches={ctx.isOwner || ctx.grants.some((g) => g.branch_id === null)}
+          platformAdmin={platformAdmin}
         />
         <OfflineBanner />
         <AccessBanner banner={accessBanner(access, ctx.org.timezone)} />

@@ -400,3 +400,12 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
 - Android: `AccessNotice` on the home screen; the POS tab shows "Point of Sale is closed" with the notice while blocked (`useOrgAccess`, cached for offline).
 - Other write buttons are not disabled one by one: the database refuses the change and the friendly `account_inactive` / `account_suspended` message is shown.
 - Tests: `packages/core/test/access.test.ts`; E2E `apps/web/e2e/access-gate.spec.ts`.
+
+## Pharmacy access gate, step 3: the PharmAxis console — 2026-12-22
+- Web `/platform` (own layout outside the pharmacy shell; 404 for anyone who is not `platform_staff.role = 'admin'`). Admins see a "PharmAxis console" link in the top-bar user menu.
+  - **Pharmacies**: totals (pharmacies, sign-ups this week, on trial, ending within 7 days, pending payment, no activity for 7+ days), filter tabs, and a table with owner, access state, end date, last activity, sales count and value for 7 and 30 days, branches · users · products.
+  - **Pharmacy page**: access details and usage; Grant access (1/2/3/6/12 months, custom date, lifetime; amount and reference recorded as a payment), Extend trial, Put on hold (reason required, shown to the owner) / Lift hold; payment history, access history and the pharmacy's recent audit log.
+  - **Settings**: trial length, offline grace hours, and the "How to pay" text owners see in the banner.
+- Migration `20261222000041_platform_console.sql`: `platform_org_activity(org, limit)` (admin only; at most 200 rows).
+- Not built: the daily summary email to the PharmAxis owner.
+- Tests: `access-gate.test.ts` (+1); E2E `apps/web/e2e/platform-console.spec.ts`.

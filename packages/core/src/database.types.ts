@@ -3547,6 +3547,11 @@ isOneToOne: false
               "access_status": string,"branches": number,"created_at": string,"currency_code": string,"id": string,"last_activity_at": string,"name": string,"owner_email": string,"owner_name": string,"paid_until": string,"products": number,"sales_30d": number,"sales_30d_total": number,"sales_7d": number,"sales_7d_total": number,"state": string,"suspended_reason": string,"trial_ends_at": string,"users": number
             }[]
                            },
+"platform_org_activity":
+{ Args: { "p_limit"?: number,"p_org": string }; Returns: {
+              "action": string,"actor_name": string,"created_at": string,"entity_type": string,"summary": string
+            }[]
+                           },
 "platform_reinstate":
 { Args: { "p_note"?: string,"p_org": string }; Returns: Json
                            },

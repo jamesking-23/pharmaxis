@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { alertsSeenKey, clearAlerts, parseSeenAlerts, unclearedAlerts } from "@pharmaxis/core";
 import { useRouter } from "next/navigation";
-import { Bell, Building2, Check, CheckCheck, ChevronDown, LifeBuoy, LogOut, Menu, Plus, Search, Settings2, Store, User, Wifi, WifiOff } from "lucide-react";
+import { Bell, Building2, Check, CheckCheck, ChevronDown, LifeBuoy, LogOut, Menu, Plus, Search, Settings2, ShieldCheck, Store, User, Wifi, WifiOff } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { getOperationalAlerts, selectBranch, selectOrganisation, signOut } from "@/app/(app)/shell-actions";
@@ -29,6 +29,8 @@ interface Props {
   branches: { id: string; name: string; code: string }[];
   branchId: string | null;
   allowAllBranches: boolean;
+  /** PharmAxis staff: shows the link to the platform console. */
+  platformAdmin?: boolean;
 }
 
 function useClickOutside(ref: React.RefObject<HTMLElement | null>, onOutside: () => void) {
@@ -89,7 +91,7 @@ function Dropdown({ trigger, children, align = "right", tour }: { trigger: (open
   );
 }
 
-export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches }: Props) {
+export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches, platformAdmin }: Props) {
   const [pending, start] = useTransition();
   const [online, setOnline] = useState(true);
   const [alertsReload, setAlertsReload] = useState(0);
@@ -289,6 +291,11 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
               <Link href="/help" role="menuitem" className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-cloud">
                 <LifeBuoy className="size-4 text-muted" /> Help & Support
               </Link>
+              {platformAdmin && (
+                <Link href="/platform" role="menuitem" className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-cloud">
+                  <ShieldCheck className="size-4 text-muted" /> PharmAxis console
+                </Link>
+              )}
               <form action={signOut} onSubmit={clearSavedPages}>
                 <button role="menuitem" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-danger-700 hover:bg-danger-50">
                   <LogOut className="size-4" /> Sign out

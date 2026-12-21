@@ -209,6 +209,15 @@ describe("Pharmacy access gate", () => {
     await expectError(rpc(cashier, "my_org_access", randomUUID()), /permission_denied/);
   });
 
+  it("the console's activity feed is admin-only and shows the pharmacy's audit log", async () => {
+    const ph = await stocked("Watched Pharmacy");
+    await sell(ph);
+    const rows = await rpcRows<{ action: string; summary: string | null; actor_name: string | null }>(platformAdmin, "platform_org_activity", ph.orgId, 10);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThanOrEqual(10);
+    await expectError(rpc(ph.owner, "platform_org_activity", ph.orgId, 10), /permission_denied/);
+  });
+
   it("every business table with org_id is gated or deliberately exempt", async () => {
     const rows = await admin<{ table_name: string }>(
       `select c.table_name from information_schema.columns c
