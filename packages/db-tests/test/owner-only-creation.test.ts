@@ -37,7 +37,7 @@ describe("owner-only creation", () => {
     const adminUser = await addMember(ph, "administrator", null);
     await expectError(insertBranch(adminUser), /row-level security/);
     await insertBranch(ph.owner);
-    const [{ n }] = await admin<{ n: number }>("select count(*)::int as n from public.branches where org_id = $1", [ph.orgId]);
-    expect(n).toBe(2);
+    const [row] = await admin<{ n: number }>("select count(*)::int as n from public.branches where org_id = $1", [ph.orgId]);
+    expect(row!.n).toBe(2);
   });
 });

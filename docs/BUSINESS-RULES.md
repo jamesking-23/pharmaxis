@@ -17,6 +17,10 @@ PharmAxis has not been certified or approved by any regulator. Requirements to v
 - Disposal records capture quantity, reason, method, witness and authority reference. [Verify]
 - **Every new product has a category** (database trigger `products_require_category`, for any signed-in user: forms, imports, both apps). A missing category can be created on the spot from the product form; imports create new category names automatically and match existing names regardless of capitals. A product's category can be changed but not cleared. Products created before this rule stay valid until edited. [Policy, owner request 2026-12-07]
 
+## Pharmacy access (subscription)
+- A pharmacy is on trial, active (until `paid_until`, or lifetime) or suspended. When the trial or paid period ends it becomes read-only ("pending payment"): no sales, stock or data changes; reading, exporting and support still work; nothing is deleted.
+- Only PharmAxis platform admins change access; every change is logged with a note. Offline sales made before the end are accepted within the grace period.
+
 ## Ownership
 - Every pharmacy keeps at least one active owner. [Practice]
 - **Principal (original) owner** (`organisations.principal_owner_id`): co-owners added later cannot remove, suspend, change the roles or PIN of, or change the photo of the principal owner. Only the principal owner can hand the position on, by a full ownership transfer; if the principal owner leaves, the longest-standing remaining owner takes it. [Policy, owner request 2026-12-07]

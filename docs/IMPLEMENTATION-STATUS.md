@@ -383,3 +383,13 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
 - Android: the branch "Add" button shows only to owners (session now loads `is_owner`).
 - Side menu scrolls without a visible scroll bar.
 - Tests: `packages/db-tests/test/owner-only-creation.test.ts`; E2E `apps/web/e2e/staff-limits.spec.ts` (needs the local staff-auth function).
+
+## Pharmacy access gate (subscriptions), step 1: database — 2026-12-22
+- Migration `20261222000040_pharmacy_access_gate.sql`. `organisations` gains `access_status` (trial · active · suspended), `trial_ends_at`, `paid_until` (null while active = lifetime), `suspended_from`, `suspended_reason`, `access_changed_at`. "Pending payment" is derived (`app.org_access_state`), never stored.
+- New pharmacies always start on a trial of `platform_settings.trial_days` (14). Pharmacies that existed when the migration ran are active until 31 Jan 2027 (Kampala). Owners cannot change access columns (`organisations_guard_access`).
+- Enforcement: trigger `a0_gate_<table>` (`app.gate_org_write`) on every business table with `org_id`; exempt tables are listed in `app.gate_exempt_tables()` and a DB test fails if a new org table is neither. Raises `account_inactive` / `account_suspended`. Reads, exports, login, support, staff removal and report emails keep working; nothing is deleted.
+- Offline sales: a sale stamped before access ended is accepted if it syncs within `platform_settings.offline_grace_hours` (72) of the end; its lines, stock and postings follow it.
+- Platform admin RPCs (`platform_staff.role = 'admin'` only): `platform_grant_access` (1/2/3/6/12 months from today or the current end, custom date, lifetime; amount 0 = free), `platform_extend_trial`, `platform_suspend`, `platform_reinstate` (restores the earlier status), `platform_get_settings`, `platform_update_settings`, `platform_list_pharmacies` (counts and totals only). Logs: `platform_actions`, `platform_payments` (append-only) + the pharmacy's `audit_events` (`platform.*`).
+- `my_org_access(org)` for the pharmacy banner (step 2); payment instructions are returned to owners only.
+- Not yet: web/Android banner and disabled buttons (step 2), `/platform` console (step 3). Until step 2 the friendly messages come from `ERROR_MESSAGES` (`account_inactive`, `account_suspended`).
+- Tests: `packages/db-tests/test/access-gate.test.ts` (12).

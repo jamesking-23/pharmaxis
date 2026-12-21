@@ -1111,14 +1111,14 @@ isOneToOne: true
                   ]
                 },"organisations": {
                   Row: {
-                    "address": string | null,"country_code": string,"created_at": string,"created_by": string | null,"currency_code": string,"email": string | null,"id": string,"legal_name": string | null,"logo_path": string | null,"name": string,"onboarding_completed_at": string | null,"phone": string | null,"plan_code": string,"plan_status": string,"principal_owner_id": string | null,"registration_number": string | null,"tax_identification_number": string | null,"timezone": string,"updated_at": string
+                    "access_changed_at": string | null,"access_status": string,"address": string | null,"country_code": string,"created_at": string,"created_by": string | null,"currency_code": string,"email": string | null,"id": string,"legal_name": string | null,"logo_path": string | null,"name": string,"onboarding_completed_at": string | null,"paid_until": string | null,"phone": string | null,"plan_code": string,"plan_status": string,"principal_owner_id": string | null,"registration_number": string | null,"suspended_from": string | null,"suspended_reason": string | null,"tax_identification_number": string | null,"timezone": string,"trial_ends_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"logo_path"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"plan_code"?: string,"plan_status"?: string,"principal_owner_id"?: string | null,"registration_number"?: string | null,"tax_identification_number"?: string | null,"timezone"?: string,"updated_at"?: string
+                    "access_changed_at"?: string | null,"access_status"?: string,"address"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"logo_path"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"paid_until"?: string | null,"phone"?: string | null,"plan_code"?: string,"plan_status"?: string,"principal_owner_id"?: string | null,"registration_number"?: string | null,"suspended_from"?: string | null,"suspended_reason"?: string | null,"tax_identification_number"?: string | null,"timezone"?: string,"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"plan_code"?: string,"plan_status"?: string,"principal_owner_id"?: string | null,"registration_number"?: string | null,"tax_identification_number"?: string | null,"timezone"?: string,"updated_at"?: string
+                    "access_changed_at"?: string | null,"access_status"?: string,"address"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency_code"?: string,"email"?: string | null,"id"?: string,"legal_name"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"paid_until"?: string | null,"phone"?: string | null,"plan_code"?: string,"plan_status"?: string,"principal_owner_id"?: string | null,"registration_number"?: string | null,"suspended_from"?: string | null,"suspended_reason"?: string | null,"tax_identification_number"?: string | null,"timezone"?: string,"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1200,6 +1200,78 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"platform_actions": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"after_data": Json | null,"before_data": Json | null,"created_at": string,"id": number,"note": string | null,"org_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"after_data"?: Json | null,"before_data"?: Json | null,"created_at"?: string,"id"?: never,"note"?: string | null,"org_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"after_data"?: Json | null,"before_data"?: Json | null,"created_at"?: string,"id"?: never,"note"?: string | null,"org_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "platform_actions_actor_profile_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "platform_actions_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"platform_payments": {
+                  Row: {
+                    "amount": number,"created_at": string,"currency_code": string | null,"id": number,"note": string | null,"org_id": string,"paid_until_after": string | null,"period": string,"recorded_by": string | null,"reference": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"currency_code"?: string | null,"id"?: never,"note"?: string | null,"org_id": string,"paid_until_after"?: string | null,"period": string,"recorded_by"?: string | null,"reference"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"currency_code"?: string | null,"id"?: never,"note"?: string | null,"org_id"?: string,"paid_until_after"?: string | null,"period"?: string,"recorded_by"?: string | null,"reference"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "platform_payments_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "platform_payments_recorded_by_profile_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"platform_settings": {
+                  Row: {
+                    "id": boolean,"offline_grace_hours": number,"payment_instructions": string | null,"trial_days": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"offline_grace_hours"?: number,"payment_instructions"?: string | null,"trial_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "id"?: boolean,"offline_grace_hours"?: number,"payment_instructions"?: string | null,"trial_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "platform_settings_updated_by_profile_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"platform_staff": {
                   Row: {
@@ -3312,10 +3384,13 @@ isOneToOne: false
 "created_at": string,
 "error": string | null,
 "id": string,
+"kind": string,
 "org_id": string,
 "payload": NonNullable<Json>,
 "recipients": (string)[],
 "report_date": string,
+"requested_by": string | null,
+"requested_by_profile": string | null,
 "sent_at": string | null,
 "status": string
             }[]
@@ -3364,9 +3439,6 @@ isOneToOne: false
 "daily_report":
 { Args: { "p_date": string,"p_org": string }; Returns: Json
                            },
-"period_report":
-{ Args: { "p_from": string,"p_org": string,"p_to": string }; Returns: Json
-                           },
 "dashboard_summary":
 { Args: { "p_branch": string,"p_from": string,"p_org": string,"p_to": string }; Returns: Json
                            },
@@ -3385,6 +3457,32 @@ isOneToOne: false
 "edit_product_stock":
 { Args: { "p_add"?: Json,"p_batches"?: Json,"p_note"?: string,"p_product": string }; Returns: Json
                            },
+"ensure_cash_session":
+{ Args: { "p_branch": string,"p_device"?: string }; Returns: Json
+                           },
+"ensure_pos_device":
+{ Args: { "p_branch": string,"p_device"?: string,"p_name"?: string,"p_platform": Database["public"]['Enums']["device_platform"],"p_user_agent"?: string }; Returns: {
+              "branch_id": string,
+"code": string,
+"created_at": string,
+"id": string,
+"last_seen_at": string | null,
+"last_sync_at": string | null,
+"name": string,
+"offline_allocation_pct": number,
+"org_id": string,
+"platform": Database["public"]['Enums']["device_platform"],
+"registered_by": string | null,
+"revoked_at": string | null,
+"status": Database["public"]['Enums']["device_status"],
+"user_agent": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "devices"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "get_pos_snapshot":
 { Args: { "p_branch": string }; Returns: Json
                            },
@@ -3418,34 +3516,11 @@ isOneToOne: false
 "map_prescription_item":
 { Args: { "p_item": string,"p_product": string }; Returns: undefined
                            },
-"ensure_cash_session":
-{ Args: { "p_branch": string,"p_device"?: string }; Returns: Json
-                           },
-"ensure_pos_device":
-{ Args: { "p_branch": string,"p_device"?: string,"p_name"?: string,"p_platform": Database["public"]['Enums']["device_platform"],"p_user_agent"?: string }; Returns: {
-              "branch_id": string,
-"code": string,
-"created_at": string,
-"id": string,
-"last_seen_at": string | null,
-"last_sync_at": string | null,
-"name": string,
-"offline_allocation_pct": number,
-"org_id": string,
-"platform": Database["public"]['Enums']["device_platform"],
-"registered_by": string | null,
-"revoked_at": string | null,
-"status": Database["public"]['Enums']["device_status"],
-"user_agent": string | null
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "devices"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
 "mark_help_feedback_reviewed":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"my_org_access":
+{ Args: { "p_org": string }; Returns: Json
                            },
 "my_permissions":
 { Args: { "p_org": string }; Returns: {
@@ -3455,8 +3530,31 @@ isOneToOne: false
 "open_cash_session":
 { Args: { "p_branch": string,"p_device"?: string,"p_opening_float": number }; Returns: string
                            },
-"set_cash_session_float":
-{ Args: { "p_opening_float": number,"p_session": string }; Returns: undefined
+"period_report":
+{ Args: { "p_from": string,"p_org": string,"p_to": string }; Returns: Json
+                           },
+"platform_extend_trial":
+{ Args: { "p_note"?: string,"p_org": string,"p_until": string }; Returns: Json
+                           },
+"platform_get_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"platform_grant_access":
+{ Args: { "p_amount"?: number,"p_note"?: string,"p_org": string,"p_period": string,"p_reference"?: string,"p_until"?: string }; Returns: Json
+                           },
+"platform_list_pharmacies":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "access_status": string,"branches": number,"created_at": string,"currency_code": string,"id": string,"last_activity_at": string,"name": string,"owner_email": string,"owner_name": string,"paid_until": string,"products": number,"sales_30d": number,"sales_30d_total": number,"sales_7d": number,"sales_7d_total": number,"state": string,"suspended_reason": string,"trial_ends_at": string,"users": number
+            }[]
+                           },
+"platform_reinstate":
+{ Args: { "p_note"?: string,"p_org": string }; Returns: Json
+                           },
+"platform_suspend":
+{ Args: { "p_org": string,"p_reason": string }; Returns: Json
+                           },
+"platform_update_settings":
+{ Args: { "p_offline_grace_hours": number,"p_payment_instructions": string,"p_trial_days": number }; Returns: Json
                            },
 "post_goods_receipt":
 { Args: { "p_id": string }; Returns: undefined
@@ -3595,6 +3693,9 @@ isOneToOne: false
                            },
 "set_branch_hours":
 { Args: { "p_branch": string,"p_hours": Json }; Returns: undefined
+                           },
+"set_cash_session_float":
+{ Args: { "p_opening_float": number,"p_session": string }; Returns: undefined
                            },
 "set_daily_report_settings":
 { Args: { "p_delay_minutes": number,"p_enabled": boolean,"p_org": string,"p_recipients": (string)[] }; Returns: undefined
