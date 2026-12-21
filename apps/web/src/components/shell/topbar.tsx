@@ -1,4 +1,5 @@
 "use client";
+import { isStaffEmail } from "@pharmaxis/core";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { alertsSeenKey, clearAlerts, parseSeenAlerts, unclearedAlerts } from "@pharmaxis/core";
@@ -168,9 +169,11 @@ export function Topbar({ user, orgs, orgId, branches, branchId, allowAllBranches
               </button>
             ))}
             <div className="my-1 border-t border-line" />
-            <Link href="/onboarding?new=1" role="menuitem" onClick={close} className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-cloud">
-              <Plus className="size-4 text-muted" aria-hidden /> Create another pharmacy
-            </Link>
+            {!isStaffEmail(user.email) && (
+              <Link href="/onboarding?new=1" role="menuitem" onClick={close} className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-cloud">
+                <Plus className="size-4 text-muted" aria-hidden /> Create another pharmacy
+              </Link>
+            )}
             <Link href="/account#pharmacies" role="menuitem" onClick={close} className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-cloud">
               <Settings2 className="size-4 text-muted" aria-hidden /> Manage pharmacies
             </Link>

@@ -21,7 +21,7 @@ export default async function BranchesPage() {
   const canManage = ctx.can("branches.manage", null);
   return (
     <>
-      <PageHeader title="Branches" description="Each branch has its own stock, staff assignments, cash sessions and reports. Switch branch from the top bar." actions={canManage && <BranchButton />} />
+      <PageHeader title="Branches" description="Each branch has its own stock, staff assignments, cash sessions and reports. Switch branch from the top bar." actions={ctx.org.is_owner && <BranchButton />} />
       <Card>
         <DataTable rows={branches ?? []} rowKey={(b) => b.id} columns={[
           { key: "n", header: "Branch", cell: (b) => <span><span className="font-medium">{b.name}</span><span className="block text-xs text-muted">{b.address}</span></span> },

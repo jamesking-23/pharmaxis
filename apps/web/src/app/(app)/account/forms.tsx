@@ -45,7 +45,9 @@ export function AccountForms({ fullName, phone, email, pendingEmail, canChangeEm
       <Card>
         <CardHeader title="Security" />
         <CardBody className="flex flex-wrap items-center gap-2">
-          <Link href="/reset-password" className="inline-flex h-9 items-center rounded-md border border-line-strong bg-white px-3.5 text-sm font-medium hover:bg-cloud">Change password</Link>
+          {staffLogin
+            ? <p className="w-full text-sm text-muted">You sign in with a PIN. Only the pharmacy owner can change it.</p>
+            : <Link href="/reset-password" className="inline-flex h-9 items-center rounded-md border border-line-strong bg-white px-3.5 text-sm font-medium hover:bg-cloud">Change password</Link>}
           <ConfirmAction label="Sign out other sessions" title="Sign out everywhere else?" description="All other browsers and devices signed in as you will need to sign in again. Offline sales queued on those devices stay on the device and sync after sign-in." action={() => signOutOtherSessions()} />
         </CardBody>
       </Card>

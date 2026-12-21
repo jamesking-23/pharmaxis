@@ -5,6 +5,7 @@ import { AccountForms } from "./forms";
 import { Pharmacies, type PharmacyRow } from "./pharmacies";
 import { AvatarUploader } from "@/components/avatar-uploader";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { isStaffEmail } from "@pharmaxis/core";
 
 export const metadata = { title: "My account" };
 
@@ -40,7 +41,7 @@ export default async function AccountPage() {
             <AvatarUploader userId={ctx.user.id} name={ctx.user.fullName} src={ctx.user.avatarUrl} />
           </CardBody>
         </Card>
-        <Pharmacies rows={pharmacies} activeId={ctx.org.id} />
+        <Pharmacies rows={pharmacies} activeId={ctx.org.id} canCreate={!(authUser?.app_metadata?.system_account === true || isStaffEmail(ctx.user.email))} />
         <AccountForms fullName={profile?.full_name ?? ""} phone={profile?.phone ?? ""} email={authUser?.email ?? profile?.email ?? ""} pendingEmail={authUser?.new_email ?? null} canChangeEmail={isOwnerSomewhere} />
       </div>
     </div>

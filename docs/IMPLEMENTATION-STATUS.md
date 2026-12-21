@@ -376,3 +376,10 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
 - Web `/sales`: the Cashier column is replaced by **Drugs sold** (each product name × quantity, in receipt-line order). The cashier is still on the sale's detail page.
 - Android Sales history: each card now shows the drugs sold, with the customer underneath.
 - E2E: `apps/web/e2e/sales-drugs.spec.ts`.
+
+## Owner-only branches and pharmacies; staff logins have no password; hidden side-menu scroll bar — 2026-12-21
+- Migration `20261221000039`: new branches need the owner (`branches_insert` uses `app.is_org_owner`); editing and (de)activating still need `branches.manage`. `create_organisation` refuses staff PIN logins (`app.is_system_account`).
+- Web: "Create another pharmacy" hidden for staff logins (account page and top-bar menu); `/onboarding?new=1` sends staff back to the dashboard. "New branch" shows only to owners, and `saveBranch` refuses non-owners. Staff see no "Change password"; `/reset-password` explains that the owner manages their PIN, and `updatePassword` refuses staff logins.
+- Android: the branch "Add" button shows only to owners (session now loads `is_owner`).
+- Side menu scrolls without a visible scroll bar.
+- Tests: `packages/db-tests/test/owner-only-creation.test.ts`; E2E `apps/web/e2e/staff-limits.spec.ts` (needs the local staff-auth function).

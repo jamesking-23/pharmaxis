@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
 import { getContext } from "@/lib/session";
+import { STAFF_EMAIL_DOMAIN } from "@pharmaxis/core";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { Logo } from "@/components/shell/logo";
 import { CreateOrganisationForm, FinishButton, OtherPharmacies } from "./forms";
@@ -13,6 +14,8 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   if (!ctx) redirect("/login?next=/onboarding");
   const { new: creatingAnother } = await searchParams;
 
+  const staffLogin = ctx.user.email.toLowerCase().endsWith(`@${STAFF_EMAIL_DOMAIN}`);
+  if (staffLogin && ctx.orgs.length > 0) redirect("/dashboard");
   if (ctx.orgs.length > 0 && creatingAnother === "1") {
     return (
       <Shell others={ctx.orgs.filter((o) => o.id !== ctx.org.id)}>

@@ -62,7 +62,7 @@ function EditPharmacy({ id, d, current }: { id: string; d: PharmacyDetails; curr
   );
 }
 
-export function Pharmacies({ rows, activeId }: { rows: PharmacyRow[]; activeId: string }) {
+export function Pharmacies({ rows, activeId, canCreate }: { rows: PharmacyRow[]; activeId: string; canCreate: boolean }) {
   const [pending, start] = useTransition();
   return (
     <Card id="pharmacies">
@@ -70,9 +70,11 @@ export function Pharmacies({ rows, activeId }: { rows: PharmacyRow[]; activeId: 
         title="Your pharmacies"
         description="One account can own or work in several independent pharmacies. Each has its own staff, stock, sales and settings."
         actions={
-          <Link href="/onboarding?new=1">
-            <Button variant="secondary" size="sm" icon={<Plus className="size-4" />}>Create another pharmacy</Button>
-          </Link>
+          canCreate && (
+            <Link href="/onboarding?new=1">
+              <Button variant="secondary" size="sm" icon={<Plus className="size-4" />}>Create another pharmacy</Button>
+            </Link>
+          )
         }
       />
       <ul className="divide-y divide-line">

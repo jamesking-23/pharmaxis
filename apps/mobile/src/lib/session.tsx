@@ -30,7 +30,7 @@ async function storedSession(): Promise<Session | null> {
   }
 }
 
-export interface Org { id: string; name: string; currency_code: string; timezone: string }
+export interface Org { id: string; name: string; currency_code: string; timezone: string; is_owner?: boolean }
 export interface Branch { id: string; name: string; code: string }
 
 interface Ctx {
@@ -102,12 +102,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Only the signed-in user's own memberships: owners can also read their staff's
     // memberships, which previously listed each pharmacy once per staff member.
     const [m, p] = await Promise.all([
-      supabase.from("memberships").select("organisations(id, name, currency_code, timezone)").eq("user_id", userId).eq("status", "active"),
+      supabase.from("memberships").select("is_owner, organisations(id, name, currency_code, timezone)").eq("user_id", userId).eq("status", "active"),
       supabase.from("profiles").select("default_org_id").eq("id", userId).maybeSingle(),
     ]);
     if (m.error) throw m.error;
     if (p.error) throw p.error;
-    const list = (m.data ?? []).map((x) => x.organisations as unknown as Org).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+    const list = (m.data ?? []).filter((x) => x.organisations).map((x) => ({ ...(x.organisations as unknown as Org), is_owner: x.is_owner })).sort((a, b) => a.name.localeCompare(b.name));
     const chosen = list.find((o) => o.id === org?.id) ?? list.find((o) => o.id === p.data?.default_org_id) ?? list[0] ?? null;
     if (chosen) await loadOrg(chosen, list);
     setOrgs(list);

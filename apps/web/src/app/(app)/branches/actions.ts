@@ -8,6 +8,7 @@ export async function saveBranch(id: string | null, _: ActionState, formData: Fo
   const ctx = await requireContext();
   const { data, state } = parseForm(branchSchema, formData);
   if (!data) return state!;
+  if (!id && !ctx.org.is_owner) return fail("Only the pharmacy owner can add a branch.");
   const supabase = await getServerSupabase();
   const { error } = id ? await supabase.from("branches").update(data).eq("id", id) : await supabase.from("branches").insert({ ...data, org_id: ctx.org.id });
   if (error) return fail(error.code === "23505" ? "That branch code is already used." : error.message);

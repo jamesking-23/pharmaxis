@@ -99,6 +99,10 @@ export async function updatePassword(_: ActionState, formData: FormData): Promis
     return { ok: false, fieldErrors: fe };
   }
   const supabase = await getServerSupabase();
+  const { data: who } = await supabase.auth.getUser();
+  if (who.user && (who.user.app_metadata?.system_account === true || isStaffEmail(who.user.email ?? ""))) {
+    return { ok: false, message: "Staff logins use a PIN, not a password. Only the pharmacy owner can change your PIN." };
+  }
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return { ok: false, message: error.message };
   // Revoke other sessions after a password change.
