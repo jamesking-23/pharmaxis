@@ -47,6 +47,8 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 | `packages/core/src/` | `permissions.ts` (must equal the `permissions` seed), `errors.ts` (`ERROR_MESSAGES`), `access.ts` (`accessBanner`), `daily-report.ts`, `business-report.ts`, `help-center/`, `database.types.ts` |
 | `packages/db-tests/test/` | Vitest DB integration tests (helpers `setupPharmacy`, `createUser`, `rpc`, `rpcRows`, `admin`, `expectError`, …) |
 | `docs/` | `ARCHITECTURE`, `DATABASE-DESIGN`, `BUSINESS-RULES`, `DEPLOYMENT`, `IMPLEMENTATION-STATUS` (detailed changelog), `OFFLINE-SYNC`, `STAFF-LOGINS`, `SECURITY-AND-PERMISSIONS`, `BACKUP-AND-RECOVERY`, `manual/` |
+| `AGENTS.md` | Same rules + handoff instructions for non-Claude assistants (Cursor, Codex, …) |
+| `.claude/settings.json`, `.claude/hooks/handoff-check.sh` | Claude Code Stop hook: nudges once per state to update this file when project files changed since it was last updated |
 | `.github/workflows/` | `ci.yml`, `android-release.yml` (every push touching mobile/core builds an APK+AAB GitHub pre-release), `android-e2e.yml`, `db-backup.yml` |
 
 **Environments (no secret values here):**
@@ -178,3 +180,8 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 - **Goal:** Let any AI assistant pick up the project without chat history.
 - **Changes Made:** Created `PROJECT_HANDOFF.md` (this file); added the "Universal AI Handoff & Session Log" instructions to `CLAUDE.md`.
 - **Decisions & Gotchas:** No secrets or personal email addresses are written here; `docs/IMPLEMENTATION-STATUS.md` remains the detailed per-feature changelog.
+
+### 2026-12-21 - Handoff enforcement (AGENTS.md + Stop hook)
+- **Goal:** Make handoff updates reliable for Claude Code and visible to other assistants.
+- **Changes Made:** `AGENTS.md` (start-here pointers, core rules, verbatim handoff block); `.claude/settings.json` Stop hook running `.claude/hooks/handoff-check.sh`.
+- **Decisions & Gotchas:** The hook blocks the stop (asks Claude to update this file) only when files other than this file, `pnpm-lock.yaml` and `.claude/*` changed in the working tree or in commits after this file's last commit, and this file is not already edited. It nags once per distinct state (marker in `.git/handoff-hook-state`), honours `stop_hook_active` to avoid loops, and lets trivial changes pass after one reminder. It only runs in Claude Code; other tools rely on `AGENTS.md`.
