@@ -423,6 +423,7 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
   pharmacy that last texted the number; provider opt-out covers all). `verify_sms_token` for the Vault tokens.
 - Edge Functions `sms-send`, `sms-callback`; adapter `_shared/sms-provider.ts` (Africa's Talking, sandbox by default).
 - Tests: `packages/db-tests/test/sms.test.ts` (14), `packages/core/test/sms-provider.test.ts` (5).
-- Not done here: functions not run locally (the local edge runtime cannot fetch jsr.io through this sandbox's proxy);
-  not applied to production; no provider account or key yet. Steps 2–4 per the design doc.
+- Published 2026-12-22: migration, both functions and the 5-minute pg_cron job are in production and smoke-tested
+  (token checks, callback). No provider key yet, so nothing is sent. Functions were not run locally (the local edge
+  runtime cannot fetch jsr.io through this sandbox's proxy). Steps 2–4 per the design doc.
 

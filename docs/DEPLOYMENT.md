@@ -66,7 +66,7 @@ The keys in `.env.local`, CI and `scripts/seed-demo.mjs` are the Supabase CLI's 
   anyone.
 - Turn reports on per pharmacy in the web app: Settings → Hours & daily report (recipients, business hours).
 
-## SMS (step 1 built 2026-12-22; not live)
+## SMS (step 1 deployed 2026-12-22; waiting for the provider key)
 - Migration 0042: outbox `sms_messages`, opt-out log `sms_opt_outs`, `app.queue_sms`, sender RPCs, Vault tokens
   `sms_cron_token` and `sms_webhook_token` (generated in the database, never typed or committed).
 - Edge Functions `sms-send` (empties the outbox) and `sms-callback` (delivery reports, STOP/START replies,
