@@ -409,3 +409,20 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
 - Migration `20261222000041_platform_console.sql`: `platform_org_activity(org, limit)` (admin only; at most 200 rows).
 - Not built: the daily summary email to the PharmAxis owner.
 - Tests: `access-gate.test.ts` (+1); E2E `apps/web/e2e/platform-console.spec.ts`.
+
+## SMS, step 1: outbox and sender (no real SMS yet) — 2026-12-22
+- Migration 0042: `sms_messages` (append-only outbox; status queued → sending → sent → delivered, or failed,
+  opted_out, no_credit, skipped, expired), `sms_opt_outs` (append-only STOP/START log), SMS settings on
+  `platform_settings` (quiet hours 21:00–07:00 Kampala, daily cap 300 per pharmacy, monthly allowance, low-balance
+  alert). Both tables are exempt from the access gate (access messages reach read-only pharmacies).
+- `app.queue_sms` is the only way in: normalises the phone to +256…, counts SMS parts, dedupe key, opt-out
+  (login codes exempt), number failing 3 times, daily cap, quiet hours; pharmacy-billed messages wait as
+  `no_credit` until step 3. `platform_send_test_sms` for platform admins.
+- Sender RPCs (service role): `sms_claim_batch` (expires >2-day-old, recovers stuck sends), `sms_record_send`
+  (3 attempts with back-off), `sms_record_delivery` (never backwards), `sms_record_inbound` (STOP/START against the
+  pharmacy that last texted the number; provider opt-out covers all). `verify_sms_token` for the Vault tokens.
+- Edge Functions `sms-send`, `sms-callback`; adapter `_shared/sms-provider.ts` (Africa's Talking, sandbox by default).
+- Tests: `packages/db-tests/test/sms.test.ts` (14), `packages/core/test/sms-provider.test.ts` (5).
+- Not done here: functions not run locally (the local edge runtime cannot fetch jsr.io through this sandbox's proxy);
+  not applied to production; no provider account or key yet. Steps 2–4 per the design doc.
+

@@ -451,7 +451,10 @@
 
   // Edge Functions. staff-auth serves the public staff PIN login, so it checks JWTs itself.
   "functions": {
-    "staff-auth": { "verify_jwt": false }
+    "staff-auth": { "verify_jwt": false },
+    // The SMS sender (pg_cron, Vault token) and the provider callbacks (URL token) check their own token.
+    "sms-send": { "verify_jwt": false },
+    "sms-callback": { "verify_jwt": false }
   },
 
   "edge_runtime": {

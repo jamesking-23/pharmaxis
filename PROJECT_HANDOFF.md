@@ -27,17 +27,18 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 
 ## Architecture & key files
 - **The database is the authority.** Every multi-table business operation is a `SECURITY DEFINER` PL/pgSQL RPC that calls `app.require_permission` and runs in one transaction. RLS isolates tenants/branches. UI permission checks are cosmetic only.
-- **Append-only:** `stock_movements`, `journal_entries/lines`, `payments`, `refunds`, `audit_events`, `dispensing_records`, `price_adjustments`, `platform_actions`, `platform_payments`. Batch `qty_on_hand` changes only via the ledger trigger. Completed sales are never edited (refunds/reversals).
+- **Append-only:** `stock_movements`, `journal_entries/lines`, `payments`, `refunds`, `audit_events`, `dispensing_records`, `price_adjustments`, `platform_actions`, `platform_payments`, `sms_messages` (no delete; status changes only via sender RPCs), `sms_opt_outs`. Batch `qty_on_hand` changes only via the ledger trigger. Completed sales are never edited (refunds/reversals).
 - **Idempotency:** every sale/refund carries a client UUID (`client_txn_id` / `client_refund_id`).
 - **Cost secrecy:** `batches.unit_cost`, `stock_movements.unit_cost`, `products.default_purchase_price` hidden by column grants; never `select("*")` on `batches`, `stock_movements`, `products`; read costs via `v_batch_costs`, `v_product_costs`, `v_movement_costs`.
 - **User FKs:** user reference columns have a parallel FK to `profiles` (migration 0009) so embeds like `creator:created_by(full_name)` work. Keep this for new tables.
 - **Access gate (0040):** `organisations.access_status` = `trial | active | suspended`; `trial_ends_at`, `paid_until` (null while active = lifetime), `suspended_from/_reason`. "Pending payment" is derived (`app.org_access_state`), never stored. Trigger `a0_gate_<table>` → `app.gate_org_write()` on 39 business tables raises `account_inactive` / `account_suspended`; exempt tables in `app.gate_exempt_tables()` (a DB test fails if a new org table is neither). Skips when `pg_trigger_depth() > 1` or request role ≠ `authenticated`. Sale children pass via transaction flag `app.gate_ok_org` set only by a passing sales check. Offline grace: sales stamped (`sold_at`) before access ended sync within `platform_settings.offline_grace_hours` (72).
+- **SMS (0042, step 1 of 4, not live):** nothing sends directly; `app.queue_sms` (internal, not granted to app users) applies phone normalisation (+256), parts, dedupe key, opt-out (login codes exempt), failing-number, daily cap, quiet hours → row in `sms_messages`. Edge Function `sms-send` (pg_cron, Vault `sms_cron_token`) claims via `sms_claim_batch` and records via `sms_record_send`; `sms-callback` (URL `?token=` = Vault `sms_webhook_token`) → `sms_record_delivery` / `sms_record_inbound`. Provider adapter `supabase/functions/_shared/sms-provider.ts` (Africa's Talking; username `sandbox` = sandbox host). SMS tables are gate-exempt.
 - **Platform admin** = `platform_staff.role = 'admin'` (roles: support, editor, admin). Granted only by SQL insert by an operator.
 
 | Path | Purpose |
 | --- | --- |
-| `supabase/migrations/` | Forward-only migrations 0001–0041 (latest: `20261222000040_pharmacy_access_gate.sql`, `20261222000041_platform_console.sql`) |
-| `supabase/functions/` | Edge Functions `daily-reports`, `staff-auth`, `support-notify` |
+| `supabase/migrations/` | Forward-only migrations 0001–0042 (latest: `20261222000041_platform_console.sql`, `20261222000042_sms_outbox.sql` — 0042 local only, not in prod) |
+| `supabase/functions/` | Edge Functions `daily-reports`, `staff-auth`, `support-notify`; `sms-send`, `sms-callback` (not deployed); `_shared/sms-provider.ts` |
 | `apps/web/src/app/(app)/` | Signed-in pharmacy pages (layout renders `AccessBanner`, admin link to console) |
 | `apps/web/src/app/pos/` | Offline-first POS (outside the shell; shows `PosBlocked` when access is blocked) |
 | `apps/web/src/app/platform/` | PharmAxis developer console (list, `[id]` detail, `settings`), 404 for non-admins |
@@ -55,7 +56,7 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 - Production Supabase project ref `gcytiqxbvaotppacjtil` (eu-central-1, **free plan**). Never touch the unrelated "strucal" project (`bunshysrzoozplnvxhui`) or its Vercel project.
 - Vercel team `kkingg`: project `pharmaxis` (`prj_JUjhroCSYsjWEMbAe1v6tpYKOgcp`, root `apps/web`, region fra1) → **https://app.pharmaxis.shop**; project `pharmaxis-site` → **https://pharmaxis.shop**. DNS at Hostinger.
 - Web env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, server-only `SUPABASE_SECRET_KEY`; optional `NEXT_PUBLIC_SUPPORT_*`. Android reads `app.json` `extra` (public URL + publishable key) and optional `EXPO_PUBLIC_SUPPORT_*`.
-- Edge Function secrets: `RESEND_API_KEY`, `REPORT_FROM_EMAIL`, `SUPPORT_FROM_EMAIL`, `SUPPORT_NOTIFY_EMAIL`, `APP_URL`. Scheduler token for daily reports lives in Vault (`daily_reports_cron_token`).
+- Edge Function secrets: `RESEND_API_KEY`, `REPORT_FROM_EMAIL`, `SUPPORT_FROM_EMAIL`, `SUPPORT_NOTIFY_EMAIL`, `APP_URL`. Scheduler token for daily reports lives in Vault (`daily_reports_cron_token`). SMS (when deployed): `AT_API_KEY`, `AT_USERNAME` (default `sandbox`), optional `AT_SENDER_ID`; Vault `sms_cron_token`, `sms_webhook_token`. Setup SQL in `docs/DEPLOYMENT.md` → SMS.
 - Local dev: `pnpm db:start` (Supabase CLI, Docker). Apply new migrations with `npx supabase migration up` (do not reset a DB holding data you need). E2E: set the three `NEXT_PUBLIC_*` vars to localhost values + `SUPABASE_SECRET_KEY` from `supabase status`, `pnpm build`, `npx playwright test <spec> --trace off` (port 3100).
 
 ## What works now
@@ -63,7 +64,8 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 - All modules: POS (offline, FEFO, packs, agreed price ≥ owner's lowest price, Enter completes sale, scan beep, A–Z browse, shortages shown), inventory (add/edit with stock, import CSV, price variations, profit % pricing, `22000/12` purchase-price expressions, optional expiry), purchasing, customers/Rx, finance (plain-words P&L), reports (count **products sold**, not receipts), compliance, staff (PIN logins on `name@pharmaxis.shop`, principal owner protected, ownership follows Owner role), branches (owner-only creation), multi-pharmacy, help centre + support console, festive theme, offline pages on web and Android.
 - **Access gate (steps 1–3) live:** new pharmacies get a 14-day trial; expired/suspended pharmacies are read-only (data kept, never deleted); banner + closed till on web and Android; developer console at `/platform` (grant 1/2/3/6/12 months, custom date or lifetime with payment record; extend trial; put on hold / lift hold; settings for trial days, offline grace, payment instructions). Pharmacies that existed on 2026-12-21 are active until 31 Jan 2027 (Kampala).
 - The principal owner's login is already a platform admin in production.
-- Tests at last run (2026-12-21): DB 147, core 74, mobile 15, web E2E all relevant specs passing; typecheck, web lint, `lint:sql` clean.
+- SMS step 1 built locally (2026-12-22): outbox, opt-outs, queue rules, sender + callback functions, adapter. Not applied to production; no provider account yet.
+- Tests at last run (2026-12-22): DB 161, core 79, mobile 15, web E2E all relevant specs passing; typecheck, web lint, `lint:sql` clean.
 
 ## Known issues & unfinished work
 - **Payment instructions empty** in production `platform_settings` — owner must fill them in Console → Settings (shown to blocked owners).
@@ -75,11 +77,13 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 - Android: scanner/updater never verified on a physical device by us; manual screenshot tour lost foreground after Alerts → Inventory in one CI run.
 - `pnpm db:types` drops nullable args of `save_goods_receipt` and `save_purchase_order`; re-apply the hand patch (`| null` on `p_id`, `p_invoice_date`, `p_invoice_number`, `p_notes`, `p_po`, `p_expected_date`) after every regeneration.
 - Free-plan limits: Supabase pauses inactive projects, no PITR; nightly backup workflow inactive until `SUPABASE_DB_URL` / `BACKUP_PASSPHRASE` GitHub secrets are added.
+- SMS functions `sms-send` / `sms-callback` were not run locally (the local edge runtime cannot fetch jsr.io through this sandbox's proxy); covered by DB tests + adapter unit tests only. Africa's Talking response/callback field names come from the official SDK and known API shape; the docs site refused automated fetches — confirm against the sandbox.
+- SMS log retention (clear text after 12 months) not built yet.
 - Not built: daily summary email to the platform owner; thermal ESC/POS printing; MFA UI; Windows desktop app (deferred).
 - Older client items not started: load CluzDrug Test1 prices from the owner's price sheet; clear test prices on product PX-00272; CluzDrug generic names.
 
 ## Next steps
-1. **SMS, step 1** (awaiting user go-ahead): outbox `sms_messages`, `sms_opt_outs`, `queue_sms`, sender Edge Function + delivery-report/STOP handler, tested against the **Africa's Talking sandbox** (provider chosen 2026-12-21). Design doc: https://claude.ai/artifact/3UtFZAxviVaVjgNfBrrQQW. User must create a free Africa's Talking account; the API key goes in as a Supabase function secret via a secure form, never in chat or code.
+1. **Publish SMS step 1** (needs owner approval): apply migration 0042 to prod, deploy `sms-send` + `sms-callback` (verify_jwt off), create the pg_cron job, owner creates a free Africa's Talking account and adds `AT_API_KEY` (sandbox) via the secure form; set callback URLs; send a test with `platform_send_test_sms` and watch it in the AT simulator. Design doc: https://claude.ai/artifact/3UtFZAxviVaVjgNfBrrQQW.
 2. SMS steps 2–4: owner trial/payment SMS (phase 1), pharmacy SMS credits + owner alerts, customer messages with consent/STOP.
 3. Owner fills Console → Settings → How to pay.
 4. Daily summary email to the platform owner (deferred from console step 3).
@@ -185,3 +189,8 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 - **Goal:** Make handoff updates reliable for Claude Code and visible to other assistants.
 - **Changes Made:** `AGENTS.md` (start-here pointers, core rules, verbatim handoff block); `.claude/settings.json` Stop hook running `.claude/hooks/handoff-check.sh`.
 - **Decisions & Gotchas:** The hook blocks the stop (asks Claude to update this file) only when files other than this file, `pnpm-lock.yaml` and `.claude/*` changed in the working tree or in commits after this file's last commit, and this file is not already edited. It nags once per distinct state (marker in `.git/handoff-hook-state`), honours `stop_hook_active` to avoid loops, and lets trivial changes pass after one reminder. It only runs in Claude Code; other tools rely on `AGENTS.md`.
+
+### 2026-12-22 - SMS step 1: outbox and sender
+- **Goal:** Build the SMS foundation from the design doc (no real SMS yet; Africa's Talking sandbox first).
+- **Changes Made:** Migration `20261222000042_sms_outbox.sql` (`sms_messages`, `sms_opt_outs`, SMS columns on `platform_settings`, `app.normalize_phone`, `app.sms_parts`, `app.sms_send_after`, `app.queue_sms`, `platform_send_test_sms`, `sms_claim_batch`, `sms_record_send`, `sms_record_delivery`, `sms_record_inbound`, `verify_sms_token`, two Vault tokens, gate-exempt list extended). Edge Functions `sms-send`, `sms-callback`; adapter `_shared/sms-provider.ts`; `config.jsonc` verify_jwt off for both. Tests `db-tests/test/sms.test.ts` (14) and `core/test/sms-provider.test.ts` (5). `docs/DEPLOYMENT.md` → SMS (secrets, cron SQL, callback URLs).
+- **Decisions & Gotchas:** `org_id` = the pharmacy a message is about (null only for PharmAxis test messages); `billed_to` platform/org decides who pays — org-billed messages are `no_credit` until step 3 adds `sms_credits`. STOP applies to the pharmacy that last texted the number; provider opt-outs and STOP to a PharmAxis message cover every pharmacy; STOP is respected for all kinds except login codes. AT does not sign callbacks, so the URL carries a Vault token. Cron only calls the function when something is due (free-plan friendly). Queued messages older than 2 days expire; 3 send attempts with 5/10-min back-off; a number whose last 3 messages failed is skipped. Not applied to production.

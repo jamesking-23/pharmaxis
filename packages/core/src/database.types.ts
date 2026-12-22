@@ -1255,14 +1255,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "id": boolean,"offline_grace_hours": number,"payment_instructions": string | null,"trial_days": number,"updated_at": string,"updated_by": string | null
+                    "id": boolean,"offline_grace_hours": number,"payment_instructions": string | null,"sms_daily_cap": number,"sms_low_balance_alert": number | null,"sms_monthly_allowance": number,"sms_quiet_end": string,"sms_quiet_start": string,"trial_days": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: boolean,"offline_grace_hours"?: number,"payment_instructions"?: string | null,"trial_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "id"?: boolean,"offline_grace_hours"?: number,"payment_instructions"?: string | null,"sms_daily_cap"?: number,"sms_low_balance_alert"?: number | null,"sms_monthly_allowance"?: number,"sms_quiet_end"?: string,"sms_quiet_start"?: string,"trial_days"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "id"?: boolean,"offline_grace_hours"?: number,"payment_instructions"?: string | null,"trial_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "id"?: boolean,"offline_grace_hours"?: number,"payment_instructions"?: string | null,"sms_daily_cap"?: number,"sms_low_balance_alert"?: number | null,"sms_monthly_allowance"?: number,"sms_quiet_end"?: string,"sms_quiet_start"?: string,"trial_days"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2205,6 +2205,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "sales_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sms_messages": {
+                  Row: {
+                    "attempts": number,"billed_to": string,"body": string,"claimed_at": string | null,"cost": string | null,"created_at": string,"created_by": string | null,"dedupe_key": string | null,"delivered_at": string | null,"error": string | null,"id": string,"kind": string,"not_before": string,"org_id": string | null,"parts": number,"phone": string,"provider": string,"provider_message_id": string | null,"provider_status": string | null,"recipient_user_id": string | null,"sent_at": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"billed_to"?: string,"body": string,"claimed_at"?: string | null,"cost"?: string | null,"created_at"?: string,"created_by"?: string | null,"dedupe_key"?: string | null,"delivered_at"?: string | null,"error"?: string | null,"id"?: string,"kind": string,"not_before"?: string,"org_id"?: string | null,"parts": number,"phone": string,"provider"?: string,"provider_message_id"?: string | null,"provider_status"?: string | null,"recipient_user_id"?: string | null,"sent_at"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"billed_to"?: string,"body"?: string,"claimed_at"?: string | null,"cost"?: string | null,"created_at"?: string,"created_by"?: string | null,"dedupe_key"?: string | null,"delivered_at"?: string | null,"error"?: string | null,"id"?: string,"kind"?: string,"not_before"?: string,"org_id"?: string | null,"parts"?: number,"phone"?: string,"provider"?: string,"provider_message_id"?: string | null,"provider_status"?: string | null,"recipient_user_id"?: string | null,"sent_at"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sms_messages_created_by_profile_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sms_messages_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "organisations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sms_messages_recipient_profile_fkey"
+      columns: ["recipient_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sms_opt_outs": {
+                  Row: {
+                    "action": string,"created_at": string,"id": string,"message": string | null,"org_id": string | null,"phone": string,"provider_message_id": string | null,"source": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"created_at"?: string,"id"?: string,"message"?: string | null,"org_id"?: string | null,"phone": string,"provider_message_id"?: string | null,"source": string
+                  }
+                  Update: {
+                    "action"?: string,"created_at"?: string,"id"?: string,"message"?: string | null,"org_id"?: string | null,"phone"?: string,"provider_message_id"?: string | null,"source"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sms_opt_outs_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "organisations"
@@ -3555,6 +3607,9 @@ isOneToOne: false
 "platform_reinstate":
 { Args: { "p_note"?: string,"p_org": string }; Returns: Json
                            },
+"platform_send_test_sms":
+{ Args: { "p_body"?: string,"p_phone": string }; Returns: Json
+                           },
 "platform_suspend":
 { Args: { "p_org": string,"p_reason": string }; Returns: Json
                            },
@@ -3726,6 +3781,20 @@ isOneToOne: false
 "set_support_ticket_status":
 { Args: { "p_status": string,"p_ticket": string }; Returns: undefined
                            },
+"sms_claim_batch":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,"body": string,"id": string,"phone": string
+            }[]
+                           },
+"sms_record_delivery":
+{ Args: { "p_failure_reason"?: string,"p_provider_message_id": string,"p_status": string }; Returns: string
+                           },
+"sms_record_inbound":
+{ Args: { "p_from": string,"p_provider_message_id"?: string,"p_source"?: string,"p_text": string }; Returns: string
+                           },
+"sms_record_send":
+{ Args: { "p_cost"?: string,"p_error"?: string,"p_id": string,"p_ok": boolean,"p_provider_message_id"?: string,"p_provider_status"?: string,"p_retry"?: boolean }; Returns: string
+                           },
 "staff_login_available":
 { Args: { "p_local": string,"p_org": string }; Returns: boolean
                            },
@@ -3758,6 +3827,9 @@ isOneToOne: false
                            },
 "verify_report_scheduler_token":
 { Args: { "p_token": string }; Returns: boolean
+                           },
+"verify_sms_token":
+{ Args: { "p_kind": string,"p_token": string }; Returns: boolean
                            },
 "verify_staff_pin":
 { Args: { "p_email": string,"p_pin": string }; Returns: Json
