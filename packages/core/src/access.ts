@@ -25,6 +25,8 @@ export interface AccessBanner {
   payment: string | null;
   /** True when selling and changes are blocked. */
   blocked: boolean;
+  /** A quiet one-line notice (a trial with more than a week left), not a reminder. */
+  compact?: boolean;
 }
 
 /** Days before the end when the reminder appears. */
@@ -58,9 +60,14 @@ export function accessBanner(access: OrgAccess | null | undefined, timeZone = "A
     case "active": {
       if (access.lifetime || !access.ends_at) return null;
       const days = accessDaysLeft(access.ends_at, now);
-      if (days > ACCESS_REMINDER_DAYS) return null;
       const left = days <= 1 ? "1 day" : `${days} days`;
       const on = formatDay(access.ends_at, timeZone);
+      // A trial is always marked, so a new pharmacy knows it is on one; the payment reminder waits for the last week.
+      if (days > ACCESS_REMINDER_DAYS) {
+        return access.state === "trial"
+          ? { tone: "info", blocked: false, payment: null, compact: true, title: `Free trial: ${left} left`, body: `Your free trial ends on ${on}.` }
+          : null;
+      }
       return access.state === "trial"
         ? { tone: "info", blocked: false, payment, title: `Free trial: ${left} left`, body: `Pay before ${on} to keep selling.` }
         : { tone: "warning", blocked: false, payment, title: `Subscription ends on ${on}`, body: `Pay before then to keep selling (${left} left).` };

@@ -11,6 +11,9 @@ import { CategoryPicker } from "@/components/category-picker";
 import { colors, radius } from "@/lib/theme";
 import { Input, LabelText } from "@/components/info";
 
+/** Common base units, offered as one-tap choices; any other word can be typed. */
+const BASE_UNITS = ["tablet", "capsule", "bottle", "tube", "sachet", "vial", "piece"];
+
 const RX = [
   { v: "none", l: "Unrestricted (general sale)" },
   { v: "pharmacy_only", l: "Pharmacy only" },
@@ -48,6 +51,8 @@ export default function NewProduct() {
   const [name, setName] = useState("");
   const [generic, setGeneric] = useState("");
   const [strength, setStrength] = useState("");
+  const [dosageForm, setDosageForm] = useState("");
+  const [baseUnit, setBaseUnit] = useState("tablet");
   const [sku, setSku] = useState("");
   const [ingredients, setIngredients] = useState("");
   const [kind, setKind] = useState<Kind>("medicine");
@@ -86,9 +91,10 @@ export default function NewProduct() {
     });
   }, [org]);
 
-  // New products are counted and sold per single unit; strips and boxes can be added later under Pack units on the web.
-  const unit = "tablet";
-  const units = "tablets";
+  // New products are counted and sold per single base unit (tablet, bottle, tube …); strips and boxes can be
+  // added later under Pack units on the web.
+  const unit = baseUnit.trim().toLowerCase() || "unit";
+  const units = /s$/.test(unit) ? unit : `${unit}s`;
   const branchForStock = stockBranch || (branch && stockBranches.some((b) => b.id === branch.id) ? branch.id : stockBranches[0]?.id ?? "");
   const qtyN = num(stockQty);
   const baseQty = qtyN != null && Number.isInteger(qtyN) && qtyN > 0 ? qtyN : 0;
@@ -120,7 +126,7 @@ export default function NewProduct() {
       p_org: org.id,
       p_product: {
         name, sku: sku.trim() || null, generic_name: generic, active_ingredients: ingredients.trim() || null, kind, strength,
-        base_unit: unit, prescription_class: rx, selling_price: base,
+        base_unit: unit, dosage_form: dosageForm.trim() || null, prescription_class: rx, selling_price: base,
         category_id: category || null, brand_id: brand || null, tax_rate_id: taxRate || null, notes: notes.trim() || null,
         initial_batch_number: batch.trim() || null, initial_expiry_date: expiry || null, default_purchase_price: seeCost ? parseAmountExpression(purchase) : null, min_selling_price: num(minPrice),
         reorder_level: num(reorder) ?? 0, reorder_quantity: num(reorderQty) ?? 0, barcode: barcode.trim() || null, requires_expiry: requiresExpiry,
@@ -146,6 +152,18 @@ export default function NewProduct() {
           <View style={{ flexDirection: "row", gap: 10 }}>
             <Field label="Generic name"><Input style={s.input} value={generic} onChangeText={setGeneric} placeholder="Paracetamol" placeholderTextColor={colors.muted} /></Field>
             <Field label="Strength"><Input style={s.input} value={strength} onChangeText={setStrength} placeholder="500mg" placeholderTextColor={colors.muted} /></Field>
+            <Field label="Dosage form"><Input style={s.input} value={dosageForm} onChangeText={setDosageForm} placeholder="Tablet, Syrup, Cream" placeholderTextColor={colors.muted} accessibilityLabel="Dosage form" /></Field>
+            <Field label="Base unit (smallest unit sold)">
+              <Input style={s.input} value={baseUnit} onChangeText={setBaseUnit} autoCapitalize="none" placeholder="tablet" placeholderTextColor={colors.muted} accessibilityLabel="Base unit" testID="base-unit" />
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+                {BASE_UNITS.map((u) => (
+                  <Pressable key={u} onPress={() => setBaseUnit(u)} accessibilityRole="button" accessibilityLabel={`Base unit ${u}`}
+                    style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1, borderColor: unit === u ? colors.accent : colors.line, backgroundColor: unit === u ? colors.accentSoft : "transparent" }}>
+                    <Text style={{ color: unit === u ? colors.onAccentSoft : colors.fg, fontSize: 12 }}>{u}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </Field>
           </View>
           <Field label="Active ingredients"><Input style={s.input} value={ingredients} onChangeText={setIngredients} placeholder="e.g. Paracetamol 500mg, Caffeine 65mg" placeholderTextColor={colors.muted} accessibilityLabel="Active ingredients" /></Field>
           <View style={{ flexDirection: "row", gap: 10 }}>

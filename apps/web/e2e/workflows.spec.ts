@@ -47,6 +47,23 @@ test("product creation with barcode, then visible in catalogue", async ({ page }
   await expect(page.locator("h1")).toContainText("E2E Cetirizine");
 });
 
+test("add product: the base unit and dosage form can be set (a syrup sold per bottle)", async ({ page }) => {
+  await login(page, OWNER);
+  await page.goto("/inventory/products/new");
+  await expect(page.locator("#base_unit")).toHaveValue("tablet");
+  await page.selectOption("#category_id", { index: 1 });
+  const sku = `E2E-U-${Date.now()}`;
+  await page.fill("#name", "E2E Cough Syrup 100ml");
+  await page.fill("#sku", sku);
+  await page.fill("#dosage_form", "Syrup");
+  await page.fill("#base_unit", "bottle");
+  await page.fill("#selling_price", "5000");
+  await page.click("button:has-text('Create product')");
+  await page.waitForURL(/\/inventory\/products\/[0-9a-f-]{36}$/);
+  const [p] = await db<{ base_unit: string; dosage_form: string }>("select base_unit, dosage_form from public.products where sku = $1", [sku]);
+  expect(p).toEqual({ base_unit: "bottle", dosage_form: "Syrup" });
+});
+
 test("cashier: restricted navigation and server-side denial", async ({ page }) => {
   await login(page, CASHIER);
   await page.goto("/dashboard");

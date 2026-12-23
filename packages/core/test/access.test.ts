@@ -16,8 +16,11 @@ const base: OrgAccess = {
 const inDays = (d: number) => new Date(now.getTime() + d * 86_400_000).toISOString();
 
 describe("pharmacy access banner", () => {
-  it("is quiet early in a trial and for lifetime access", () => {
-    expect(accessBanner({ ...base, ends_at: inDays(10) }, "Africa/Kampala", now)).toBeNull();
+  it("always marks a trial, quietly until its last week; nothing for lifetime or early paid access", () => {
+    expect(accessBanner({ ...base, ends_at: inDays(10), payment_instructions: "MTN 0770" }, "Africa/Kampala", now)).toEqual({
+      tone: "info", blocked: false, payment: null, compact: true, title: "Free trial: 10 days left", body: "Your free trial ends on 20 Jan 2027.",
+    });
+    expect(accessBanner({ ...base, access_status: "active", state: "active", ends_at: inDays(30) }, "Africa/Kampala", now)).toBeNull();
     expect(accessBanner({ ...base, access_status: "active", state: "active", lifetime: true }, "Africa/Kampala", now)).toBeNull();
     expect(accessBanner(null)).toBeNull();
   });

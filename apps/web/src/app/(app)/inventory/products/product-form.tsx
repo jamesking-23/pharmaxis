@@ -11,6 +11,9 @@ import { DateInput } from "@/components/ui/date-input";
 import { AutoInfo } from "@/components/ui/info-tip";
 import { CategorySelect } from "./category-select";
 
+/** Common base units, offered as suggestions; any other word can be typed. */
+const BASE_UNITS = ["tablet", "capsule", "bottle", "tube", "sachet", "vial", "ampoule", "piece", "pack", "strip", "ml", "g"];
+
 const todayIso = () => new Date().toLocaleDateString("en-CA");
 
 type Option = { id: string; name: string };
@@ -73,8 +76,11 @@ export function ProductForm({
 }) {
   const v = initial ?? {};
   const isNew = !initial;
-  // New products are counted and sold per single unit; strips and boxes can be added later under Pack units.
-  const sell: SellInfo = { unit: "tablet", unitLabel: "tablets", packs: [] };
+  // New products are counted and sold per single base unit (tablet, bottle, tube …); strips and boxes can be
+  // added later under Pack units.
+  const [baseUnit, setBaseUnit] = useState("tablet");
+  const unit = baseUnit.trim().toLowerCase() || "unit";
+  const sell: SellInfo = { unit, unitLabel: /s$/.test(unit) ? unit : `${unit}s`, packs: [] };
   return (
     <ActionForm action={action} className="space-y-4">
       {(s, pending) => {
@@ -116,9 +122,19 @@ export function ProductForm({
                   </Select>
                 </Field>
                 {isNew && (
-                  <Field label="Strength" htmlFor="strength">
-                    <Input id="strength" name="strength" placeholder="e.g. 500mg, 250mg/5ml" />
-                  </Field>
+                  <>
+                    <Field label="Strength" htmlFor="strength">
+                      <Input id="strength" name="strength" placeholder="e.g. 500mg, 250mg/5ml" />
+                    </Field>
+                    <Field label="Dosage form" htmlFor="dosage_form">
+                      <Input id="dosage_form" name="dosage_form" list="dosage-forms" placeholder="e.g. Tablet, Syrup, Cream" />
+                      <datalist id="dosage-forms">{dosageForms.map((d) => <option key={d} value={d} />)}</datalist>
+                    </Field>
+                    <Field label="Base unit" htmlFor="base_unit" required error={e.base_unit} hint="Smallest unit sold and counted: tablet, bottle, tube, sachet, piece …">
+                      <Input id="base_unit" name="base_unit" value={baseUnit} onChange={(ev) => setBaseUnit(ev.target.value)} list="base-units" invalid={!!e.base_unit} />
+                      <datalist id="base-units">{BASE_UNITS.map((u) => <option key={u} value={u} />)}</datalist>
+                    </Field>
+                  </>
                 )}
                 {isNew && (
                   <Field label="Barcode" htmlFor="barcode" error={e.barcode} hint="Scan or type. More barcodes can be added later.">
@@ -132,8 +148,7 @@ export function ProductForm({
               <Card>
                 <CardHeader title="Pricing" />
                 <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <input type="hidden" name="base_unit" value={sell.unit} />
-                  <PricingFields initialCost={null} canSeeCost={canSeeCost} currency={currency} error={e.selling_price} />
+                  <PricingFields initialCost={null} canSeeCost={canSeeCost} currency={currency} error={e.selling_price} unit={sell.unit} />
                 </CardBody>
               </Card>
             ) : (

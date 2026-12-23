@@ -33,9 +33,14 @@ test("a pharmacy whose trial has ended sees why, can still read reports, and the
   await expect(page.getByTestId("pos-blocked")).toContainText("Your free trial has ended");
 });
 
-test("a trial in its last week shows a countdown; a paid pharmacy shows nothing", async ({ page }) => {
-  await db(`update public.organisations set access_status = 'trial', trial_ends_at = now() + interval '3 days' - interval '1 hour' where id = ${DEMO}`);
+test("a trial is always marked, counts down in its last week; a paid pharmacy shows nothing", async ({ page }) => {
+  await db(`update public.organisations set access_status = 'trial', trial_ends_at = now() + interval '12 days' - interval '1 hour' where id = ${DEMO}`);
   await login(page, OWNER);
+  await expect(page.getByTestId("access-banner")).toContainText("Free trial: 12 days left");
+  await expect(page.getByTestId("access-banner")).toContainText("Your free trial ends on");
+
+  await db(`update public.organisations set access_status = 'trial', trial_ends_at = now() + interval '3 days' - interval '1 hour' where id = ${DEMO}`);
+  await page.reload();
   await expect(page.getByTestId("access-banner")).toContainText("Free trial: 3 days left");
 
   await db(`update public.organisations set access_status = 'active', paid_until = null where id = ${DEMO}`);

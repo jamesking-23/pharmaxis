@@ -427,3 +427,11 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
   (token checks, callback). No provider key yet, so nothing is sent. Functions were not run locally (the local edge
   runtime cannot fetch jsr.io through this sandbox's proxy). Steps 2–4 per the design doc.
 
+## Trial always marked; base unit when adding a product — 2026-12-23
+- A pharmacy on its free trial now always sees a one-line "Free trial: N days left. Your free trial ends on …"
+  notice (web top bar, Android Home and till). The fuller reminder with How to pay still starts 7 days before the
+  end (`accessBanner` returns `compact: true` for the early notice; paid pharmacies still see nothing until the last week).
+- Add product (web and Android) now has Dosage form and Base unit (default tablet, suggestions bottle, tube, sachet …).
+  Before, new products were always created per tablet; the base unit could only be changed when editing.
+- Tests: core access test, E2E `access-gate.spec.ts` (early trial notice), `workflows.spec.ts` (syrup per bottle).
+
