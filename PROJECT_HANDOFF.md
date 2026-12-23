@@ -37,7 +37,7 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 
 | Path | Purpose |
 | --- | --- |
-| `supabase/migrations/` | Forward-only migrations 0001–0043 (latest: `20261222000042_sms_outbox.sql`, `20261223000043_sms_provider_egosms.sql` — 0043 local only until published) |
+| `supabase/migrations/` | Forward-only migrations 0001–0043 (latest: `20261222000042_sms_outbox.sql`, `20261223000043_sms_provider_egosms.sql`; all applied in prod) |
 | `supabase/functions/` | Edge Functions `daily-reports`, `staff-auth`, `support-notify`; `sms-send`, `sms-callback` (deployed, verify_jwt off); `_shared/sms-provider.ts` |
 | `apps/web/src/app/(app)/` | Signed-in pharmacy pages (layout renders `AccessBanner`, admin link to console) |
 | `apps/web/src/app/pos/` | Offline-first POS (outside the shell; shows `PosBlocked` when access is blocked) |
@@ -65,7 +65,7 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 - All modules: POS (offline, FEFO, packs, agreed price ≥ owner's lowest price, Enter completes sale, scan beep, A–Z browse, shortages shown), inventory (add/edit with stock, import CSV, price variations, profit % pricing, `22000/12` purchase-price expressions, optional expiry), purchasing, customers/Rx, finance (plain-words P&L), reports (count **products sold**, not receipts), compliance, staff (PIN logins on `name@pharmaxis.shop`, principal owner protected, ownership follows Owner role), branches (owner-only creation), multi-pharmacy, help centre + support console, festive theme, offline pages on web and Android.
 - **Access gate (steps 1–3) live:** new pharmacies get a 14-day trial; expired/suspended pharmacies are read-only (data kept, never deleted); a trial is always marked (one-line notice; full reminder with How to pay in the last 7 days), banner + closed till on web and Android; developer console at `/platform` (grant 1/2/3/6/12 months, custom date or lifetime with payment record; extend trial; put on hold / lift hold; settings for trial days, offline grace, payment instructions). Pharmacies that existed on 2026-12-21 are active until 31 Jan 2027 (Kampala).
 - The principal owner's login is already a platform admin in production.
-- SMS step 1 in production (2026-12-22): migration 0042 applied, `sms-send` + `sms-callback` deployed, pg_cron job `pharmaxis-sms-send` every 5 min (calls the function only when a message is due). Smoke-tested from the DB: right token → "no provider key", wrong token → 403, callback → 200. No SMS can go out until the EgoSMS credentials are set. Provider switched to EgoSMS on 2026-12-23 (code + migration 0043 not yet published).
+- SMS step 1 in production (2026-12-22): migration 0042 applied, `sms-send` + `sms-callback` deployed, pg_cron job `pharmaxis-sms-send` every 5 min (calls the function only when a message is due). Smoke-tested from the DB: right token → "no provider key", wrong token → 403, callback → 200. No SMS can go out until the EgoSMS credentials are set. Provider switched to EgoSMS on 2026-12-23 (published to prod the same day).
 - Tests at last run (2026-12-22): DB 161, core 79, mobile 15, web E2E all relevant specs passing; typecheck, web lint, `lint:sql` clean.
 
 ## Known issues & unfinished work
@@ -84,7 +84,7 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 - Older client items not started: load CluzDrug Test1 prices from the owner's price sheet; clear test prices on product PX-00272; CluzDrug generic names.
 
 ## Next steps
-1. **Finish SMS step 1:** publish migration 0043 + the updated `sms-send` / `sms-callback` (needs approval); owner signs up for the EgoSMS sandbox (comms-test.pahappa.net/register), adds `EGOSMS_USERNAME` / `EGOSMS_PASSWORD` as Supabase function secrets, sets the delivery webhook (`docs/DEPLOYMENT.md` → SMS); then a test via `platform_send_test_sms`.
+1. **Finish SMS step 1:** owner signs up for the EgoSMS sandbox (comms-test.pahappa.net/register), adds `EGOSMS_USERNAME` / `EGOSMS_PASSWORD` as Supabase function secrets, sets the delivery webhook (`docs/DEPLOYMENT.md` → SMS); then a test via `platform_send_test_sms`.
 2. SMS steps 2–4: owner trial/payment SMS (phase 1), pharmacy SMS credits + owner alerts, customer messages with consent/STOP.
 3. Owner fills Console → Settings → How to pay.
 4. Daily summary email to the platform owner (deferred from console step 3).
@@ -209,4 +209,4 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 ### 2026-12-23 - SMS provider switched to EgoSMS
 - **Goal:** Africa's Talking would not let the owner create an API key; owner chose EgoSMS (Ugandan, public docs, sandbox, self-service sign-up).
 - **Changes Made:** Rewrote `_shared/sms-provider.ts` for EgoSMS; `sms-send` reads `EGOSMS_*` secrets; `sms-callback` accepts the token in the path and parses JSON delivery reports; migration `20261223000043_sms_provider_egosms.sql` (provider default, provider-neutral delivery status words); tests updated; DEPLOYMENT/IMPLEMENTATION-STATUS updated.
-- **Decisions & Gotchas:** EgoSMS replies HTTP 200 even on failure (check `Status`); "Failed" replies are permanent except balance; transport failures retried (no idempotency key → rare duplicate possible). No documented inbound/STOP → solve before step 4. Delivery-status words beyond "Success" are undocumented, so matching is by keyword. Not yet published to prod.
+- **Decisions & Gotchas:** EgoSMS replies HTTP 200 even on failure (check `Status`); "Failed" replies are permanent except balance; transport failures retried (no idempotency key → rare duplicate possible). No documented inbound/STOP → solve before step 4. Delivery-status words beyond "Success" are undocumented, so matching is by keyword. Published 2026-12-23 with approval: migration 0043, `sms-send` v2, `sms-callback` v2 (prod check: send → `no provider credentials`, callback → 200 `unknown`), web promoted (trial notice + base unit).
