@@ -435,3 +435,13 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
   Before, new products were always created per tablet; the base unit could only be changed when editing.
 - Tests: core access test, E2E `access-gate.spec.ts` (early trial notice), `workflows.spec.ts` (syrup per bottle).
 
+## SMS provider switched to EgoSMS — 2026-12-23
+- Africa's Talking would not issue an API key, so the adapter `_shared/sms-provider.ts` now speaks EgoSMS (Pahappa
+  Comms): JSON `SendSms` with `userdata` username/password, numbers without "+", sandbox comms-test.pahappa.net unless
+  `EGOSMS_LIVE=true`. API-level "Failed" replies are not retried (they fail the same way) except an empty balance;
+  transport failures are (EgoSMS has no idempotency key, so a lost reply can rarely mean a duplicate).
+- `sms-callback` reads EgoSMS delivery reports (`MsgFollowUpUniqueCode`, `Status`), token in the path or `?token=`.
+- Migration 0043: provider default `egosms`; `sms_record_delivery` matches by message id and reads status words
+  case-insensitively (Success → delivered; fail/reject/undelivered/expired … → failed).
+- Tests: core `sms-provider.test.ts` (5, rewritten), DB `sms.test.ts` (+1).
+

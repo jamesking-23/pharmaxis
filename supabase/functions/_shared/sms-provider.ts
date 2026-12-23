@@ -1,11 +1,18 @@
-// The one SMS provider adapter: Africa's Talking. Switching provider means replacing this file only.
-// Plain TypeScript with fetch and no Deno APIs, so the unit tests import it directly.
+// The one SMS provider adapter: EgoSMS (Pahappa Comms, Uganda). Switching provider means replacing this file
+// (and the secret names in sms-send). Plain TypeScript with fetch and no Deno APIs, so the unit tests import it.
 //
-// API (from the official africastalking SDK): POST https://api[.sandbox].africastalking.com/version1/messaging,
-// form-encoded {username, to, message, from?}, header `apiKey`, `Accept: application/json`; 201 on success.
-// Username "sandbox" uses the sandbox host: free, nothing reaches a real phone, the simulator shows it.
+// API (developers.pahappa.com, "Comms API Docs" v1.1):
+//   POST https://comms.egosms.co/api/v1/json/          (live)
+//   POST https://comms-test.pahappa.net/api/v1/json/   (sandbox; sign up at comms-test.pahappa.net/register)
+//   JSON {method: "SendSms", userdata: {username, password}, msgdata: [{number, message, senderid, priority}]}
+//   number: international format without "+" (256700111222). senderid: one configured in the account (≤ 11 chars).
+//   Reply (always HTTP 200): {Status: "OK", Cost, MsgFollowUpUniqueCode} or {Status: "Failed", Message}.
+//   A "Failed" reply fails the same way when repeated; only transport failures (no reply, timeout, HTTP 5xx) are
+//   worth retrying. There is no idempotency key, so a retry after a lost reply can send a message twice.
+//   Delivery reports: POST JSON {MsgFollowUpUniqueCode, number, Status ("Success" …), deliveryDate} to the webhook
+//   URL set in Settings > API Settings. The docs list no inbound replies (STOP) for this API.
 
-export type ProviderConfig = { username: string; apiKey: string; senderId?: string | null };
+export type ProviderConfig = { username: string; password: string; senderId?: string | null; live?: boolean };
 
 export type SendResult = {
   ok: boolean;
@@ -17,46 +24,48 @@ export type SendResult = {
   retry: boolean;
 };
 
-// Recipient statusCode values: 100 Processed, 101 Sent, 102 Queued are accepted. Of the failures,
-// a lack of balance or a provider/gateway fault is temporary; the rest (invalid number, blacklisted,
-// sender name not allowed …) will fail again.
-const ACCEPTED = new Set([100, 101, 102]);
-const TEMPORARY = new Set([405, 500, 501, 502]);
+export const PROVIDER = "egosms";
 
-export function smsEndpoint(username: string): string {
-  return username.toLowerCase() === "sandbox"
-    ? "https://api.sandbox.africastalking.com/version1/messaging"
-    : "https://api.africastalking.com/version1/messaging";
+export function smsEndpoint(live = false): string {
+  return live ? "https://comms.egosms.co/api/v1/json/" : "https://comms-test.pahappa.net/api/v1/json/";
 }
 
-/** Reads the provider's reply to a single-recipient send. */
+/** EgoSMS wants 256700111222, not +256700111222. */
+export function providerNumber(e164: string): string {
+  return e164.replace(/^\+/, "");
+}
+
+/** Reads the provider's reply to a single-message send. */
 export function parseSendResponse(httpStatus: number, payload: unknown, rawText = ""): SendResult {
   const fail = (error: string, retry: boolean): SendResult =>
     ({ ok: false, providerMessageId: null, providerStatus: null, cost: null, error, retry });
-  if (httpStatus === 401 || httpStatus === 403) return fail(`HTTP ${httpStatus}: provider refused the API key`, false);
-  if (httpStatus >= 500 || httpStatus === 429) return fail(`HTTP ${httpStatus} ${rawText}`.trim().slice(0, 300), true);
-  const data = (payload as { SMSMessageData?: { Message?: string; Recipients?: unknown[] } } | null)?.SMSMessageData;
-  const r = (data?.Recipients?.[0] ?? null) as
-    | { statusCode?: number | string; status?: string; messageId?: string; cost?: string; number?: string }
-    | null;
-  if (!r) return fail(`HTTP ${httpStatus}: ${data?.Message ?? (rawText || "no recipient in reply")}`.slice(0, 300), httpStatus >= 500);
-  const code = Number(r.statusCode);
-  const id = r.messageId && r.messageId !== "None" ? r.messageId : null;
-  if (ACCEPTED.has(code)) {
-    return { ok: true, providerMessageId: id, providerStatus: r.status ?? null, cost: r.cost ?? null, error: null, retry: false };
+  if (httpStatus >= 500 || httpStatus === 429 || httpStatus === 408) return fail(`HTTP ${httpStatus} ${rawText}`.trim().slice(0, 300), true);
+  const r = (payload ?? null) as { Status?: string; Message?: string; Cost?: number | string; MsgFollowUpUniqueCode?: string } | null;
+  if (!r || typeof r.Status !== "string") return fail(`HTTP ${httpStatus}: ${rawText || "unreadable reply"}`.slice(0, 300), false);
+  if (r.Status.toUpperCase() === "OK") {
+    return {
+      ok: true, providerMessageId: r.MsgFollowUpUniqueCode || null, providerStatus: "OK",
+      cost: r.Cost != null ? `UGX ${r.Cost}` : null, error: null, retry: false,
+    };
   }
-  return { ...fail(`${code} ${r.status ?? ""}`.trim(), TEMPORARY.has(code)), providerStatus: r.status ?? null, providerMessageId: id };
+  const message = String(r.Message ?? r.Status);
+  // Not documented as an error message, but an empty balance clears once the account is topped up.
+  return { ...fail(message.slice(0, 300), /balance|credit/i.test(message)), providerStatus: r.Status };
 }
 
 export async function sendSms(cfg: ProviderConfig, to: string, message: string, fetchImpl: typeof fetch = fetch): Promise<SendResult> {
-  const body = new URLSearchParams({ username: cfg.username, to, message });
-  if (cfg.senderId) body.set("from", cfg.senderId);
+  const body = {
+    method: "SendSms",
+    userdata: { username: cfg.username, password: cfg.password },
+    msgdata: [{ number: providerNumber(to), message, ...(cfg.senderId ? { senderid: cfg.senderId } : {}), priority: 1 }],
+  };
   let res: Response;
   try {
-    res = await fetchImpl(smsEndpoint(cfg.username), {
+    res = await fetchImpl(smsEndpoint(cfg.live), {
       method: "POST",
-      headers: { apiKey: cfg.apiKey, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-      body,
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
     });
   } catch (e) {
     return { ok: false, providerMessageId: null, providerStatus: null, cost: null, error: `network: ${String(e)}`.slice(0, 300), retry: true };
@@ -74,15 +83,15 @@ export type Callback =
   | { type: "unknown" };
 
 /**
- * Reads a provider callback (form-encoded or JSON fields). `hint` is the ?type= of the callback URL set in
- * the provider dashboard (delivery, inbound, optout); without it the fields decide.
- * Delivery reports: id, status (Sent, Submitted, Buffered, Rejected, Success, Failed, AbsentSubscriber,
- * Expired), phoneNumber, failureReason. Incoming messages: from, to, text, id. Opt-out: phoneNumber, senderId.
+ * Reads a provider callback (JSON or form fields). EgoSMS sends delivery reports only:
+ * {MsgFollowUpUniqueCode, number, Status, deliveryDate}. `inbound` and `optout` stay for a provider that
+ * supports replies (hint = the ?type= of the callback URL).
  */
 export function parseCallback(f: Record<string, string>, hint?: string | null): Callback {
-  const type = hint ?? (f.status && f.id ? "delivery" : f.from && "text" in f ? "inbound" : f.phoneNumber ? "optout" : "unknown");
-  if (type === "delivery" && f.id && f.status) return { type, providerMessageId: f.id, status: f.status, failureReason: f.failureReason || null };
-  if (type === "inbound" && f.from) return { type, from: f.from, text: f.text ?? "", providerMessageId: f.id || null };
-  if (type === "optout" && f.phoneNumber) return { type, phone: f.phoneNumber };
+  if (f.MsgFollowUpUniqueCode && f.Status) {
+    return { type: "delivery", providerMessageId: f.MsgFollowUpUniqueCode, status: f.Status, failureReason: f.Status === "Success" ? null : f.Status };
+  }
+  if (hint === "inbound" && f.from) return { type: "inbound", from: f.from, text: f.text ?? "", providerMessageId: f.id || null };
+  if (hint === "optout" && f.phoneNumber) return { type: "optout", phone: f.phoneNumber };
   return { type: "unknown" };
 }

@@ -135,6 +135,19 @@ describe("SMS outbox (step 1)", () => {
     }
   });
 
+  it("reads EgoSMS delivery words and records the provider as egosms", async () => {
+    const m = await queue(null, "test", phone());
+    expect(first(await admin<{ provider: string }>("select provider from public.sms_messages where id = $1", [m.id])).provider).toBe("egosms");
+    await claim();
+    const providerId = `EGO_${Date.now()}`;
+    await recordSend(m.id, true, providerId);
+    const deliver = (status: string) =>
+      admin<{ s: string }>("select public.sms_record_delivery($1, $2) s", [providerId, status]).then((r) => first(r).s);
+    expect(await deliver("Pending")).toBe("sent");
+    expect(await deliver("Undelivered")).toBe("failed");
+    expect(await deliver("Success")).toBe("delivered"); // a late success still counts
+  });
+
   it("drops messages not sent within 2 days and recovers a stuck send", async () => {
     const old = await queue(null, "trial_ending", phone());
     await admin("update public.sms_messages set created_at = now() - interval '3 days' where id = $1", [old.id]);

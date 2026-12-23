@@ -1,12 +1,14 @@
-// Supabase Edge Function: sends due SMS from the outbox (public.sms_messages).
+// Supabase Edge Function: sends due SMS from the outbox (public.sms_messages) through EgoSMS.
 // Invoked every 5 minutes by pg_cron (docs/DEPLOYMENT.md → "SMS"), which sends the Vault token
 // sms_cron_token (migration 0042) in the x-cron-secret header. verify_jwt is off; the token is the check.
 //
 // Secrets (Supabase → Edge Functions → Secrets; never in code):
-//   AT_API_KEY     Africa's Talking API key. Without it nothing is claimed: messages wait as queued and
-//                  expire after 2 days.
-//   AT_USERNAME    Africa's Talking username; "sandbox" (the default) uses the free test sandbox.
-//   AT_SENDER_ID   optional approved sender name, e.g. PHARMAXIS. Unset: the provider's shared number.
+//   EGOSMS_USERNAME   EgoSMS API username (Settings > API Settings in the Comms platform)
+//   EGOSMS_PASSWORD   EgoSMS API password / key. Without these two nothing is claimed: messages wait as
+//                     queued and expire after 2 days.
+//   EGOSMS_LIVE       "true" to use the live platform; anything else (the default) uses the sandbox.
+//   EGOSMS_SENDER_ID  optional sender name configured in the account, e.g. PHARMAXIS (≤ 11 characters).
+//                     Unset: EgoSMS's default sender.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { sendSms } from "../_shared/sms-provider.ts";
 
@@ -20,9 +22,11 @@ Deno.serve(async (req) => {
   const ok = presented.length >= 32 && (await db.rpc("verify_sms_token", { p_kind: "cron", p_token: presented })).data === true;
   if (!ok) return new Response("Forbidden", { status: 403 });
 
-  const apiKey = Deno.env.get("AT_API_KEY");
-  if (!apiKey) return Response.json({ processed: 0, skipped: "no provider key" });
-  const cfg = { username: Deno.env.get("AT_USERNAME") ?? "sandbox", apiKey, senderId: Deno.env.get("AT_SENDER_ID") ?? null };
+  const username = Deno.env.get("EGOSMS_USERNAME");
+  const password = Deno.env.get("EGOSMS_PASSWORD");
+  if (!username || !password) return Response.json({ processed: 0, skipped: "no provider credentials" });
+  const live = Deno.env.get("EGOSMS_LIVE") === "true";
+  const cfg = { username, password, senderId: Deno.env.get("EGOSMS_SENDER_ID") ?? null, live };
 
   const { data, error } = await db.rpc("sms_claim_batch", { p_limit: 50 });
   if (error) return Response.json({ error: error.message }, { status: 500 });
@@ -36,5 +40,5 @@ Deno.serve(async (req) => {
     });
     results.push({ id: m.id, status: recErr ? `record_failed: ${recErr.message}` : String(status) });
   }
-  return Response.json({ processed: results.length, sandbox: cfg.username.toLowerCase() === "sandbox", results });
+  return Response.json({ processed: results.length, live, results });
 });

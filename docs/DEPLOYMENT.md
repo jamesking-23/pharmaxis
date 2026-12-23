@@ -66,17 +66,17 @@ The keys in `.env.local`, CI and `scripts/seed-demo.mjs` are the Supabase CLI's 
   anyone.
 - Turn reports on per pharmacy in the web app: Settings → Hours & daily report (recipients, business hours).
 
-## SMS (step 1 deployed 2026-12-22; waiting for the provider key)
-- Migration 0042: outbox `sms_messages`, opt-out log `sms_opt_outs`, `app.queue_sms`, sender RPCs, Vault tokens
-  `sms_cron_token` and `sms_webhook_token` (generated in the database, never typed or committed).
-- Edge Functions `sms-send` (empties the outbox) and `sms-callback` (delivery reports, STOP/START replies,
-  provider opt-outs); both verify_jwt off and check their own token. Provider adapter:
-  `supabase/functions/_shared/sms-provider.ts` (Africa's Talking).
-- Secrets (Supabase → Edge Functions → Secrets): **AT_API_KEY** (required to send; without it messages stay queued
-  and expire after 2 days), **AT_USERNAME** (default `sandbox`: the free test sandbox, nothing reaches a phone),
-  optional **AT_SENDER_ID** once a sender name is approved.
-- Scheduler (per environment, SQL editor). It only calls the function when something is due, so idle days cost no
-  function calls:
+## SMS (step 1 deployed 2026-12-22; provider EgoSMS since 2026-12-23; waiting for credentials)
+- Migrations 0042 (outbox `sms_messages`, opt-out log `sms_opt_outs`, `app.queue_sms`, sender RPCs, Vault tokens
+  `sms_cron_token` and `sms_webhook_token`) and 0043 (provider EgoSMS, provider-neutral delivery statuses).
+- Edge Functions `sms-send` (empties the outbox) and `sms-callback` (delivery reports); both verify_jwt off and check
+  their own token. Provider adapter: `supabase/functions/_shared/sms-provider.ts` (EgoSMS / Pahappa Comms; docs at
+  developers.pahappa.com). Africa's Talking was dropped before any message was sent (its account would not issue a key).
+- Secrets (Supabase → Edge Functions → Secrets): **EGOSMS_USERNAME** and **EGOSMS_PASSWORD** (the API username and
+  password from the Comms platform, Settings > API Settings; without them messages stay queued and expire after 2 days),
+  **EGOSMS_LIVE** = `true` only when using the live platform (default: sandbox comms-test.pahappa.net), optional
+  **EGOSMS_SENDER_ID** once a sender name is set up in the account (≤ 11 characters).
+- Scheduler (per environment, SQL editor). It only calls the function when something is due:
   ```sql
   select cron.schedule('pharmaxis-sms-send', '*/5 * * * *', $$
     select net.http_post(
@@ -87,7 +87,8 @@ The keys in `.env.local`, CI and `scripts/seed-demo.mjs` are the Supabase CLI's 
     where exists (select 1 from public.sms_messages where status = 'queued' and not_before <= now())
   $$);
   ```
-- Callback URLs to set in the Africa's Talking dashboard (SMS → callback URLs), token from
-  `select decrypted_secret from vault.decrypted_secrets where name = 'sms_webhook_token'`:
-  `…/functions/v1/sms-callback?type=delivery&token=…`, `?type=inbound&token=…`, `?type=optout&token=…`.
+- Delivery-report webhook to set in the Comms platform (Settings > API Settings):
+  `https://<project-ref>.supabase.co/functions/v1/sms-callback/<token>`, token from
+  `select decrypted_secret from vault.decrypted_secrets where name = 'sms_webhook_token'` (`?token=<token>` also works).
+- EgoSMS documents no STOP / inbound replies; customer messages (step 4) need an opt-out answer first.
 - Test message (platform admin, SQL or later the console): `select public.platform_send_test_sms('07xx xxxxxx');`
