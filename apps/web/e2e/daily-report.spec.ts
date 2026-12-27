@@ -85,3 +85,28 @@ test("owner can send today's report so far or yesterday's full report", async ({
   await expect(page.getByText(/products sold, |product\(s\) ·|transaction\(s\)/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("owner adds up to 2 phone numbers for the SMS summary and sees the message preview", async ({ page }) => {
+  const errors = collectErrors(page);
+  await db("update public.organisation_settings s set daily_report_sms_phones = '{}' from public.organisations o where o.id = s.org_id and o.name like 'DEMO%'");
+  await login(page, OWNER);
+  await page.goto("/settings/daily-report");
+  await expect(page.getByTestId("sms-preview")).toHaveText(/^PharmAxis .+: Total Sales UGX\. [\d,]+, Gross profit: UGX\. -?[\d,]+\. Low stock \d+, expiring \d+\.$/);
+  await expect(page.getByText(/characters · 1 SMS/)).toBeVisible();
+
+  await page.getByLabel("Phone number 1").fill("12345");
+  await page.getByRole("button", { name: "Save phone numbers" }).click();
+  await expect(page.getByText("Enter a valid Ugandan phone number").first()).toBeVisible();
+  await expect(page.getByLabel("Phone number 1")).toHaveValue("12345");
+
+  await page.getByLabel("Phone number 1").fill("0772 000 111");
+  await page.getByLabel("Phone number 2 (optional)").fill("0701 000 222");
+  await page.getByRole("button", { name: "Save phone numbers" }).click();
+  await expect(page.getByText("SMS summary will go to 2 numbers").first()).toBeVisible();
+  const [row] = await db<{ p: string[] }>("select s.daily_report_sms_phones p from public.organisation_settings s join public.organisations o on o.id = s.org_id where o.name like 'DEMO%' limit 1");
+  expect(row?.p).toEqual(["+256772000111", "+256701000222"]);
+
+  await page.getByRole("button", { name: "Stop SMS summary" }).click();
+  await expect(page.getByText("SMS summary turned off").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

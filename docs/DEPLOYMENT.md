@@ -90,5 +90,6 @@ The keys in `.env.local`, CI and `scripts/seed-demo.mjs` are the Supabase CLI's 
 - Delivery-report webhook to set in the Comms platform (Settings > API Settings):
   `https://<project-ref>.supabase.co/functions/v1/sms-callback/<token>`, token from
   `select decrypted_secret from vault.decrypted_secrets where name = 'sms_webhook_token'` (`?token=<token>` also works).
+- Daily report SMS (migration 0044): sent with the scheduled report to up to 2 numbers per pharmacy, billed to PharmAxis for now.
 - EgoSMS documents no STOP / inbound replies; customer messages (step 4) need an opt-out answer first.
 - Test message (platform admin, SQL or later the console): `select public.platform_send_test_sms('07xx xxxxxx');`

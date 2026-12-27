@@ -7,7 +7,7 @@ import { DataTable } from "@/components/ui/table";
 import { Notice } from "@/components/ui/states";
 import { fmtDate } from "@/lib/format";
 import { isReportPeriod, reportRange } from "@pharmaxis/core";
-import { HoursEditor, ReportDownload, ReportSettingsForm, SendReportNow } from "./client";
+import { HoursEditor, ReportDownload, ReportSettingsForm, ReportSmsForm, SendReportNow } from "./client";
 import { ReportPreview, type DailyReport } from "./preview";
 
 /** Turn the email service's raw error into something an owner can act on. */
@@ -37,11 +37,13 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
   const range = reportRange(period, date);
   const { data: todayRow } = await supabase.rpc("period_report", { p_org: ctx.org.id, p_from: range.from, p_to: range.to });
   const label = range.from === range.to ? fmtDate(range.from, ctx.org.timezone) : `${fmtDate(range.from, ctx.org.timezone)} – ${fmtDate(range.to, ctx.org.timezone)}`;
-  const [{ data: settings }, { data: hours }, { data: runs }] = await Promise.all([
-    supabase.from("organisation_settings").select("daily_report_enabled, daily_report_recipients, daily_report_delay_minutes").eq("org_id", ctx.org.id).single(),
+  const [{ data: settings }, { data: hours }, { data: runs }, { data: smsPreview }] = await Promise.all([
+    supabase.from("organisation_settings").select("daily_report_enabled, daily_report_recipients, daily_report_delay_minutes, daily_report_sms_phones").eq("org_id", ctx.org.id).single(),
     supabase.from("branch_hours").select("branch_id, weekday, is_closed, opens_at, closes_at").eq("org_id", ctx.org.id),
     supabase.from("daily_report_runs").select("id, report_date, kind, status, recipients, error, sent_at, created_at").eq("org_id", ctx.org.id).order("report_date", { ascending: false }).order("created_at", { ascending: false }).limit(30),
+    supabase.rpc("daily_report_sms_preview", { p_org: ctx.org.id }),
   ]);
+  const sms = smsPreview as { text: string; chars: number; parts: number } | null;
   const branches = ctx.branches.filter((b) => b.status === "active");
   const report = todayRow as unknown as DailyReport | null;
   return (
@@ -69,6 +71,20 @@ export default async function DailyReportPage({ searchParams }: { searchParams: 
           })()}
           <ReportSettingsForm enabled={!!settings?.daily_report_enabled} recipients={(settings?.daily_report_recipients ?? []).join(", ")} delay={settings?.daily_report_delay_minutes ?? 30} />
           <SendReportNow to={(settings?.daily_report_recipients ?? []).join(", ")} />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="SMS summary" description="A one-line summary of the day by SMS, sent with the scheduled end-of-day report to up to 2 phone numbers. The full report still goes by email." />
+        <CardBody className="space-y-3">
+          {sms ? (
+            <div className="rounded-md border border-line bg-cloud/50 p-3 text-sm">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">Today so far, as it would be sent</p>
+              <p className="mt-1 font-mono text-ink" data-testid="sms-preview">{sms.text}</p>
+              <p className="mt-1 text-xs text-muted">{sms.chars} characters · {sms.parts === 1 ? "1 SMS" : `${sms.parts} SMS`}</p>
+            </div>
+          ) : null}
+          <Notice tone="info" title="The SMS includes gross profit">Anyone with these numbers sees the day&apos;s sales and gross profit. Messages prepared between 21:00 and 07:00 are sent at 07:00.</Notice>
+          <ReportSmsForm phones={settings?.daily_report_sms_phones ?? []} reportOn={!!settings?.daily_report_enabled} />
         </CardBody>
       </Card>
       <Card>

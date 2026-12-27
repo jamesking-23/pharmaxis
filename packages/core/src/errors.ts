@@ -6,6 +6,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   not_authenticated: "Your session has expired. Please sign in again.",
   report_day_not_allowed: "You can send today's report so far or yesterday's full report.",
   report_recently_requested: "A report was sent less than 5 minutes ago. Please wait a few minutes before sending another.",
+  invalid_phone: "Enter a valid Ugandan phone number, e.g. 0772 123456 or +256 772 123456.",
+  too_many_phones: "You can add at most 2 phone numbers for the SMS summary.",
   no_report_recipients: "Add a recipient email under End-of-day email report first, then send the report.",
   invalid_pin: "The PIN must be exactly 6 digits.",
   weak_pin: "Choose a less predictable PIN (no repeated or sequential digits).",

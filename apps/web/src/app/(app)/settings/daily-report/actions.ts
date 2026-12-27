@@ -21,6 +21,15 @@ export async function saveReportSettings(enabled: boolean, recipients: string, d
   return done(enabled ? "Daily report turned on" : "Daily report turned off", ["/settings/daily-report"]);
 }
 
+/** Up to 2 phone numbers that get the one-part SMS summary of the scheduled daily report. */
+export async function saveReportSmsPhones(phones: string[]): Promise<ActionState> {
+  const ctx = await requirePermission("settings.manage");
+  const r = await callRpc("set_daily_report_sms_phones", { p_org: ctx.org.id, p_phones: phones.map((x) => x.trim()).filter(Boolean) });
+  if (r.error) return fail(r.error);
+  const n = (r.data as string[] | null)?.length ?? 0;
+  return done(n ? `SMS summary will go to ${n === 1 ? "1 number" : "2 numbers"}` : "SMS summary turned off", ["/settings/daily-report"]);
+}
+
 /** Email a report now: today's so far (no day), or yesterday's full day (day = "yesterday"). */
 export async function sendReportNow(day?: "today" | "yesterday"): Promise<ActionState> {
   const ctx = await requirePermission("settings.manage");

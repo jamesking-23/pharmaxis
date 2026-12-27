@@ -1091,14 +1091,14 @@ isOneToOne: false
                   ]
                 },"organisation_settings": {
                   Row: {
-                    "allow_credit_sales": boolean,"allow_self_approval": boolean,"daily_report_delay_minutes": number,"daily_report_enabled": boolean,"daily_report_recipients": (string)[],"enforce_prescription_link": boolean,"expiry_alert_days": number,"expiry_critical_days": number,"low_stock_alerts": boolean,"max_discount_pct": number,"min_days_to_expiry_for_sale": number,"org_id": string,"receipt_footer": string,"receipt_header": string | null,"receipt_show_tax": boolean,"receipt_slogan": string | null,"require_adjustment_approval": boolean,"updated_at": string
+                    "allow_credit_sales": boolean,"allow_self_approval": boolean,"daily_report_delay_minutes": number,"daily_report_enabled": boolean,"daily_report_recipients": (string)[],"daily_report_sms_phones": (string)[],"enforce_prescription_link": boolean,"expiry_alert_days": number,"expiry_critical_days": number,"low_stock_alerts": boolean,"max_discount_pct": number,"min_days_to_expiry_for_sale": number,"org_id": string,"receipt_footer": string,"receipt_header": string | null,"receipt_show_tax": boolean,"receipt_slogan": string | null,"require_adjustment_approval": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "allow_credit_sales"?: boolean,"allow_self_approval"?: boolean,"daily_report_delay_minutes"?: number,"daily_report_enabled"?: boolean,"daily_report_recipients"?: (string)[],"enforce_prescription_link"?: boolean,"expiry_alert_days"?: number,"expiry_critical_days"?: number,"low_stock_alerts"?: boolean,"max_discount_pct"?: number,"min_days_to_expiry_for_sale"?: number,"org_id": string,"receipt_footer"?: string,"receipt_header"?: string | null,"receipt_show_tax"?: boolean,"receipt_slogan"?: string | null,"require_adjustment_approval"?: boolean,"updated_at"?: string
+                    "allow_credit_sales"?: boolean,"allow_self_approval"?: boolean,"daily_report_delay_minutes"?: number,"daily_report_enabled"?: boolean,"daily_report_recipients"?: (string)[],"daily_report_sms_phones"?: (string)[],"enforce_prescription_link"?: boolean,"expiry_alert_days"?: number,"expiry_critical_days"?: number,"low_stock_alerts"?: boolean,"max_discount_pct"?: number,"min_days_to_expiry_for_sale"?: number,"org_id": string,"receipt_footer"?: string,"receipt_header"?: string | null,"receipt_show_tax"?: boolean,"receipt_slogan"?: string | null,"require_adjustment_approval"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "allow_credit_sales"?: boolean,"allow_self_approval"?: boolean,"daily_report_delay_minutes"?: number,"daily_report_enabled"?: boolean,"daily_report_recipients"?: (string)[],"enforce_prescription_link"?: boolean,"expiry_alert_days"?: number,"expiry_critical_days"?: number,"low_stock_alerts"?: boolean,"max_discount_pct"?: number,"min_days_to_expiry_for_sale"?: number,"org_id"?: string,"receipt_footer"?: string,"receipt_header"?: string | null,"receipt_show_tax"?: boolean,"receipt_slogan"?: string | null,"require_adjustment_approval"?: boolean,"updated_at"?: string
+                    "allow_credit_sales"?: boolean,"allow_self_approval"?: boolean,"daily_report_delay_minutes"?: number,"daily_report_enabled"?: boolean,"daily_report_recipients"?: (string)[],"daily_report_sms_phones"?: (string)[],"enforce_prescription_link"?: boolean,"expiry_alert_days"?: number,"expiry_critical_days"?: number,"low_stock_alerts"?: boolean,"max_discount_pct"?: number,"min_days_to_expiry_for_sale"?: number,"org_id"?: string,"receipt_footer"?: string,"receipt_header"?: string | null,"receipt_show_tax"?: boolean,"receipt_slogan"?: string | null,"require_adjustment_approval"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -3491,6 +3491,9 @@ isOneToOne: false
 "daily_report":
 { Args: { "p_date": string,"p_org": string }; Returns: Json
                            },
+"daily_report_sms_preview":
+{ Args: { "p_date"?: string,"p_org": string }; Returns: Json
+                           },
 "dashboard_summary":
 { Args: { "p_branch": string,"p_from": string,"p_org": string,"p_to": string }; Returns: Json
                            },
@@ -3759,6 +3762,9 @@ isOneToOne: false
                            },
 "set_daily_report_settings":
 { Args: { "p_delay_minutes": number,"p_enabled": boolean,"p_org": string,"p_recipients": (string)[] }; Returns: undefined
+                           },
+"set_daily_report_sms_phones":
+{ Args: { "p_org": string,"p_phones": (string)[] }; Returns: (string)[]
                            },
 "set_default_organisation":
 { Args: { "p_org": string }; Returns: undefined

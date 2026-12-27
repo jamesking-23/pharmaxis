@@ -7,7 +7,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { REPORT_PERIODS, type ReportPeriod } from "@pharmaxis/core";
-import { saveBranchHours, saveReportSettings, sendReportNow, type DayHours } from "./actions";
+import { saveBranchHours, saveReportSettings, saveReportSmsPhones, sendReportNow, type DayHours } from "./actions";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const ORDER = [1, 2, 3, 4, 5, 6, 0]; // show Monday first
@@ -110,6 +110,32 @@ export function ReportSettingsForm({ enabled, recipients, delay }: { enabled: bo
         <Button loading={pending} onClick={() => start(async () => { const r = await saveReportSettings(on, to, mins); if (r.ok) { toast.success(r.message!); router.refresh(); } else toast.error(r.message!); })}>
           Save report settings
         </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The 2 phone numbers for the daily SMS summary. */
+export function ReportSmsForm({ phones, reportOn }: { phones: string[]; reportOn: boolean }) {
+  const [a, setA] = useState(phones[0] ?? "");
+  const [b, setB] = useState(phones[1] ?? "");
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  const router = useRouter();
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Phone number 1" htmlFor="sms_phone_1" hint="Ugandan number, e.g. 0772 123456">
+          <Input id="sms_phone_1" value={a} onChange={(e) => setA(e.target.value)} placeholder="0772 123456" inputMode="tel" autoComplete="tel" />
+        </Field>
+        <Field label="Phone number 2 (optional)" htmlFor="sms_phone_2" hint="Leave empty for one number only">
+          <Input id="sms_phone_2" value={b} onChange={(e) => setB(e.target.value)} placeholder="0701 123456" inputMode="tel" />
+        </Field>
+      </div>
+      {!reportOn && (a.trim() || b.trim()) ? <p className="text-xs text-warning-700">Turn on the end-of-day report above: the SMS is sent when the daily report is prepared.</p> : null}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {phones.length ? <Button variant="secondary" disabled={pending} onClick={() => start(async () => { const r = await saveReportSmsPhones([]); if (r.ok) { setA(""); setB(""); toast.success(r.message!); router.refresh(); } else toast.error(r.message!); })}>Stop SMS summary</Button> : null}
+        <Button loading={pending} onClick={() => start(async () => { const r = await saveReportSmsPhones([a, b]); if (r.ok) { toast.success(r.message!); router.refresh(); } else toast.error(r.message!); })}>Save phone numbers</Button>
       </div>
     </div>
   );

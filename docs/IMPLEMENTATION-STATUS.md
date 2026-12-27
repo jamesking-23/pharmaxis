@@ -445,3 +445,15 @@ Migration 0032 removes the expiry-date check from `post_opening_stock` (stock en
   case-insensitively (Success → delivered; fail/reject/undelivered/expired … → failed).
 - Tests: core `sms-provider.test.ts` (5, rewritten), DB `sms.test.ts` (+1).
 
+## Daily report by SMS (up to 2 numbers) — 2026-12-27
+- Migration 0044: `organisation_settings.daily_report_sms_phones` (max 2, normalised +256), RPC
+  `set_daily_report_sms_phones` (settings.manage), `daily_report_sms_preview`, internal `app.daily_report_sms_text`.
+- When the scheduled end-of-day report row is created, a trigger queues one `daily_summary` SMS per number through
+  `app.queue_sms` (dedupe per org/day/number; quiet hours, cap and opt-outs apply). On-demand "send now" does not SMS.
+- Text (always one part, long pharmacy names shortened with "..."):
+  `PharmAxis <name> <d Mon>: Total Sales UGX. <n>, Gross profit: UGX. <n>. Low stock <n>, expiring <n>.`
+  Low stock / expiring counts are computed daily for the SMS (the email lists them weekly).
+- Paid by PharmAxis for now (`billed_to = 'platform'`); pharmacy SMS credit is postponed.
+- UI: web Settings → Hours & daily report → "SMS summary" card (preview, 2 numbers, stop); Android Settings → daily
+  report section. Tests: DB `daily-reports.test.ts` (+4), E2E `daily-report.spec.ts` (+1).
+

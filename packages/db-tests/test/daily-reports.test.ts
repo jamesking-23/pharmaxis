@@ -196,3 +196,62 @@ describe("send report now", () => {
     await expectError(rpc(p.owner, "claim_daily_report_run", "00000000-0000-0000-0000-000000000000"), /permission denied/);
   });
 });
+
+describe("daily report SMS numbers (migration 0044)", () => {
+  type Sms = { phone: string; kind: string; billed_to: string; body: string; parts: number; status: string };
+  const smsFor = (org: string) =>
+    admin<Sms>("select phone, kind, billed_to, body, parts, status from public.sms_messages where org_id = $1 and kind = 'daily_summary' order by phone", [org]);
+
+  it("an owner saves at most 2 valid numbers, normalised and de-duplicated; a cashier cannot", async () => {
+    const saved = await rpc<string[]>(ph.owner, "set_daily_report_sms_phones", ph.orgId, ["0772 000 111", "+256772000111", " 0701-000-222 "]);
+    expect(saved).toEqual(["+256772000111", "+256701000222"]);
+    await expectError(rpc(ph.owner, "set_daily_report_sms_phones", ph.orgId, ["0772000111", "0701000222", "0755000333"]), /too_many_phones/);
+    await expectError(rpc(ph.owner, "set_daily_report_sms_phones", ph.orgId, ["12345"]), /invalid_phone/);
+    const cashier = await addMember(ph, "cashier", ph.branchId);
+    await expectError(rpc(cashier, "set_daily_report_sms_phones", ph.orgId, []), /permission/);
+    await expectError(admin("update public.organisation_settings set daily_report_sms_phones = '{+256700000001,+256700000002,+256700000003}' where org_id = $1", [ph.orgId]), /daily_report_sms_phones_max/);
+  });
+
+  it("previews a one-part summary with sales, gross profit, low stock and expiring counts", async () => {
+    const p = await rpc<{ text: string; chars: number; parts: number }>(ph.owner, "daily_report_sms_preview", ph.orgId, today);
+    expect(p.text).toMatch(/^PharmAxis Report Pharmacy \d+ \d{1,2} [A-Z][a-z]{2}: Total Sales UGX\. 1,000, Gross profit: UGX\. 550\. Low stock \d+, expiring \d+\.$/);
+    expect(p.parts).toBe(1);
+    expect(p.chars).toBeLessThanOrEqual(160);
+  });
+
+  it("queues one SMS per number when the scheduled report is prepared, never for on-demand reports or twice a day", async () => {
+    const p = await setupPharmacy("Sms Report Pharmacy");
+    await rpc(p.owner, "set_daily_report_sms_phones", p.orgId, ["0772000444", "0701000555"]);
+    const day = "2026-12-20";
+    await admin("insert into public.daily_report_runs (org_id, report_date, status, kind, recipients, payload) values ($1, $2, 'skipped_no_recipients', 'on_demand', '{}', '{}')", [p.orgId, day]);
+    expect(await smsFor(p.orgId)).toHaveLength(0);
+    await admin("insert into public.daily_report_runs (org_id, report_date, status, recipients, payload) values ($1, $2, 'pending', '{}', '{}')", [p.orgId, day]);
+    const sms = await smsFor(p.orgId);
+    expect(sms.map((m) => m.phone)).toEqual(["+256701000555", "+256772000444"]);
+    for (const m of sms) {
+      expect(m).toMatchObject({ kind: "daily_summary", billed_to: "platform", parts: 1 });
+      expect(m.body).toMatch(/^PharmAxis Sms Report Pharmacy \d+ 20 Dec: Total Sales UGX\. 0, Gross profit: UGX\. 0\. Low stock 0, expiring 0\.$/);
+    }
+    // A second scheduled row for the same day (not possible through the unique index) would still not double-send: dedupe key.
+    await admin("delete from public.daily_report_runs where org_id = $1 and kind = 'scheduled'", [p.orgId]).catch(() => undefined);
+    await admin("insert into public.daily_report_runs (org_id, report_date, status, recipients, payload) values ($1, $2, 'pending', '{}', '{}')", [p.orgId, day]).catch(() => undefined);
+    expect(await smsFor(p.orgId)).toHaveLength(2);
+  });
+
+  it("shortens a long pharmacy name so the SMS stays one part", async () => {
+    await admin("update public.organisations set name = $2 where id = $1", [ph.orgId, "A".repeat(150)]);
+    const p = await rpc<{ text: string; chars: number; parts: number }>(ph.owner, "daily_report_sms_preview", ph.orgId, today);
+    expect(p.chars).toBeLessThanOrEqual(160);
+    expect(p.parts).toBe(1);
+    expect(p.text).toMatch(/^PharmAxis A+\.\.\. /);
+  });
+});
+
+describe("daily report SMS characters", () => {
+  it("turns dashes, curly quotes and other non-SMS characters in the name into plain ones, so it stays one SMS", async () => {
+    await admin("update public.organisations set name = $2 where id = $1", [ph.orgId, "Kisoro — Mama’s “Best” Pharmacy 💊"]);
+    const p = await rpc<{ text: string; chars: number; parts: number }>(ph.owner, "daily_report_sms_preview", ph.orgId, today);
+    expect(p.text).toMatch(/^PharmAxis Kisoro - Mama's "Best" Pharmacy \d{1,2} [A-Z][a-z]{2}: /);
+    expect(p.parts).toBe(1);
+  });
+});
