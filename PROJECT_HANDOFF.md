@@ -37,7 +37,7 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 
 | Path | Purpose |
 | --- | --- |
-| `supabase/migrations/` | Forward-only migrations 0001–0043 (latest: `20261222000042_sms_outbox.sql`, `20261223000043_sms_provider_egosms.sql`; all applied in prod) |
+| `supabase/migrations/` | Forward-only migrations 0001–0043 (latest: `20261222000042_sms_outbox.sql`, `20261223000043_sms_provider_egosms.sql`, `20261227000044_daily_report_sms.sql`; all applied in prod) |
 | `supabase/functions/` | Edge Functions `daily-reports`, `staff-auth`, `support-notify`; `sms-send`, `sms-callback` (deployed, verify_jwt off); `_shared/sms-provider.ts` |
 | `apps/web/src/app/(app)/` | Signed-in pharmacy pages (layout renders `AccessBanner`, admin link to console) |
 | `apps/web/src/app/pos/` | Offline-first POS (outside the shell; shows `PosBlocked` when access is blocked) |
@@ -223,3 +223,4 @@ PharmAxis is a multi-tenant pharmacy / drug-shop management system for Uganda (U
 - **Goal:** Owner asked for pharmacy owners to choose phone numbers (max 2) that receive the daily report by SMS; pharmacies paying is postponed.
 - **Changes Made:** Migration `20261227000044_daily_report_sms.sql` (column + check, `set_daily_report_sms_phones`, `daily_report_sms_preview`, `app.daily_report_sms_text`, trigger `daily_report_runs_queue_sms`); friendly errors `invalid_phone`, `too_many_phones`; web SMS summary card + `saveReportSmsPhones` action; Android settings fields; DB + E2E tests; docs.
 - **Decisions & Gotchas:** Owner's text format kept (`UGX.` with a dot). Only scheduled runs trigger SMS (send-now is email only, to avoid cost). ASCII "..." for shortened names, because a Unicode ellipsis would switch the SMS to 70-char Unicode parts. Reports prepared after 21:00 send at 07:00 (quiet hours). The SMS needs the daily report turned on (it rides on the scheduled run). `billed_to='platform'` because `queue_sms` blocks org-billed SMS until pharmacy credit exists.
+- **Published 2026-12-27 (owner approval):** migration 0044 applied in prod; web promoted (`app.pharmaxis.shop`). Prod check: SMS text for the 5 oldest pharmacies is 1 part each; anon cannot run the trigger function. Android ships with the push build.
